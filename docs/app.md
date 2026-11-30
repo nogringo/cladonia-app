@@ -47,7 +47,7 @@ Flutter: one code for the five platforms, compiled to native code. Native code o
 6. **Health**: when the last notification arrived, the channel in use (the UnifiedPush distributor, or the Cladonia connection), and a button that sends a test notification. A warning shows when delivery is at risk: Android battery optimization on, or no distributor installed.
 7. **Devices**: the devices of each key, with an action to remove one.
 8. **Computers**: an icon in the menu bar or the system tray with the unread count, launch at login, and no window needed.
-9. **Languages**: English and French, like the website.
+9. **Languages**: English and French, like the website. The app follows the system's language unless one is chosen in its settings, and its notifications follow that choice too.
 
 Later: notifications for followed accounts and threads, once the server watches other relays for them, then hashtags and keywords; on Android, Pokey's `com.shared.NOSTR` broadcast, so that apps listening to it work with this one too.
 

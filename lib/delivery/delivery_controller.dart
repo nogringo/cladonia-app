@@ -56,7 +56,7 @@ class DeliveryController {
   final DeviceService _device;
   final Notifier _notifier;
 
-  /// The texts in the system's language, read again for each notification.
+  /// The texts in the language chosen, read again for each notification.
   final AppLocalizations Function() _l10n;
   final ConnectionFactory _connectionFor;
   final Distributor? _distributor;
@@ -169,6 +169,13 @@ class DeliveryController {
 
   /// The computer woke from sleep.
   void woke() => _connection?.reconnect();
+
+  /// The language changed: the actions' titles, and on Android the service's
+  /// notice and its engine, take it.
+  Future<void> languageChanged() async {
+    await _notifier.relabel();
+    if (channel.value == Channel.connection) await _startService();
+  }
 
   /// What the Android service's engine received, handed to the window.
   Future<void> forwarded(Payload payload) async {

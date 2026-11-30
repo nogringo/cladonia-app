@@ -820,4 +820,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get picturesNote =>
       'Désactivées, l\'application n\'en charge aucune : les sites qui les hébergent ne voient jamais cet appareil.';
+
+  @override
+  String get languageTitle => 'Langue';
+
+  @override
+  String get languageSystem => 'Langue du système';
+
+  @override
+  String get languageName => 'Français';
 }

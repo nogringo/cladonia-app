@@ -84,15 +84,20 @@ abstract interface class Notifier {
 
   /// The ids of the notifications on the screen.
   Future<Set<int>> onScreen();
+
+  /// Gives the system the actions' titles again, after the language changed.
+  Future<void> relabel();
 }
 
 /// The system's notifications, on Android and macOS.
 class SystemNotifier implements Notifier {
   SystemNotifier(this._l10n);
 
-  /// In the system's language.
-  final AppLocalizations _l10n;
+  /// In the language chosen, read again at each use.
+  final AppLocalizations Function() _l10n;
   final _plugin = FlutterLocalNotificationsPlugin();
+  DidReceiveNotificationResponseCallback? _respond;
+  DidReceiveBackgroundNotificationResponseCallback? _inBackground;
 
   static const _channel = 'events';
 
@@ -111,6 +116,29 @@ class SystemNotifier implements Notifier {
     required void Function(NotificationChoice choice) onChoice,
     required DidReceiveBackgroundNotificationResponseCallback inBackground,
   }) async {
+    void respond(NotificationResponse response) {
+      if (NotificationChoice.of(response) case final choice?) onChoice(choice);
+    }
+
+    _respond = respond;
+    _inBackground = inBackground;
+    await _register();
+    final launch = await _plugin.getNotificationAppLaunchDetails();
+    if (launch?.notificationResponse case final response?
+        when launch!.didNotificationLaunchApp) {
+      respond(response);
+    }
+  }
+
+  /// Android takes the actions' titles with each notification.
+  @override
+  Future<void> relabel() async {
+    if (defaultTargetPlatform == TargetPlatform.macOS && _respond != null) {
+      await _register();
+    }
+  }
+
+  Future<void> _register() async {
     final darwin = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -126,10 +154,6 @@ class SystemNotifier implements Notifier {
           ),
       ],
     );
-    void respond(NotificationResponse response) {
-      if (NotificationChoice.of(response) case final choice?) onChoice(choice);
-    }
-
     await _plugin.initialize(
       settings: InitializationSettings(
         android: const AndroidInitializationSettings(
@@ -137,14 +161,9 @@ class SystemNotifier implements Notifier {
         ),
         macOS: darwin,
       ),
-      onDidReceiveNotificationResponse: respond,
-      onDidReceiveBackgroundNotificationResponse: inBackground,
+      onDidReceiveNotificationResponse: _respond,
+      onDidReceiveBackgroundNotificationResponse: _inBackground,
     );
-    final launch = await _plugin.getNotificationAppLaunchDetails();
-    if (launch?.notificationResponse case final response?
-        when launch!.didNotificationLaunchApp) {
-      respond(response);
-    }
   }
 
   @override
@@ -188,7 +207,9 @@ class SystemNotifier implements Notifier {
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channel,
-          _l10n.notificationChannel,
+          _l10n().notificationChannel,
+          // Renames the channel after a change of language.
+          channelAction: AndroidNotificationChannelAction.update,
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.social,
@@ -225,7 +246,8 @@ class SystemNotifier implements Notifier {
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         _channel,
-        _l10n.notificationChannel,
+        _l10n().notificationChannel,
+        channelAction: AndroidNotificationChannelAction.update,
         category: AndroidNotificationCategory.social,
         subText: notification.text.subtitle,
         groupKey: notification.group,
@@ -254,8 +276,8 @@ class SystemNotifier implements Notifier {
   }
 
   String _titleOf(MuteKind kind) => switch (kind) {
-    MuteKind.account => _l10n.muteAccountAction,
-    MuteKind.thread => _l10n.muteThreadAction,
+    MuteKind.account => _l10n().muteAccountAction,
+    MuteKind.thread => _l10n().muteThreadAction,
   };
 }
 

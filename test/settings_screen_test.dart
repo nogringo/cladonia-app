@@ -1,4 +1,5 @@
 import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,6 +71,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(avatarImage(tester), isNull);
     expect(find.text('C'), findsOneWidget);
+  });
+
+  testWidgets('a language chosen applies at once, notifications too', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('System language'), findsOneWidget);
+
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Français'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Réglages'), findsOneWidget);
+    expect(find.text('Français'), findsOneWidget, reason: 'the row says it');
+    expect(await app.store.language(), 'fr');
+    await app.delivery.show(
+      Payload.fromJson({
+        'v': 1,
+        'keys': [_alice],
+        'type': 'reply',
+        'at': 0,
+        'id': '03' * 32,
+        'name': 'Dave',
+      }),
+    );
+    expect(app.notifier.shown.last.text.title, 'Dave a répondu');
+
+    await tester.tap(find.text('Langue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Langue du système'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(await app.store.language(), isNull);
+  });
+
+  testWidgets('the language starts from what the device kept', (tester) async {
+    await app.store.saveLanguage('fr');
+    await start(tester);
+
+    await tester.tap(find.byTooltip('Réglages'));
+    await tester.pumpAndSettle();
+    expect(find.text('Français'), findsOneWidget);
   });
 
   testWidgets('the switch starts from what the device kept', (tester) async {

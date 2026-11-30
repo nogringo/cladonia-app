@@ -209,6 +209,10 @@ class DeviceService {
 
   Future<void> saveShowPictures(bool show) => _store.saveShowPictures(show);
 
+  Future<String?> language() => _store.language();
+
+  Future<void> saveLanguage(String? language) => _store.saveLanguage(language);
+
   Future<void> advanceHistoryUpTo(DateTime at) async {
     final current = await _store.historyUpTo();
     if (current == null || at.isAfter(current)) {

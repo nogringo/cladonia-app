@@ -18,6 +18,7 @@ import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import '../settings/mutes.dart';
+import '../settings/language_setting.dart';
 import '../settings/pictures_setting.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
@@ -35,6 +36,7 @@ class HomeScreen extends StatelessWidget {
     required this.joining,
     required this.opener,
     required this.pictures,
+    required this.language,
     this.loginItem,
   });
 
@@ -44,6 +46,7 @@ class HomeScreen extends StatelessWidget {
   final JoiningController joining;
   final EventOpener opener;
   final PicturesSetting pictures;
+  final LanguageSetting language;
 
   /// Set on a computer.
   final LoginItemSetting? loginItem;
@@ -92,8 +95,11 @@ class HomeScreen extends StatelessWidget {
                   tooltip: l10n.settingsTitle,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) =>
-                          SettingsScreen(opener: opener, pictures: pictures),
+                      builder: (_) => SettingsScreen(
+                        opener: opener,
+                        pictures: pictures,
+                        language: language,
+                      ),
                     ),
                   ),
                 ),

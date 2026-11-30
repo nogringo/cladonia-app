@@ -126,9 +126,9 @@ class ConnectionService : Service() {
 
         /**
          * Starts the service, or makes the running one read the paired keys
-         * again. [texts] are in the user's language, kept for a restart after
-         * a reboot. Throws [IllegalStateException] while the app is in the
-         * background.
+         * and the language again. [texts] are in the user's language, kept
+         * for a restart after a reboot. Throws [IllegalStateException] while
+         * the app is in the background.
          */
         fun start(context: Context, texts: Map<String, String>) {
             preferences(context).edit()

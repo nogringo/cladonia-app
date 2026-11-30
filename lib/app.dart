@@ -11,6 +11,7 @@ import 'joining/joining_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'opening/event_opener.dart';
 import 'pairing/incoming_links.dart';
+import 'settings/language_setting.dart';
 import 'settings/pictures_setting.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
@@ -24,6 +25,7 @@ class CladoniaApp extends StatefulWidget {
     required this.joining,
     required this.opener,
     required this.pictures,
+    required this.language,
     this.loginItem,
     this.onLink,
     this.links,
@@ -35,6 +37,7 @@ class CladoniaApp extends StatefulWidget {
   final JoiningController joining;
   final EventOpener opener;
   final PicturesSetting pictures;
+  final LanguageSetting language;
 
   /// Set on a computer.
   final LoginItemSetting? loginItem;
@@ -75,39 +78,44 @@ class _CladoniaAppState extends State<CladoniaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigator,
-      scaffoldMessengerKey: _messenger,
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: cladoniaTheme(Brightness.light),
-      darkTheme: cladoniaTheme(Brightness.dark),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => AnnotatedRegion(
-        value: _navigationBarStyle(Theme.of(context).brightness),
-        child: ShowPictures(
-          setting: widget.pictures,
-          child: IncomingLinks(
-            accounts: widget.accounts,
-            navigatorKey: _navigator,
-            messengerKey: _messenger,
-            links: widget.links,
-            onLink: widget.onLink,
-            child: child!,
+    return ValueListenableBuilder(
+      valueListenable: widget.language,
+      builder: (context, language, _) => MaterialApp(
+        navigatorKey: _navigator,
+        scaffoldMessengerKey: _messenger,
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        theme: cladoniaTheme(Brightness.light),
+        darkTheme: cladoniaTheme(Brightness.dark),
+        locale: language,
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => AnnotatedRegion(
+          value: _navigationBarStyle(Theme.of(context).brightness),
+          child: ShowPictures(
+            setting: widget.pictures,
+            child: IncomingLinks(
+              accounts: widget.accounts,
+              navigatorKey: _navigator,
+              messengerKey: _messenger,
+              links: widget.links,
+              onLink: widget.onLink,
+              child: child!,
+            ),
           ),
         ),
-      ),
-      home: HomeScreen(
-        accounts: widget.accounts,
-        delivery: widget.delivery,
-        history: widget.history,
-        joining: widget.joining,
-        opener: widget.opener,
-        pictures: widget.pictures,
-        loginItem: widget.loginItem,
+        home: HomeScreen(
+          accounts: widget.accounts,
+          delivery: widget.delivery,
+          history: widget.history,
+          joining: widget.joining,
+          opener: widget.opener,
+          pictures: widget.pictures,
+          language: widget.language,
+          loginItem: widget.loginItem,
+        ),
       ),
     );
   }

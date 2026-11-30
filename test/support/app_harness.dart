@@ -18,7 +18,6 @@ import 'package:cladonia/history/history_cache.dart';
 import 'package:cladonia/history/history_controller.dart';
 import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/joining/joining_controller.dart';
-import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/login/signers.dart';
 import 'package:cladonia/opening/clients.dart';
@@ -26,6 +25,7 @@ import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/profiles/profile_source.dart';
 import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/settings/language_setting.dart';
 import 'package:cladonia/settings/pictures_setting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -140,6 +140,11 @@ class FakeNotifier implements Notifier {
 
   @override
   Future<Set<int>> onScreen() async => {...screen};
+
+  int relabels = 0;
+
+  @override
+  Future<void> relabel() async => relabels++;
 }
 
 class MemoryHistoryCache implements HistoryCache {
@@ -333,7 +338,7 @@ class AppHarness {
     accounts: accounts,
     device: device,
     notifier: notifier,
-    l10n: AppLocalizationsEn.new,
+    l10n: language.texts,
     background: background,
     distributor: distributor,
   );
@@ -351,6 +356,7 @@ class AppHarness {
   );
 
   late final pictures = PicturesSetting(device);
+  late final language = LanguageSetting(device);
 
   late final joining = JoiningController(accounts: accounts, device: device);
 
@@ -378,6 +384,7 @@ class AppHarness {
     await accounts.load();
     await opener.load();
     await pictures.load();
+    await language.load();
     final loginItemSetting = loginItem == null
         ? null
         : LoginItemSetting(loginItem);
@@ -390,6 +397,7 @@ class AppHarness {
         joining: joining,
         opener: opener,
         pictures: pictures,
+        language: language,
         loginItem: loginItemSetting,
         links: links.stream,
       ),

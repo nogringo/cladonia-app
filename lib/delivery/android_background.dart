@@ -9,7 +9,8 @@ import '../protocol/payload.dart';
 /// distributor is installed: the connection runs in a foreground service,
 /// with an engine of its own (`connectionMain`), restarted after a reboot.
 abstract interface class AndroidBackground {
-  /// Also makes a running service read the paired keys again.
+  /// Also makes a running service read the paired keys and the language
+  /// again.
   Future<void> startConnection();
   Future<void> stopConnection();
 
@@ -72,7 +73,8 @@ class AndroidBackgroundChannel implements AndroidBackground {
 class ConnectionServiceChannel {
   static const _channel = MethodChannel('cladonia/connection');
 
-  /// [onReload] runs when the app paired or removed a key.
+  /// [onReload] runs when the app paired or removed a key, or changed
+  /// language.
   void listen({required Future<void> Function() onReload}) =>
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'reload') await onReload();

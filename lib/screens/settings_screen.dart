@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
+import '../settings/language_setting.dart';
 import '../settings/pictures_setting.dart';
 import 'open_in_screen.dart';
 
@@ -13,10 +14,12 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.opener,
     required this.pictures,
+    required this.language,
   });
 
   final EventOpener opener;
   final PicturesSetting pictures;
+  final LanguageSetting language;
 
   @override
   Widget build(BuildContext context) {
@@ -54,11 +57,55 @@ class SettingsScreen extends StatelessWidget {
               onChanged: (value) => unawaited(pictures.set(value)),
             ),
           ),
+          ValueListenableBuilder(
+            valueListenable: language,
+            builder: (context, chosen, _) => ListTile(
+              leading: const Icon(Icons.language),
+              title: Text(l10n.languageTitle),
+              subtitle: Text(
+                chosen == null
+                    ? l10n.languageSystem
+                    : lookupAppLocalizations(chosen).languageName,
+              ),
+              onTap: () => unawaited(_chooseLanguage(context, language)),
+            ),
+          ),
         ],
       ),
     );
   }
 }
+
+/// Each language is named in itself, so that anyone finds their own.
+Future<void> _chooseLanguage(BuildContext context, LanguageSetting language) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(AppLocalizations.of(context).languageTitle),
+        children: [
+          RadioGroup<Locale?>(
+            groupValue: language.value,
+            onChanged: (chosen) {
+              Navigator.of(context).pop();
+              unawaited(language.set(chosen));
+            },
+            child: Column(
+              children: [
+                RadioListTile<Locale?>(
+                  value: null,
+                  title: Text(AppLocalizations.of(context).languageSystem),
+                ),
+                for (final locale in AppLocalizations.supportedLocales)
+                  RadioListTile<Locale?>(
+                    value: locale,
+                    title: Text(lookupAppLocalizations(locale).languageName),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
 
 String _chosen(EventOpener opener, AppLocalizations l10n) =>
     switch (opener.choice) {

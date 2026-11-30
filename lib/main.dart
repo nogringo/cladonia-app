@@ -24,12 +24,12 @@ import 'history/history_cache.dart';
 import 'history/history_controller.dart';
 import 'joining/joining_controller.dart';
 import 'login/signers.dart';
-import 'l10n/system_locale.dart';
 import 'opening/event_opener.dart';
 import 'profiles/profile_source.dart';
 import 'protocol/models.dart';
 import 'protocol/payload.dart';
 import 'protocol/server.dart';
+import 'settings/language_setting.dart';
 import 'settings/pictures_setting.dart';
 
 Future<void> main(List<String> args) async {
@@ -59,9 +59,8 @@ Future<void> main(List<String> args) async {
     accounts: parts.accounts,
     device: parts.device,
   );
-  final service = android
-      ? AndroidBackgroundChannel(systemLocalizations)
-      : null;
+  final language = parts.language;
+  final service = android ? AndroidBackgroundChannel(language.texts) : null;
   final unread = Unread();
   final delivery = parts.delivery(
     distributor: android ? UnifiedPushDistributor() : null,
@@ -80,7 +79,8 @@ Future<void> main(List<String> args) async {
   service?.listen(
     onReceived: (payload) => unawaited(delivery.forwarded(payload)),
   );
-  if (mac != null) _showInMenuBar(mac, unread, delivery);
+  language.addListener(() => unawaited(delivery.languageChanged()));
+  if (mac != null) _showInMenuBar(mac, unread, delivery, language);
   final pictures = PicturesSetting(parts.device);
   await pictures.load();
   final loginItem = mac == null ? null : LoginItemSetting(mac);
@@ -96,29 +96,39 @@ Future<void> main(List<String> args) async {
       joining: joining,
       opener: parts.opener!,
       pictures: pictures,
+      language: language,
       loginItem: loginItem,
       onLink: mac == null ? null : () => unawaited(mac.showWindow()),
     ),
   );
 }
 
-void _showInMenuBar(MacShell mac, Unread unread, DeliveryController delivery) {
-  final l10n = systemLocalizations();
-  unawaited(
-    mac.setTexts(
-      open: l10n.menuOpen,
-      openAtLogin: l10n.openAtLogin,
-      quit: l10n.menuQuit,
-    ),
-  );
+void _showInMenuBar(
+  MacShell mac,
+  Unread unread,
+  DeliveryController delivery,
+  LanguageSetting language,
+) {
+  void sendTexts() {
+    final l10n = language.texts();
+    unawaited(
+      mac.setTexts(
+        open: l10n.menuOpen,
+        openAtLogin: l10n.openAtLogin,
+        quit: l10n.menuQuit,
+      ),
+    );
+  }
+
   void show() => unawaited(
-    mac.showUnread(
-      unread.value,
-      systemLocalizations().unreadLabel(unread.value),
-    ),
+    mac.showUnread(unread.value, language.texts().unreadLabel(unread.value)),
   );
-  unread.addListener(show);
+  sendTexts();
   show();
+  unread.addListener(show);
+  language
+    ..addListener(sendTexts)
+    ..addListener(show);
   // Kept for the life of the app, like the window it follows.
   AppLifecycleListener(onResume: unread.seen);
   mac.listen(onWake: delivery.woke);
@@ -133,7 +143,12 @@ Future<void> connectionMain() async {
   final parts = await _Parts.create(window: false);
   final accounts = parts.accounts;
   final service = ConnectionServiceChannel()
-    ..listen(onReload: () => accounts.load(refresh: false));
+    ..listen(
+      onReload: () async {
+        await parts.language.load();
+        await accounts.load(refresh: false);
+      },
+    );
   accounts.addListener(() {
     if (accounts.loaded && accounts.pairing == null) unawaited(service.stop());
   });
@@ -142,7 +157,7 @@ Future<void> connectionMain() async {
 }
 
 class _Parts {
-  _Parts(this.device, this.accounts, this.notifier, this.opener);
+  _Parts(this.device, this.language, this.accounts, this.notifier, this.opener);
 
   /// Without the app's [window], taps on notifications are left to it. On a
   /// Mac, a tap with nothing to open shows the window.
@@ -154,6 +169,8 @@ class _Parts {
       client: http.Client(),
       device: thisDevice,
     );
+    final language = LanguageSetting(device);
+    await language.load();
     final relays = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
     );
@@ -167,7 +184,7 @@ class _Parts {
       signers: Signers(relays),
     );
     final opener = window ? await _opener(store, thisDevice.platform) : null;
-    final notifier = SystemNotifier(systemLocalizations());
+    final notifier = SystemNotifier(language.texts);
     await notifier.initialize(
       onChoice: (choice) {
         if (opener == null) return;
@@ -182,14 +199,14 @@ class _Parts {
               choice,
               device: device,
               notifier: notifier,
-              l10n: systemLocalizations(),
+              l10n: language.texts(),
             ),
           );
         }
       },
       inBackground: notificationActionInBackground,
     );
-    return _Parts(device, accounts, notifier, opener);
+    return _Parts(device, language, accounts, notifier, opener);
   }
 
   static Future<EventOpener> _opener(
@@ -210,6 +227,7 @@ class _Parts {
   }
 
   final DeviceService device;
+  final LanguageSetting language;
   final AccountsController accounts;
   final SystemNotifier notifier;
 
@@ -225,7 +243,7 @@ class _Parts {
     accounts: accounts,
     device: device,
     notifier: notifier,
-    l10n: systemLocalizations,
+    l10n: language.texts,
     distributor: distributor,
     background: background,
     interactive: interactive,

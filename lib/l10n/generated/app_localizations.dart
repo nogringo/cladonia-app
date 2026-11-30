@@ -1369,6 +1369,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Off, the app loads none, so the sites that host them never see this device.'**
   String get picturesNote;
+
+  /// Row on the settings screen, and title of its dialog: the language the app shows, its notifications included.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageTitle;
+
+  /// Choice in the language dialog, the default: the app follows the device's language.
+  ///
+  /// In en, this message translates to:
+  /// **'System language'**
+  String get languageSystem;
+
+  /// The name of this file's language, written in that language, as the language dialog lists it. Not a translation of 'English'.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageName;
 }
 
 class _AppLocalizationsDelegate

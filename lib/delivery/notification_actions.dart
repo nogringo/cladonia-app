@@ -7,10 +7,10 @@ import '../device/device_service.dart';
 import '../device/device_store.dart';
 import '../device/this_device.dart';
 import '../l10n/generated/app_localizations.dart';
-import '../l10n/system_locale.dart';
 import '../profiles/profile.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
+import '../settings/language_setting.dart';
 import '../settings/mutes.dart';
 import 'notification_text.dart';
 import 'notifier.dart';
@@ -62,21 +62,22 @@ Future<void> notificationActionInBackground(
   DartPluginRegistrant.ensureInitialized();
   final choice = NotificationChoice.of(response);
   if (choice == null || choice.mute == null) return;
-  final l10n = systemLocalizations();
-  final notifier = SystemNotifier(l10n);
-  await notifier.initialize(
-    onChoice: (_) {},
-    inBackground: notificationActionInBackground,
-  );
   final device = DeviceService(
     DeviceStore.system(),
     client: http.Client(),
     device: await ThisDevice.describe(),
   );
+  final language = LanguageSetting(device);
+  await language.load();
+  final notifier = SystemNotifier(language.texts);
+  await notifier.initialize(
+    onChoice: (_) {},
+    inBackground: notificationActionInBackground,
+  );
   await muteFromNotification(
     choice,
     device: device,
     notifier: notifier,
-    l10n: l10n,
+    l10n: language.texts(),
   );
 }

@@ -1102,5 +1102,17 @@
   "picturesNote": "Off, the app loads none, so the sites that host them never see this device.",
   "@picturesNote": {
     "description": "Below the profile pictures switch: why one would turn it off."
+  },
+  "languageTitle": "Language",
+  "@languageTitle": {
+    "description": "Row on the settings screen, and title of its dialog: the language the app shows, its notifications included."
+  },
+  "languageSystem": "System language",
+  "@languageSystem": {
+    "description": "Choice in the language dialog, the default: the app follows the device's language."
+  },
+  "languageName": "English",
+  "@languageName": {
+    "description": "The name of this file's language, written in that language, as the language dialog lists it. Not a translation of 'English'."
   }
 }

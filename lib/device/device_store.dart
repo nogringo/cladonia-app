@@ -119,6 +119,7 @@ class DeviceStore {
   static const _openEntry = 'open_choice';
   static const _conversationsEntry = 'conversations';
   static const _picturesEntry = 'show_pictures';
+  static const _languageEntry = 'language';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -233,6 +234,13 @@ class DeviceStore {
 
   Future<void> saveShowPictures(bool show) =>
       _data.write(_picturesEntry, '$show');
+
+  /// The language code chosen for the app, null to follow the system's.
+  Future<String?> language() => _data.read(_languageEntry);
+
+  Future<void> saveLanguage(String? language) => language == null
+      ? _data.delete(_languageEntry)
+      : _data.write(_languageEntry, language);
 
   /// The last profiles read for the paired keys, so that they show offline.
   Future<Map<String, Profile>> profiles() async {

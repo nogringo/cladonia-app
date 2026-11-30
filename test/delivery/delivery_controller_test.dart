@@ -290,6 +290,27 @@ void main() {
       expect(opened, isEmpty);
     });
 
+    test('a change of language reaches the running service', () async {
+      await paired();
+      await delivery.start();
+      await pumpEventQueue();
+      final starts = background.starts;
+
+      await delivery.languageChanged();
+
+      expect(background.starts, starts + 1);
+      expect(app.notifier.relabels, 1);
+    });
+
+    test('a change of language starts no service on UnifiedPush', () async {
+      await withEndpoint();
+
+      await delivery.languageChanged();
+
+      expect(background.running, isFalse);
+      expect(app.notifier.relabels, 1);
+    });
+
     test('the distributor in use shows by its name', () async {
       distributor.inUse = 'io.heckel.ntfy';
       expect(await delivery.distributorName(), 'io.heckel.ntfy');

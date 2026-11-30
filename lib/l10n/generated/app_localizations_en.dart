@@ -812,4 +812,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get picturesNote =>
       'Off, the app loads none, so the sites that host them never see this device.';
+
+  @override
+  String get languageTitle => 'Language';
+
+  @override
+  String get languageSystem => 'System language';
+
+  @override
+  String get languageName => 'English';
 }

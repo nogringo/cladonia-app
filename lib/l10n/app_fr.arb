@@ -211,5 +211,8 @@
   "notifyDmFromCount": "{count, plural, other{{count} messages privés de {name}}}",
   "settingsTitle": "Réglages",
   "picturesTitle": "Photos de profil",
-  "picturesNote": "Désactivées, l'application n'en charge aucune : les sites qui les hébergent ne voient jamais cet appareil."
+  "picturesNote": "Désactivées, l'application n'en charge aucune : les sites qui les hébergent ne voient jamais cet appareil.",
+  "languageTitle": "Langue",
+  "languageSystem": "Langue du système",
+  "languageName": "Français"
 }
