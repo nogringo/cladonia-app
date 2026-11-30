@@ -1,6 +1,11 @@
 package net.cladonia.app
 
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -19,6 +24,45 @@ class MainActivity : FlutterActivity() {
                 val strings = call.arguments as? Map<String, String> ?: emptyMap()
                 startActivityForResult(ScannerActivity.intent(this, strings), SCAN_REQUEST)
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cladonia/background")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "startConnection" -> try {
+                        @Suppress("UNCHECKED_CAST")
+                        ConnectionService.start(this, call.arguments as? Map<String, String> ?: emptyMap())
+                        result.success(null)
+                    } catch (error: IllegalStateException) {
+                        result.error("not_allowed", error.message, null)
+                    }
+                    "stopConnection" -> {
+                        ConnectionService.stop(this)
+                        result.success(null)
+                    }
+                    "batteryOptimized" -> result.success(
+                        !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+                    )
+                    "allowInBackground" -> {
+                        allowInBackground()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    // Asking directly is allowed on Zapstore and F-Droid; a Play Store build
+    // would have to open the settings list instead.
+    @SuppressLint("BatteryLife")
+    private fun allowInBackground() {
+        val request = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:$packageName"),
+        )
+        try {
+            startActivity(request)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
     }
 
     @Deprecated("Deprecated in Java")

@@ -409,6 +409,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The test could not be requested. Check the connection.'**
   String get testFailed;
+
+  /// Name of the Android notification channel of the permanent notification shown while the app keeps its own connection, in the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection to Cladonia'**
+  String get connectionChannel;
+
+  /// Title of the permanent Android notification shown while the app keeps its own connection to the notification service.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for notifications'**
+  String get connectionNoticeTitle;
+
+  /// Body of the permanent Android notification. UnifiedPush is a name, not translated; a distributor is an app such as ntfy that receives push messages for other apps.
+  ///
+  /// In en, this message translates to:
+  /// **'No UnifiedPush distributor is installed, so Cladonia stays connected.'**
+  String get connectionNoticeText;
+
+  /// Heading of the warning on the home screen (Android) when the app keeps its own connection and battery optimization is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications may stop'**
+  String get backgroundWarningTitle;
+
+  /// Explains the warning: the connection can be stopped by Android to save battery.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a UnifiedPush distributor, Cladonia keeps its own connection, which Android\'s battery optimization can cut.'**
+  String get backgroundWarningBody;
+
+  /// Button of the warning: opens the system dialog that lets the app run in the background.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow in background'**
+  String get allowInBackground;
 }
 
 class _AppLocalizationsDelegate

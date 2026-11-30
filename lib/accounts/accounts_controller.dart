@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import '../device/device_service.dart';
 import '../device/device_store.dart';
-import '../device/this_device.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_source.dart';
 import '../protocol/pairing_link.dart';
@@ -15,13 +14,11 @@ class AccountsController extends ChangeNotifier {
     required this._device,
     required this._store,
     required this._profileSource,
-    required this._thisDevice,
   });
 
   final DeviceService _device;
   final DeviceStore _store;
   final ProfileSource Function(Uri origin) _profileSource;
-  final ThisDevice _thisDevice;
 
   Pairing? _pairing;
   Map<String, Profile> _profiles = {};
@@ -42,22 +39,18 @@ class AccountsController extends ChangeNotifier {
   /// The profile's name, or the short npub without one.
   String label(String pubkey) => _profiles[pubkey]?.name ?? shortNpub(pubkey);
 
-  /// Shows what this device kept, then catches up with the server.
-  Future<void> load() async {
+  /// Shows what this device kept, then catches up with the server unless
+  /// [refresh] is false.
+  Future<void> load({bool refresh = true}) async {
     _pairing = await _store.pairing();
     _profiles = await _store.profiles();
     _loaded = true;
     notifyListeners();
-    unawaited(refresh());
+    if (refresh) unawaited(this.refresh());
   }
 
   Future<void> pair(PairingLink link) async {
-    await _device.pair(
-      link,
-      platform: _thisDevice.platform,
-      name: _thisDevice.name,
-      channel: _thisDevice.channel,
-    );
+    await _device.pair(link);
     _pairing = await _device.pairing();
     notifyListeners();
     unawaited(_refreshProfiles());

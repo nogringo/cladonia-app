@@ -5,12 +5,12 @@ import 'dart:typed_data';
 
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/push_connection.dart';
-import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
+import 'package:cladonia/protocol/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -32,6 +32,22 @@ void main() {
   late void Function(Uint8List) receive;
   late void Function() drop;
 
+  PushConnection connect(
+    Pairing pairing, {
+    required void Function(Uint8List) onMessage,
+    required void Function() onDropped,
+  }) {
+    opened.add(pairing);
+    receive = onMessage;
+    drop = onDropped;
+    return PushConnection(
+      url: Uri.parse('ws://unused'),
+      credential: pairing.credential,
+      onMessage: onMessage,
+      connect: (_, _) => Completer<WebSocket>().future,
+    );
+  }
+
   setUp(() async {
     opened.clear();
     app = AppHarness();
@@ -42,20 +58,10 @@ void main() {
     });
     delivery = DeliveryController(
       accounts: app.accounts,
-      device: DeviceService(app.store, client: app.server.client),
+      device: app.device,
       notifier: app.notifier,
       l10n: AppLocalizationsEn.new,
-      connectionFor: (pairing, {required onMessage, required onDropped}) {
-        opened.add(pairing);
-        receive = onMessage;
-        drop = onDropped;
-        return PushConnection(
-          url: Uri.parse('ws://unused'),
-          credential: pairing.credential,
-          onMessage: onMessage,
-          connect: (_, _) => Completer<WebSocket>().future,
-        );
-      },
+      connectionFor: connect,
     );
   });
 
@@ -78,21 +84,24 @@ void main() {
 
   test('nothing connects while no key is paired', () async {
     await app.accounts.load();
-    delivery.start();
+    await delivery.start();
+    await pumpEventQueue();
     expect(opened, isEmpty);
     expect(app.notifier.permissionRequests, 0);
   });
 
   test('a paired device connects and asks to show notifications', () async {
     await paired();
-    delivery.start();
+    await delivery.start();
+    await pumpEventQueue();
     expect(opened.single.credential, 'secret');
     expect(app.notifier.permissionRequests, 1);
   });
 
   test('a payload from the server shows as a notification', () async {
     await paired();
-    delivery.start();
+    await delivery.start();
+    await pumpEventQueue();
 
     receive(_message('reply'));
     await pumpEventQueue();
@@ -107,7 +116,8 @@ void main() {
 
   test('a gift wrap shows with no sender and no link', () async {
     await paired();
-    delivery.start();
+    await delivery.start();
+    await pumpEventQueue();
 
     receive(_message('dm'));
     await pumpEventQueue();
@@ -118,7 +128,8 @@ void main() {
 
   test('what cannot be decrypted is dropped', () async {
     await paired();
-    delivery.start();
+    await delivery.start();
+    await pumpEventQueue();
 
     receive(Uint8List(100));
     await pumpEventQueue();
@@ -132,7 +143,8 @@ void main() {
       'GET /api/device',
       (_) => json({'error': 'unknown device credential'}, status: 401),
     );
-    delivery.start();
+    await delivery.start();
+    await pumpEventQueue();
 
     drop();
     await pumpEventQueue();
@@ -153,5 +165,189 @@ void main() {
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 429)),
     );
     expect(app.server.requests.last.headers['authorization'], 'Bearer secret');
+  });
+
+  group('on Android', () {
+    const endpoint = 'https://ntfy.example/upAbc';
+    late FakeDistributor distributor;
+    late FakeBackground background;
+
+    setUp(() {
+      distributor = FakeDistributor();
+      background = FakeBackground();
+      delivery = DeliveryController(
+        accounts: app.accounts,
+        device: app.device,
+        notifier: app.notifier,
+        l10n: AppLocalizationsEn.new,
+        connectionFor: connect,
+        distributor: distributor,
+        background: background,
+        endpointWait: const Duration(milliseconds: 20),
+      );
+      app.server.on('PUT /api/device', (_) => empty());
+    });
+
+    List<Map<String, Object?>> registrations() => [
+      for (final request in app.server.requests)
+        if (request.method == 'PUT' && request.url.path == '/api/device')
+          app.server.bodyOf(request),
+    ];
+
+    Future<void> withEndpoint() async {
+      distributor
+        ..packages = ['io.heckel.ntfy']
+        ..available = true;
+      await paired();
+      await delivery.start();
+      await pumpEventQueue();
+      distributor.endpoint(endpoint);
+      await pumpEventQueue();
+    }
+
+    test('without a distributor, the service keeps the connection', () async {
+      await paired();
+      await delivery.start();
+      await pumpEventQueue();
+
+      expect(background.running, isTrue);
+      expect(opened, isEmpty, reason: 'the service connects, not the app');
+      expect(delivery.channel.value, Channel.connection);
+      expect(registrations(), isEmpty, reason: 'the server knows it already');
+    });
+
+    test('an endpoint from the distributor replaces the connection', () async {
+      background.running = true;
+      await withEndpoint();
+
+      expect(distributor.registrations, 1);
+      expect(registrations().single['channel'], 'unifiedpush');
+      expect(registrations().single['endpoint'], endpoint);
+      expect(delivery.channel.value, Channel.unifiedpush);
+      expect(background.running, isFalse);
+      expect(opened, isEmpty);
+    });
+
+    test('what the distributor delivers shows as a notification', () async {
+      await withEndpoint();
+
+      distributor.message(_message('reply'));
+      await pumpEventQueue();
+
+      expect(app.notifier.shown.single.text.title, 'Alice replied');
+    });
+
+    test('an endpoint the server refuses leaves the connection', () async {
+      app.server.on(
+        'PUT /api/device',
+        (_) => json({
+          'error': 'the endpoint must be a public HTTPS URL',
+        }, status: 400),
+      );
+      await withEndpoint();
+
+      expect(background.running, isTrue);
+      expect(delivery.channel.value, Channel.connection);
+      expect(await app.device.reception(), Reception.connection);
+    });
+
+    test(
+      'a distributor that gives no endpoint leaves the connection',
+      () async {
+        distributor
+          ..packages = ['io.heckel.ntfy']
+          ..available = true;
+        await paired();
+        await delivery.start();
+        await pumpEventQueue();
+        expect(background.running, isFalse);
+
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(background.running, isTrue);
+      },
+    );
+
+    test('an endpoint kept from the last launch is used at once', () async {
+      await withEndpoint();
+      await delivery.stop();
+      final next = DeliveryController(
+        accounts: app.accounts,
+        device: app.device,
+        notifier: app.notifier,
+        l10n: AppLocalizationsEn.new,
+        connectionFor: connect,
+        distributor: distributor,
+        background: background,
+        endpointWait: const Duration(milliseconds: 20),
+      );
+      addTearDown(next.stop);
+
+      await next.start();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(next.channel.value, Channel.unifiedpush);
+      expect(background.running, isFalse);
+      expect(distributor.registrations, 2, reason: 'registered at each start');
+    });
+
+    test('a lost distributor hands over to the connection', () async {
+      await withEndpoint();
+
+      distributor.lost();
+      await pumpEventQueue();
+
+      expect(background.running, isTrue);
+      expect(registrations().last['channel'], 'connection');
+      expect(registrations().last.containsKey('endpoint'), isFalse);
+    });
+
+    test('a distributor installed later replaces the connection', () async {
+      await paired();
+      await delivery.start();
+      await pumpEventQueue();
+      expect(distributor.registrations, 0);
+
+      distributor
+        ..packages = ['io.heckel.ntfy']
+        ..available = true;
+      await delivery.resumed();
+      distributor.endpoint(endpoint);
+      await pumpEventQueue();
+
+      expect(distributor.registrations, 1);
+      expect(background.running, isFalse);
+    });
+
+    test('removing the last key unregisters from the distributor', () async {
+      await withEndpoint();
+      app.server.on('DELETE /api/device/keys/$_alice', (_) => empty());
+
+      await app.accounts.remove(_alice);
+      await pumpEventQueue();
+
+      expect(distributor.unregistrations, 1);
+      expect(delivery.channel.value, isNull);
+      expect(await app.device.reception(), Reception.connection);
+    });
+
+    test(
+      'while the app is closed, UnifiedPush only shows and registers',
+      () async {
+        await paired();
+        await delivery.listen();
+
+        distributor.message(_message('reply'));
+        distributor.endpoint(endpoint);
+        await pumpEventQueue();
+        distributor.lost();
+        await pumpEventQueue();
+
+        expect(app.notifier.shown.single.text.title, 'Alice replied');
+        expect(registrations().single['endpoint'], endpoint);
+        expect(background.starts, 0);
+        expect(opened, isEmpty);
+      },
+    );
   });
 }

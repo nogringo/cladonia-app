@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/device/this_device.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
 import 'package:cladonia/protocol/models.dart';
@@ -31,15 +32,32 @@ void main() {
     service = DeviceService(
       DeviceStore(secrets, random: Random(5)),
       client: server.client,
+      device: const ThisDevice(platform: DevicePlatform.android, name: 'Pixel'),
     );
   });
 
-  Future<String> pair(PairingLink link) => service.pair(
-    link,
-    platform: DevicePlatform.macos,
-    name: 'Mac',
-    channel: Channel.connection,
-  );
+  Future<String> pair(PairingLink link) => service.pair(link);
+
+  void answerDevice({String channel = 'connection', String? endpoint}) =>
+      server.on(
+        'GET /api/device',
+        (_) => json({
+          'id': 7,
+          'name': 'Pixel',
+          'platform': 'android',
+          'channel': channel,
+          'endpoint': endpoint,
+          'keys': [_alice],
+        }),
+      );
+
+  List<Map<String, Object?>> registrations() => [
+    for (final request in server.requests)
+      if (request.method == 'PUT' && request.url.path == '/api/device')
+        server.bodyOf(request),
+  ];
+
+  const endpoint = 'https://ntfy.example/upAbc';
 
   void answerPairing(String pubkey, {String? credential}) => server.on(
     'POST /api/device/pair',
@@ -57,6 +75,25 @@ void main() {
     expect(pairing.credential, 'secret');
     expect(pairing.keys, [_alice]);
     expect(server.requests.single.headers['authorization'], isNull);
+  });
+
+  test('a pairing registers the channel in use', () async {
+    answerPairing(_alice, credential: 'secret');
+    expect(await pair(_link()), _alice);
+    var body = server.bodyOf(server.requests.last);
+    expect(body['platform'], 'android');
+    expect(body['name'], 'Pixel');
+    expect(body['channel'], 'connection');
+    expect(body.containsKey('endpoint'), isFalse);
+
+    server.on('PUT /api/device', (_) => empty());
+    await service.useReception(const Reception(Channel.unifiedpush, endpoint));
+    answerPairing(_bob);
+    await pair(_link());
+
+    body = server.bodyOf(server.requests.last);
+    expect(body['channel'], 'unifiedpush');
+    expect(body['endpoint'], endpoint);
   });
 
   test('a second key joins the same device', () async {
@@ -145,6 +182,74 @@ void main() {
 
     expect(await service.refresh(), isNull);
     expect(await service.pairing(), isNull);
+  });
+
+  test('a new channel is registered with the server once', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on('PUT /api/device', (_) => empty());
+
+    const reception = Reception(Channel.unifiedpush, endpoint);
+    await service.useReception(reception);
+    await service.useReception(reception);
+
+    final body = registrations().single;
+    expect(body['channel'], 'unifiedpush');
+    expect(body['endpoint'], endpoint);
+    expect(body['public_key'], isNotEmpty);
+    expect(server.requests.last.headers['authorization'], 'Bearer secret');
+    expect(await service.reception(), reception);
+  });
+
+  test('an endpoint the server refuses is not kept', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on(
+      'PUT /api/device',
+      (_) => json({
+        'error': 'the endpoint must be a public HTTPS URL',
+      }, status: 400),
+    );
+
+    await expectLater(
+      service.useReception(
+        const Reception(Channel.unifiedpush, 'http://10.0.0.2/up'),
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    expect(await service.reception(), Reception.connection);
+  });
+
+  test('a channel chosen offline reaches the server at refresh', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on('PUT /api/device', (_) => throw const SocketException('offline'));
+    await expectLater(
+      service.useReception(const Reception(Channel.unifiedpush, endpoint)),
+      throwsA(isA<SocketException>()),
+    );
+    server.on('PUT /api/device', (_) => empty());
+    answerDevice();
+
+    await service.refresh();
+
+    expect(registrations().last['endpoint'], endpoint);
+  });
+
+  test('refresh registers again an endpoint the server dropped', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on('PUT /api/device', (_) => empty());
+    await service.useReception(const Reception(Channel.unifiedpush, endpoint));
+    answerDevice(channel: 'unifiedpush', endpoint: endpoint);
+
+    await service.refresh();
+    expect(registrations(), hasLength(1));
+
+    answerDevice(channel: 'unifiedpush');
+    await service.refresh();
+    expect(registrations(), hasLength(2));
+    expect(registrations().last['endpoint'], endpoint);
   });
 
   test('removing the last key unpairs the device', () async {

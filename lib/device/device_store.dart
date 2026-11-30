@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../profiles/profile.dart';
+import '../protocol/models.dart';
 import '../protocol/web_push.dart';
 
 abstract interface class SecretStore {
@@ -78,6 +79,40 @@ class Pairing {
   };
 }
 
+/// How this device receives its notifications, as the server should know it.
+class Reception {
+  const Reception(this.channel, [this.endpoint]);
+
+  factory Reception.fromJson(Map<String, Object?> json) => switch (json) {
+    {'channel': String channel} => Reception(
+      Channel.parse(channel),
+      json['endpoint'] as String?,
+    ),
+    _ => throw const FormatException('invalid reception'),
+  };
+
+  static const connection = Reception(Channel.connection);
+
+  final Channel channel;
+
+  /// Given by the UnifiedPush distributor.
+  final String? endpoint;
+
+  Map<String, Object?> toJson() => {
+    'channel': channel.name,
+    'endpoint': ?endpoint,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is Reception &&
+      other.channel == channel &&
+      other.endpoint == endpoint;
+
+  @override
+  int get hashCode => Object.hash(channel, endpoint);
+}
+
 class DeviceStore {
   DeviceStore(this._secrets, {this._random});
 
@@ -88,6 +123,7 @@ class DeviceStore {
   static const _keysEntry = 'device_keys';
   static const _pairingEntry = 'pairing';
   static const _profilesEntry = 'profiles';
+  static const _receptionEntry = 'reception';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -110,6 +146,17 @@ class DeviceStore {
       _secrets.write(_pairingEntry, jsonEncode(pairing.toJson()));
 
   Future<void> clearPairing() => _secrets.delete(_pairingEntry);
+
+  /// A connection until a UnifiedPush distributor gives an endpoint.
+  Future<Reception> reception() async {
+    final stored = await _secrets.read(_receptionEntry);
+    return stored == null
+        ? Reception.connection
+        : Reception.fromJson(_decode(stored));
+  }
+
+  Future<void> saveReception(Reception reception) =>
+      _secrets.write(_receptionEntry, jsonEncode(reception.toJson()));
 
   /// The last profiles read for the paired keys, so that they show offline.
   Future<Map<String, Profile>> profiles() async {

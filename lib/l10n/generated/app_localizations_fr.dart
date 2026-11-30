@@ -214,4 +214,24 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get testFailed =>
       'Le test n\'a pas pu être demandé. Vérifiez la connexion.';
+
+  @override
+  String get connectionChannel => 'Connexion à Cladonia';
+
+  @override
+  String get connectionNoticeTitle => 'En attente de notifications';
+
+  @override
+  String get connectionNoticeText =>
+      'Aucun distributeur UnifiedPush n\'est installé, donc Cladonia reste connecté.';
+
+  @override
+  String get backgroundWarningTitle => 'Les notifications peuvent s\'arrêter';
+
+  @override
+  String get backgroundWarningBody =>
+      'Sans distributeur UnifiedPush, Cladonia garde sa propre connexion, que l\'optimisation de la batterie d\'Android peut couper.';
+
+  @override
+  String get allowInBackground => 'Autoriser en arrière-plan';
 }

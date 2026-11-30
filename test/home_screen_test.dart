@@ -1,5 +1,6 @@
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/profiles/profile.dart';
+import 'package:cladonia/protocol/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,7 +110,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('an account can be removed from this device', (tester) async {
+  Future<void> paired() async {
     await app.store.savePairing(
       Pairing(
         origin: Uri.parse('https://cladonia.net'),
@@ -119,6 +120,10 @@ void main() {
       ),
     );
     await app.store.saveProfiles({_alice: const Profile(name: 'Alice')});
+  }
+
+  testWidgets('an account can be removed from this device', (tester) async {
+    await paired();
     app.server.on('DELETE /api/device/keys/$_alice', (_) => empty());
     await app.start(tester);
     expect(find.text('Alice'), findsOneWidget);
@@ -137,6 +142,32 @@ void main() {
     expect(find.text('Alice'), findsNothing);
     expect(find.text('No account yet'), findsOneWidget);
     expect(await app.store.pairing(), isNull);
+  });
+
+  testWidgets('Android warns while battery optimization can cut the '
+      'connection', (tester) async {
+    final background = FakeBackground();
+    app = AppHarness(background: background);
+    await paired();
+    await app.start(tester);
+    expect(find.text('Notifications may stop'), findsNothing);
+
+    app.delivery.channel.value = Channel.connection;
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications may stop'), findsOneWidget);
+    await tester.tap(find.text('Allow in background'));
+    expect(background.allowRequests, 1);
+
+    background.optimized = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications may stop'), findsNothing);
+
+    background.optimized = true;
+    app.delivery.channel.value = Channel.unifiedpush;
+    await tester.pumpAndSettle();
+    expect(find.text('Notifications may stop'), findsNothing);
   });
 
   testWidgets('the home screen speaks French', (tester) async {

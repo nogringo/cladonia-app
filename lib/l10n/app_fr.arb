@@ -51,5 +51,11 @@
   "notificationChannel": "Notifications Nostr",
   "sendTest": "Envoyer une notification de test",
   "testTooSoon": "Un test par minute. Réessayez dans un instant.",
-  "testFailed": "Le test n'a pas pu être demandé. Vérifiez la connexion."
+  "testFailed": "Le test n'a pas pu être demandé. Vérifiez la connexion.",
+  "connectionChannel": "Connexion à Cladonia",
+  "connectionNoticeTitle": "En attente de notifications",
+  "connectionNoticeText": "Aucun distributeur UnifiedPush n'est installé, donc Cladonia reste connecté.",
+  "backgroundWarningTitle": "Les notifications peuvent s'arrêter",
+  "backgroundWarningBody": "Sans distributeur UnifiedPush, Cladonia garde sa propre connexion, que l'optimisation de la batterie d'Android peut couper.",
+  "allowInBackground": "Autoriser en arrière-plan"
 }

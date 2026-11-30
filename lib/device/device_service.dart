@@ -8,6 +8,7 @@ import '../protocol/pairing_link.dart';
 import '../protocol/payload.dart';
 import '../protocol/web_push.dart';
 import 'device_store.dart';
+import 'this_device.dart';
 
 /// A pairing link from another server than the one this device is registered
 /// with. The device keeps one server: its keys must go first.
@@ -23,10 +24,11 @@ class OtherServerException implements Exception {
 /// Keeps this device's registration with Cladonia: pairing keys, following
 /// what the server says, and opening the payloads it sends.
 class DeviceService {
-  DeviceService(this._store, {required this._client});
+  DeviceService(this._store, {required this._client, required this._device});
 
   final DeviceStore _store;
   final http.Client _client;
+  final ThisDevice _device;
 
   Future<Pairing?> pairing() => _store.pairing();
 
@@ -37,20 +39,8 @@ class DeviceService {
   );
 
   /// Pairs the key of [link] with this device and returns it, in hex.
-  Future<String> pair(
-    PairingLink link, {
-    required DevicePlatform platform,
-    required String name,
-    required Channel channel,
-    String? endpoint,
-  }) async {
-    final registration = Registration(
-      platform: platform,
-      name: name,
-      channel: channel,
-      endpoint: endpoint,
-      keys: await _store.keys(),
-    );
+  Future<String> pair(PairingLink link) async {
+    final registration = await _registration(await _store.reception());
     var current = await _store.pairing();
     if (current != null && current.origin != link.origin) {
       throw OtherServerException(current.origin);
@@ -103,7 +93,37 @@ class DeviceService {
     ];
     final updated = current.withKeys(keys);
     await _store.savePairing(updated);
+    final wanted = await _store.reception();
+    if (Reception(info.channel, info.endpoint) != wanted) {
+      // A 404 or 410 from the endpoint made the server drop it, or the last
+      // change of channel did not reach it.
+      try {
+        await api(updated).register(await _registration(wanted));
+      } on Exception {
+        // Tried again at the next refresh.
+      }
+    }
     return updated;
+  }
+
+  Future<Reception> reception() => _store.reception();
+
+  /// Keeps how this device receives its notifications, and tells the server.
+  /// A [Reception] the server refuses is not kept: an [ApiException] 400
+  /// means a UnifiedPush endpoint that is not a public HTTPS URL. When the
+  /// server cannot be reached, it learns it at the next [refresh].
+  Future<void> useReception(Reception reception) async {
+    final previous = await _store.reception();
+    if (reception == previous) return;
+    await _store.saveReception(reception);
+    final pairing = await _store.pairing();
+    if (pairing == null) return;
+    try {
+      await api(pairing).register(await _registration(reception));
+    } on ApiException catch (error) {
+      if (error.statusCode == 400) await _store.saveReception(previous);
+      rethrow;
+    }
   }
 
   /// Removes [pubkey] from this device. The server removes a device with no
@@ -133,4 +153,12 @@ class DeviceService {
 
   CladoniaApi _api(Uri origin, String? credential) =>
       CladoniaApi(origin, client: _client, credential: credential);
+
+  Future<Registration> _registration(Reception reception) async => Registration(
+    platform: _device.platform,
+    name: _device.name,
+    channel: reception.channel,
+    endpoint: reception.endpoint,
+    keys: await _store.keys(),
+  );
 }

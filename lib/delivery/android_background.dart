@@ -1,0 +1,61 @@
+import 'package:flutter/services.dart';
+
+import '../l10n/generated/app_localizations.dart';
+
+/// What keeps notifications coming on Android when no UnifiedPush
+/// distributor is installed: the connection runs in a foreground service,
+/// with an engine of its own (`connectionMain`), restarted after a reboot.
+abstract interface class AndroidBackground {
+  /// Also makes a running service read the paired keys again.
+  Future<void> startConnection();
+  Future<void> stopConnection();
+
+  /// True while Android may stop the app in the background.
+  Future<bool> batteryOptimized();
+
+  /// Asks the user to let the app run in the background.
+  Future<void> allowInBackground();
+}
+
+class AndroidBackgroundChannel implements AndroidBackground {
+  AndroidBackgroundChannel(this._l10n);
+
+  final AppLocalizations Function() _l10n;
+
+  static const _channel = MethodChannel('cladonia/background');
+
+  @override
+  Future<void> startConnection() {
+    final l10n = _l10n();
+    return _channel.invokeMethod('startConnection', {
+      'channel': l10n.connectionChannel,
+      'title': l10n.connectionNoticeTitle,
+      'text': l10n.connectionNoticeText,
+    });
+  }
+
+  @override
+  Future<void> stopConnection() => _channel.invokeMethod('stopConnection');
+
+  @override
+  Future<bool> batteryOptimized() async =>
+      await _channel.invokeMethod<bool>('batteryOptimized') ?? false;
+
+  @override
+  Future<void> allowInBackground() =>
+      _channel.invokeMethod('allowInBackground');
+}
+
+/// The side of the foreground service that runs in its own engine.
+class ConnectionServiceChannel {
+  static const _channel = MethodChannel('cladonia/connection');
+
+  /// [onReload] runs when the app paired or removed a key.
+  void listen({required Future<void> Function() onReload}) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'reload') await onReload();
+      });
+
+  /// Ends the service, once no key is paired anymore.
+  Future<void> stop() => _channel.invokeMethod('stop');
+}

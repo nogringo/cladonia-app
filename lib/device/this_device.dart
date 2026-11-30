@@ -33,10 +33,6 @@ class ThisDevice {
 
   /// 1 to 64 characters, as the server requires.
   final String name;
-
-  /// Until Android registers with UnifiedPush, every device says it keeps a
-  /// connection open, as computers do.
-  Channel get channel => Channel.connection;
 }
 
 extension on DevicePlatform {

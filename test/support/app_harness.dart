@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:cladonia/accounts/accounts_controller.dart';
 import 'package:cladonia/app.dart';
+import 'package:cladonia/delivery/android_background.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
+import 'package:cladonia/delivery/unified_push.dart';
 import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';
@@ -45,28 +48,97 @@ class FakeNotifier implements Notifier {
       shown.add(notification);
 }
 
+class FakeDistributor implements Distributor {
+  /// Package names, as [installed] returns them.
+  List<String> packages = [];
+
+  /// What [choose] answers.
+  bool available = false;
+  int registrations = 0;
+  int unregistrations = 0;
+
+  late void Function(String endpoint) endpoint;
+  late void Function(Uint8List message) message;
+  late void Function() lost;
+
+  @override
+  Future<void> listen({
+    required void Function(String endpoint) onEndpoint,
+    required void Function(Uint8List message) onMessage,
+    required void Function() onLost,
+  }) async {
+    endpoint = onEndpoint;
+    message = onMessage;
+    lost = onLost;
+  }
+
+  @override
+  Future<List<String>> installed() async => packages;
+
+  @override
+  Future<bool> choose() async => available;
+
+  @override
+  Future<void> register() async => registrations++;
+
+  @override
+  Future<void> unregister() async => unregistrations++;
+}
+
+class FakeBackground implements AndroidBackground {
+  bool running = false;
+  int starts = 0;
+  bool optimized = true;
+  int allowRequests = 0;
+
+  @override
+  Future<void> startConnection() async {
+    starts++;
+    running = true;
+  }
+
+  @override
+  Future<void> stopConnection() async => running = false;
+
+  @override
+  Future<bool> batteryOptimized() async => optimized;
+
+  @override
+  Future<void> allowInBackground() async => allowRequests++;
+}
+
 /// The whole app on a fake server, with a stream of incoming links. Delivery
 /// is not started: its connection has tests of its own.
 class AppHarness {
+  AppHarness({this.background});
+
+  /// Set for Android.
+  final FakeBackground? background;
+
   final server = FakeServer();
   final secrets = MemorySecretStore();
   final profiles = FakeProfiles();
   final links = StreamController<Uri>();
 
   late final store = DeviceStore(secrets);
+  late final device = DeviceService(
+    store,
+    client: server.client,
+    device: const ThisDevice(platform: DevicePlatform.macos, name: 'Mac'),
+  );
   late final accounts = AccountsController(
-    device: DeviceService(store, client: server.client),
+    device: device,
     store: store,
     profileSource: profiles.at,
-    thisDevice: const ThisDevice(platform: DevicePlatform.macos, name: 'Mac'),
   );
 
   final notifier = FakeNotifier();
   late final delivery = DeliveryController(
     accounts: accounts,
-    device: DeviceService(store, client: server.client),
+    device: device,
     notifier: notifier,
     l10n: AppLocalizationsEn.new,
+    background: background,
   );
 
   Future<void> start(WidgetTester tester) async {

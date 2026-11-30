@@ -4,6 +4,18 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The UnifiedPush connector needs tink, flutter_secure_storage tink-android:
+// both hold the same classes.
+configurations.all {
+    val tink = "com.google.crypto.tink:tink-android:1.24.0"
+    resolutionStrategy {
+        force(tink)
+        dependencySubstitution {
+            substitute(module("com.google.crypto.tink:tink")).using(module(tink))
+        }
+    }
+}
+
 android {
     namespace = "net.cladonia.app"
     // flutter_local_notifications 23 and androidx.core 1.19 compile against API 37.
