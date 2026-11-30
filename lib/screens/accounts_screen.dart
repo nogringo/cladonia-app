@@ -38,7 +38,10 @@ class AccountsScreen extends StatelessWidget {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: EdgeInsets.only(
+            top: 8,
+            bottom: 8 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             for (final pubkey in accounts.keys)
               _AccountTile(

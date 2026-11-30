@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
@@ -82,15 +83,18 @@ class _CladoniaAppState extends State<CladoniaApp> {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => ShowPictures(
-        setting: widget.pictures,
-        child: IncomingLinks(
-          accounts: widget.accounts,
-          navigatorKey: _navigator,
-          messengerKey: _messenger,
-          links: widget.links,
-          onLink: widget.onLink,
-          child: child!,
+      builder: (context, child) => AnnotatedRegion(
+        value: _navigationBarStyle(Theme.of(context).brightness),
+        child: ShowPictures(
+          setting: widget.pictures,
+          child: IncomingLinks(
+            accounts: widget.accounts,
+            navigatorKey: _navigator,
+            messengerKey: _messenger,
+            links: widget.links,
+            onLink: widget.onLink,
+            child: child!,
+          ),
         ),
       ),
       home: HomeScreen(
@@ -104,3 +108,14 @@ class _CladoniaAppState extends State<CladoniaApp> {
     );
   }
 }
+
+/// Without it, Android lays a translucent bar behind its 3-button navigation.
+SystemUiOverlayStyle _navigationBarStyle(Brightness brightness) =>
+    SystemUiOverlayStyle(
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarIconBrightness: brightness == Brightness.light
+          ? Brightness.dark
+          : Brightness.light,
+    );

@@ -133,7 +133,10 @@ class _Notifications extends StatelessWidget {
         return RefreshIndicator(
           onRefresh: history.refresh,
           child: ListView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: EdgeInsets.only(
+              top: 8,
+              bottom: 8 + MediaQuery.paddingOf(context).bottom,
+            ),
             children: [
               warning,
               if (items.isEmpty)
