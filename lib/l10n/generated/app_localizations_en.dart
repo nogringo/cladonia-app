@@ -377,7 +377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get save => 'Save';
 
   @override
-  String get mutesTitle => 'Muted from this app';
+  String get mutesTitle => 'Muted in Cladonia';
 
   @override
   String get mutesEmpty =>

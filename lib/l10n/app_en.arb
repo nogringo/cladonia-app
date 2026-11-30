@@ -502,9 +502,9 @@
   "@save": {
     "description": "Button that confirms the dialog."
   },
-  "mutesTitle": "Muted from this app",
+  "mutesTitle": "Muted in Cladonia",
   "@mutesTitle": {
-    "description": "Heading of the accounts and threads muted from Cladonia's notifications."
+    "description": "Heading of the accounts and threads muted from Cladonia's notifications, on any device of the account, as opposed to the public mute list of the Nostr client."
   },
   "mutesEmpty": "Nothing muted yet. Each notification offers to mute its sender or its thread.",
   "@mutesEmpty": {

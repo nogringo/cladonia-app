@@ -97,7 +97,7 @@
   "crowdedField": "Comptes mentionnés, au plus",
   "crowdedRange": "De 1 à 10 000",
   "save": "Enregistrer",
-  "mutesTitle": "Masqués depuis l'application",
+  "mutesTitle": "Masqués dans Cladonia",
   "mutesEmpty": "Rien de masqué pour l'instant. Chaque notification propose de masquer son expéditeur ou son fil.",
   "mutedThreadTitle": "Fil",
   "mutesPublicList": "La liste de masquage publique de ce compte s'applique aussi. Modifiez-la dans votre client Nostr.",

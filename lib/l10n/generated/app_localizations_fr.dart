@@ -380,7 +380,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get save => 'Enregistrer';
 
   @override
-  String get mutesTitle => 'Masqués depuis l\'application';
+  String get mutesTitle => 'Masqués dans Cladonia';
 
   @override
   String get mutesEmpty =>

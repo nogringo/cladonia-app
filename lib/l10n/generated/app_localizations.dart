@@ -680,10 +680,10 @@ abstract class AppLocalizations {
   /// **'Save'**
   String get save;
 
-  /// Heading of the accounts and threads muted from Cladonia's notifications.
+  /// Heading of the accounts and threads muted from Cladonia's notifications, on any device of the account, as opposed to the public mute list of the Nostr client.
   ///
   /// In en, this message translates to:
-  /// **'Muted from this app'**
+  /// **'Muted in Cladonia'**
   String get mutesTitle;
 
   /// Shown when no account or thread was muted from the app.
