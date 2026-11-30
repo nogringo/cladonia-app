@@ -1,0 +1,100 @@
+import 'package:cladonia/delivery/notification_text.dart';
+import 'package:cladonia/l10n/generated/app_localizations_en.dart';
+import 'package:cladonia/l10n/generated/app_localizations_fr.dart';
+import 'package:cladonia/profiles/profile.dart';
+import 'package:cladonia/protocol/payload.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final _alice = 'aa' * 32;
+final _bob = 'bb' * 32;
+final _carol = 'cc' * 32;
+
+Payload _payload(
+  PayloadType type, {
+  String? name = 'Carol',
+  String? author,
+  String? content,
+  int? amountMsat,
+  int? count,
+  List<String>? keys,
+}) => Payload(
+  version: 1,
+  keys: keys ?? [_alice],
+  type: type,
+  at: DateTime.utc(2026),
+  author: author ?? (name == null ? null : _carol),
+  name: name,
+  content: content,
+  amountMsat: amountMsat,
+  count: count,
+);
+
+NotificationText _en(Payload payload) =>
+    describe(payload, AppLocalizationsEn(), accountLabel: _label);
+
+String _label(String pubkey) => pubkey == _alice ? 'Alice' : 'Bob';
+
+void main() {
+  test('a reply names its author, the account and the start of the note', () {
+    final text = _en(_payload(PayloadType.reply, content: 'Agreed!'));
+    expect(text.title, 'Carol replied');
+    expect(text.subtitle, 'Alice');
+    expect(text.body, 'Agreed!');
+  });
+
+  test('an event for two accounts names both', () {
+    final text = _en(_payload(PayloadType.mention, keys: [_alice, _bob]));
+    expect(text.title, 'Carol mentioned you');
+    expect(text.subtitle, 'Alice, Bob');
+  });
+
+  test('an author without a profile shows as a short npub', () {
+    final text = _en(_payload(PayloadType.repost, name: null, author: _carol));
+    expect(text.title, '${shortNpub(_carol)} reposted your note');
+    expect(text.body, isNull);
+  });
+
+  test('a like shows no body, another reaction shows itself', () {
+    expect(_en(_payload(PayloadType.reaction, content: '+')).body, isNull);
+    expect(_en(_payload(PayloadType.reaction, content: '🔥')).body, '🔥');
+  });
+
+  test('zaps give their amount in sats, in the language of the system', () {
+    final zap = _payload(
+      PayloadType.zap,
+      amountMsat: 21000000,
+      content: 'Thanks',
+    );
+    expect(_en(zap).title, 'Carol zapped 21,000 sats');
+    expect(_en(zap).body, 'Thanks');
+    final french = describe(zap, AppLocalizationsFr(), accountLabel: _label);
+    expect(french.title, matches(RegExp(r'^Carol a zappé 21\s000 sats$')));
+    expect(_en(_payload(PayloadType.zap)).title, 'Carol zapped you');
+  });
+
+  test('a gift wrap says nothing of its sender or content', () {
+    final text = _en(_payload(PayloadType.dm, name: null));
+    expect(text.title, 'New private message');
+    expect(text.body, isNull);
+  });
+
+  test('a kind 4 names its sender but never its content', () {
+    final text = _en(_payload(PayloadType.dm, content: 'secret'));
+    expect(text.title, 'Private message from Carol');
+    expect(text.body, isNull);
+  });
+
+  test('summaries count, tests explain', () {
+    expect(
+      _en(_payload(PayloadType.summary, name: null, count: 12)).title,
+      '12 new notifications',
+    );
+    expect(
+      _en(_payload(PayloadType.summary, name: null, count: 1)).title,
+      '1 new notification',
+    );
+    final test = _en(_payload(PayloadType.test, name: null));
+    expect(test.title, 'Test notification');
+    expect(test.body, 'Notifications reach this device.');
+  });
+}

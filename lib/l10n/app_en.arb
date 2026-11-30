@@ -175,5 +175,126 @@
   "noCamera": "No camera is available. Close this screen and paste the link instead.",
   "@noCamera": {
     "description": "Shown on the camera screen when the device has no camera."
+  },
+  "someone": "Someone",
+  "@someone": {
+    "description": "Stands for an author whose key is unknown."
+  },
+  "notifyReply": "{name} replied",
+  "@notifyReply": {
+    "description": "Notification title: a reply to one of the account's notes. {name} is the author's profile name or short npub.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyMention": "{name} mentioned you",
+  "@notifyMention": {
+    "description": "Notification title: a note that tags the account.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyReaction": "{name} reacted",
+  "@notifyReaction": {
+    "description": "Notification title: a reaction (kind 7); the reaction itself, such as an emoji, shows below.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyRepost": "{name} reposted your note",
+  "@notifyRepost": {
+    "description": "Notification title: a repost of one of the account's notes.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyZap": "{name} zapped {sats} sats",
+  "@notifyZap": {
+    "description": "Notification title: a zap, with its amount in sats. The zap message shows below.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      },
+      "sats": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "1000"
+      }
+    }
+  },
+  "notifyZapNoAmount": "{name} zapped you",
+  "@notifyZapNoAmount": {
+    "description": "Notification title: a zap whose amount is unknown.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyDm": "New private message",
+  "@notifyDm": {
+    "description": "Notification title: a direct message whose sender is hidden (NIP-17). Nothing else shows."
+  },
+  "notifyDmFrom": "Private message from {name}",
+  "@notifyDmFrom": {
+    "description": "Notification title: a kind 4 direct message, whose sender is public. Its content never shows.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifySummary": "{count, plural, =1{1 new notification} other{{count} new notifications}}",
+  "@notifySummary": {
+    "description": "Notification title: the notifications held back during a burst, summed up.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "notifyTestTitle": "Test notification",
+  "@notifyTestTitle": {
+    "description": "Title of the test notification the user asked for."
+  },
+  "notifyTestBody": "Notifications reach this device.",
+  "@notifyTestBody": {
+    "description": "Body of the test notification."
+  },
+  "notifyUnknown": "New notification",
+  "@notifyUnknown": {
+    "description": "Notification title for a type this version of the app does not know."
+  },
+  "notificationChannel": "Nostr notifications",
+  "@notificationChannel": {
+    "description": "Name of the Android notification channel, shown in the system settings."
+  },
+  "sendTest": "Send a test notification",
+  "@sendTest": {
+    "description": "Menu item that asks the server for a test notification."
+  },
+  "testTooSoon": "One test per minute. Try again shortly.",
+  "@testTooSoon": {
+    "description": "Error: the server allows one test notification per minute."
+  },
+  "testFailed": "The test could not be requested. Check the connection.",
+  "@testFailed": {
+    "description": "Error: the request for a test notification failed."
   }
 }

@@ -133,4 +133,83 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noCamera =>
       'No camera is available. Close this screen and paste the link instead.';
+
+  @override
+  String get someone => 'Someone';
+
+  @override
+  String notifyReply(String name) {
+    return '$name replied';
+  }
+
+  @override
+  String notifyMention(String name) {
+    return '$name mentioned you';
+  }
+
+  @override
+  String notifyReaction(String name) {
+    return '$name reacted';
+  }
+
+  @override
+  String notifyRepost(String name) {
+    return '$name reposted your note';
+  }
+
+  @override
+  String notifyZap(String name, int sats) {
+    final intl.NumberFormat satsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String satsString = satsNumberFormat.format(sats);
+
+    return '$name zapped $satsString sats';
+  }
+
+  @override
+  String notifyZapNoAmount(String name) {
+    return '$name zapped you';
+  }
+
+  @override
+  String get notifyDm => 'New private message';
+
+  @override
+  String notifyDmFrom(String name) {
+    return 'Private message from $name';
+  }
+
+  @override
+  String notifySummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new notifications',
+      one: '1 new notification',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifyTestTitle => 'Test notification';
+
+  @override
+  String get notifyTestBody => 'Notifications reach this device.';
+
+  @override
+  String get notifyUnknown => 'New notification';
+
+  @override
+  String get notificationChannel => 'Nostr notifications';
+
+  @override
+  String get sendTest => 'Send a test notification';
+
+  @override
+  String get testTooSoon => 'One test per minute. Try again shortly.';
+
+  @override
+  String get testFailed =>
+      'The test could not be requested. Check the connection.';
 }

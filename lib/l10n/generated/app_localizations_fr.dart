@@ -135,4 +135,83 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get noCamera =>
       'Aucun appareil photo n\'est disponible. Fermez cet écran et collez le lien.';
+
+  @override
+  String get someone => 'Quelqu\'un';
+
+  @override
+  String notifyReply(String name) {
+    return '$name a répondu';
+  }
+
+  @override
+  String notifyMention(String name) {
+    return '$name vous a mentionné';
+  }
+
+  @override
+  String notifyReaction(String name) {
+    return '$name a réagi';
+  }
+
+  @override
+  String notifyRepost(String name) {
+    return '$name a republié votre note';
+  }
+
+  @override
+  String notifyZap(String name, int sats) {
+    final intl.NumberFormat satsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String satsString = satsNumberFormat.format(sats);
+
+    return '$name a zappé $satsString sats';
+  }
+
+  @override
+  String notifyZapNoAmount(String name) {
+    return '$name vous a zappé';
+  }
+
+  @override
+  String get notifyDm => 'Nouveau message privé';
+
+  @override
+  String notifyDmFrom(String name) {
+    return 'Message privé de $name';
+  }
+
+  @override
+  String notifySummary(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nouvelles notifications',
+      one: '1 nouvelle notification',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notifyTestTitle => 'Notification de test';
+
+  @override
+  String get notifyTestBody => 'Les notifications arrivent sur cet appareil.';
+
+  @override
+  String get notifyUnknown => 'Nouvelle notification';
+
+  @override
+  String get notificationChannel => 'Notifications Nostr';
+
+  @override
+  String get sendTest => 'Envoyer une notification de test';
+
+  @override
+  String get testTooSoon => 'Un test par minute. Réessayez dans un instant.';
+
+  @override
+  String get testFailed =>
+      'Le test n\'a pas pu être demandé. Vérifiez la connexion.';
 }

@@ -1,16 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
+import '../delivery/delivery_controller.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../pairing/pairing_dialog.dart';
 import '../pairing/qr_scanner.dart';
 import '../profiles/profile.dart';
+import '../protocol/api.dart';
 import '../theme.dart';
 
+enum _HomeAction { sendTest }
+
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.accounts});
+  const HomeScreen({super.key, required this.accounts, required this.delivery});
 
   final AccountsController accounts;
+  final DeliveryController delivery;
+
+  Future<void> _sendTest(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await delivery.sendTest();
+    } on ApiException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error.statusCode == 429 ? l10n.testTooSoon : l10n.testFailed,
+          ),
+        ),
+      );
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.testFailed)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +51,18 @@ class HomeScreen extends StatelessWidget {
                   icon: const Icon(Icons.person_add_alt_1),
                   tooltip: l10n.addAccount,
                   onPressed: () => _chooseHowToAdd(context, accounts),
+                ),
+              if (hasKeys)
+                PopupMenuButton<_HomeAction>(
+                  onSelected: (action) => switch (action) {
+                    _HomeAction.sendTest => _sendTest(context),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: _HomeAction.sendTest,
+                      child: Text(l10n.sendTest),
+                    ),
+                  ],
                 ),
             ],
           ),

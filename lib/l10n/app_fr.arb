@@ -34,5 +34,22 @@
   "cameraNeeded": "Autorisez Cladonia à utiliser l'appareil photo pour scanner le code d'appairage. Vous pouvez aussi fermer cet écran et coller le lien.",
   "allowCamera": "Autoriser l'appareil photo",
   "openSettings": "Ouvrir les paramètres",
-  "noCamera": "Aucun appareil photo n'est disponible. Fermez cet écran et collez le lien."
+  "noCamera": "Aucun appareil photo n'est disponible. Fermez cet écran et collez le lien.",
+  "someone": "Quelqu'un",
+  "notifyReply": "{name} a répondu",
+  "notifyMention": "{name} vous a mentionné",
+  "notifyReaction": "{name} a réagi",
+  "notifyRepost": "{name} a republié votre note",
+  "notifyZap": "{name} a zappé {sats} sats",
+  "notifyZapNoAmount": "{name} vous a zappé",
+  "notifyDm": "Nouveau message privé",
+  "notifyDmFrom": "Message privé de {name}",
+  "notifySummary": "{count, plural, =1{1 nouvelle notification} other{{count} nouvelles notifications}}",
+  "notifyTestTitle": "Notification de test",
+  "notifyTestBody": "Les notifications arrivent sur cet appareil.",
+  "notifyUnknown": "Nouvelle notification",
+  "notificationChannel": "Notifications Nostr",
+  "sendTest": "Envoyer une notification de test",
+  "testTooSoon": "Un test par minute. Réessayez dans un instant.",
+  "testFailed": "Le test n'a pas pu être demandé. Vérifiez la connexion."
 }

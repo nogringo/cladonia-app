@@ -1,15 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
+import 'delivery/delivery_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'pairing/incoming_links.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
 class CladoniaApp extends StatefulWidget {
-  const CladoniaApp({super.key, required this.accounts, this.links});
+  const CladoniaApp({
+    super.key,
+    required this.accounts,
+    required this.delivery,
+    this.links,
+  });
 
   final AccountsController accounts;
+  final DeliveryController delivery;
 
   /// The `cladonia://` links the system hands the app; tests pass their own.
   final Stream<Uri>? links;
@@ -42,7 +49,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
         links: widget.links,
         child: child!,
       ),
-      home: HomeScreen(accounts: widget.accounts),
+      home: HomeScreen(accounts: widget.accounts, delivery: widget.delivery),
     );
   }
 }

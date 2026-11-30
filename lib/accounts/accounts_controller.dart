@@ -29,6 +29,8 @@ class AccountsController extends ChangeNotifier {
 
   bool get loaded => _loaded;
 
+  Pairing? get pairing => _pairing;
+
   /// The server this device is registered with.
   Uri? get origin => _pairing?.origin;
 
@@ -37,13 +39,16 @@ class AccountsController extends ChangeNotifier {
 
   Profile? profileOf(String pubkey) => _profiles[pubkey];
 
+  /// The profile's name, or the short npub without one.
+  String label(String pubkey) => _profiles[pubkey]?.name ?? shortNpub(pubkey);
+
   /// Shows what this device kept, then catches up with the server.
   Future<void> load() async {
     _pairing = await _store.pairing();
     _profiles = await _store.profiles();
     _loaded = true;
     notifyListeners();
-    unawaited(_sync());
+    unawaited(refresh());
   }
 
   Future<void> pair(PairingLink link) async {
@@ -65,7 +70,9 @@ class AccountsController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _sync() async {
+  /// Follows the server: keys removed elsewhere go, and so does a device the
+  /// server forgot.
+  Future<void> refresh() async {
     try {
       _pairing = await _device.refresh();
       notifyListeners();

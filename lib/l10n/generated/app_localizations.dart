@@ -307,6 +307,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No camera is available. Close this screen and paste the link instead.'**
   String get noCamera;
+
+  /// Stands for an author whose key is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get someone;
+
+  /// Notification title: a reply to one of the account's notes. {name} is the author's profile name or short npub.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} replied'**
+  String notifyReply(String name);
+
+  /// Notification title: a note that tags the account.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} mentioned you'**
+  String notifyMention(String name);
+
+  /// Notification title: a reaction (kind 7); the reaction itself, such as an emoji, shows below.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reacted'**
+  String notifyReaction(String name);
+
+  /// Notification title: a repost of one of the account's notes.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reposted your note'**
+  String notifyRepost(String name);
+
+  /// Notification title: a zap, with its amount in sats. The zap message shows below.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} zapped {sats} sats'**
+  String notifyZap(String name, int sats);
+
+  /// Notification title: a zap whose amount is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} zapped you'**
+  String notifyZapNoAmount(String name);
+
+  /// Notification title: a direct message whose sender is hidden (NIP-17). Nothing else shows.
+  ///
+  /// In en, this message translates to:
+  /// **'New private message'**
+  String get notifyDm;
+
+  /// Notification title: a kind 4 direct message, whose sender is public. Its content never shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Private message from {name}'**
+  String notifyDmFrom(String name);
+
+  /// Notification title: the notifications held back during a burst, summed up.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new notification} other{{count} new notifications}}'**
+  String notifySummary(int count);
+
+  /// Title of the test notification the user asked for.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification'**
+  String get notifyTestTitle;
+
+  /// Body of the test notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications reach this device.'**
+  String get notifyTestBody;
+
+  /// Notification title for a type this version of the app does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'New notification'**
+  String get notifyUnknown;
+
+  /// Name of the Android notification channel, shown in the system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Nostr notifications'**
+  String get notificationChannel;
+
+  /// Menu item that asks the server for a test notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test notification'**
+  String get sendTest;
+
+  /// Error: the server allows one test notification per minute.
+  ///
+  /// In en, this message translates to:
+  /// **'One test per minute. Try again shortly.'**
+  String get testTooSoon;
+
+  /// Error: the request for a test notification failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The test could not be requested. Check the connection.'**
+  String get testFailed;
 }
 
 class _AppLocalizationsDelegate
