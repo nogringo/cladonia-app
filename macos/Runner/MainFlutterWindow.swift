@@ -11,11 +11,24 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
+    // The title bar takes the app's background, and the app bar below names the screen.
+    titlebarAppearsTransparent = true
+    titlebarSeparatorStyle = .none
+    titleVisibility = .hidden
+    backgroundColor = MainFlutterWindow.rock
+
     RegisterGeneratedPlugins(registry: flutterViewController)
     shell = DesktopShell(window: self, messenger: flutterViewController.engine.binaryMessenger)
     delegate = self
 
     super.awakeFromNib()
+  }
+
+  /// `Lichen.rock` in lib/theme.dart, light and dark.
+  private static let rock = NSColor(name: nil) { appearance in
+    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+      ? NSColor(srgbRed: 0x15 / 255, green: 0x1C / 255, blue: 0x17 / 255, alpha: 1)
+      : NSColor(srgbRed: 0xEE / 255, green: 0xF0 / 255, blue: 0xEA / 255, alpha: 1)
   }
 
   // The app, and its connection, stay in the menu bar.
