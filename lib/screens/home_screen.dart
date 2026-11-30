@@ -13,9 +13,11 @@ import '../l10n/generated/app_localizations.dart';
 import '../pairing/add_account.dart';
 import '../pairing/pairing_dialog.dart';
 import '../pairing/qr_scanner.dart';
+import '../profiles/profile.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
+import '../settings/mutes.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
 
@@ -198,26 +200,118 @@ class _HistoryMessage extends StatelessWidget {
   }
 }
 
-class _NotificationTile extends StatelessWidget {
+class _NotificationTile extends StatefulWidget {
   const _NotificationTile({required this.item, required this.accounts});
 
   final HistoryItem item;
   final AccountsController accounts;
 
   @override
+  State<_NotificationTile> createState() => _NotificationTileState();
+}
+
+class _NotificationTileState extends State<_NotificationTile> {
+  /// Where the menu opens: at the finger or the pointer, or in the middle
+  /// when a screen reader asks for it.
+  Offset? _pressedAt;
+
+  Payload get _payload => widget.item.payload;
+
+  String get _who {
+    final author = _payload.author;
+    return _payload.name ?? (author == null ? '' : shortNpub(author));
+  }
+
+  Future<void> _menu(List<MuteKind> mutes) async {
+    final l10n = AppLocalizations.of(context);
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final at = _pressedAt ?? box.localToGlobal(box.size.center(Offset.zero));
+    final kind = await showMenu<MuteKind>(
+      context: context,
+      position: RelativeRect.fromRect(
+        at & Size.zero,
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        for (final kind in mutes)
+          PopupMenuItem(
+            value: kind,
+            child: Text(switch (kind) {
+              MuteKind.account => l10n.muteAccountMenu(_who),
+              MuteKind.thread => l10n.muteThreadMenu,
+            }),
+          ),
+      ],
+    );
+    if (kind != null && mounted) await _mute(kind);
+  }
+
+  Future<void> _mute(MuteKind kind) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final payload = _payload;
+    try {
+      await widget.accounts.mute(payload, kind);
+    } on Exception catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ApiException && error.statusCode == 409
+                ? l10n.muteErrorTooMany
+                : l10n.muteErrorNetwork,
+          ),
+        ),
+      );
+      return;
+    }
+    // The list still shows what was muted, so the mute is confirmed here.
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(switch (kind) {
+          MuteKind.account => l10n.mutedAccount(_who),
+          MuteKind.thread => l10n.mutedThread,
+        }),
+        // The settings of the account can undo it later, too.
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => unawaited(_unmute(messenger, l10n, payload, kind)),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _unmute(
+    ScaffoldMessengerState messenger,
+    AppLocalizations l10n,
+    Payload payload,
+    MuteKind kind,
+  ) async {
+    try {
+      await widget.accounts.unmute(payload, kind);
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.unmuteFailed)));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final payload = item.payload;
+    final accounts = widget.accounts;
+    final payload = _payload;
     final text = describe(payload, l10n, accountLabel: accounts.label);
     final body = text.body;
     final link = payload.link;
+    final mutes = mutesOffered(payload);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
     // With one account, it goes without saying.
     final account = accounts.keys.length > 1 ? text.subtitle : null;
-    return ListTile(
+    final tile = ListTile(
       leading: PersonAvatar(
         name: payload.name,
         picture: payload.picture,
@@ -242,6 +336,18 @@ class _NotificationTile extends StatelessWidget {
             ),
       trailing: Text(_timeOf(context, payload.at), style: muted),
       onTap: link == null ? null : () => unawaited(openEventLink(link)),
+      onLongPress: mutes.isEmpty ? null : () => unawaited(_menu(mutes)),
+    );
+    if (mutes.isEmpty) return tile;
+    return GestureDetector(
+      onSecondaryTapUp: (details) {
+        _pressedAt = details.globalPosition;
+        unawaited(_menu(mutes));
+      },
+      child: Listener(
+        onPointerDown: (event) => _pressedAt = event.position,
+        child: tile,
+      ),
     );
   }
 }

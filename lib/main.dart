@@ -10,6 +10,7 @@ import 'accounts/accounts_controller.dart';
 import 'app.dart';
 import 'delivery/android_background.dart';
 import 'delivery/delivery_controller.dart';
+import 'delivery/notification_actions.dart';
 import 'delivery/notifier.dart';
 import 'delivery/unified_push.dart';
 import 'device/device_service.dart';
@@ -28,9 +29,7 @@ Future<void> main(List<String> args) async {
   // UnifiedPush starts the app this way to deliver a message while it is
   // closed: no window, and no request but what the message needs.
   final background = args.contains('--unifiedpush-bg');
-  final parts = await _Parts.create(
-    onTap: background ? (_) {} : (link) => unawaited(openEventLink(link)),
-  );
+  final parts = await _Parts.create(window: !background);
   if (background) {
     await parts.accounts.load(refresh: false);
     await parts
@@ -70,7 +69,7 @@ Future<void> main(List<String> args) async {
 Future<void> connectionMain() async {
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
-  final parts = await _Parts.create(onTap: (_) {});
+  final parts = await _Parts.create(window: false);
   final accounts = parts.accounts;
   final service = ConnectionServiceChannel()
     ..listen(onReload: () => accounts.load(refresh: false));
@@ -84,9 +83,8 @@ Future<void> connectionMain() async {
 class _Parts {
   _Parts(this.device, this.accounts, this.notifier);
 
-  static Future<_Parts> create({
-    required void Function(String? link) onTap,
-  }) async {
+  /// Without the app's [window], taps on notifications are left to it.
+  static Future<_Parts> create({required bool window}) async {
     final store = DeviceStore(KeychainStore());
     final device = DeviceService(
       store,
@@ -104,10 +102,26 @@ class _Parts {
         ...profileRelays,
       ]),
     );
-    final notifier = SystemNotifier(
-      channelName: systemLocalizations().notificationChannel,
+    final notifier = SystemNotifier(systemLocalizations());
+    await notifier.initialize(
+      onChoice: (choice) {
+        if (!window) return;
+        if (choice.mute == null) {
+          unawaited(openEventLink(choice.payload.link));
+        } else {
+          // macOS: Android runs actions in notificationActionInBackground.
+          unawaited(
+            muteFromNotification(
+              choice,
+              device: device,
+              notifier: notifier,
+              l10n: systemLocalizations(),
+            ),
+          );
+        }
+      },
+      inBackground: notificationActionInBackground,
     );
-    await notifier.initialize(onTap: onTap);
     return _Parts(device, accounts, notifier);
   }
 

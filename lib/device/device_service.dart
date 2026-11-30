@@ -158,6 +158,30 @@ class DeviceService {
     return updated;
   }
 
+  /// Mutes [target] for each of [keys] this device still holds.
+  Future<void> mute(Iterable<String> keys, MuteKind kind, String target) =>
+      _forEachKey(keys, (api, key) => api.mute(key, kind, target));
+
+  Future<void> unmute(Iterable<String> keys, MuteKind kind, String target) =>
+      _forEachKey(keys, (api, key) => api.unmute(key, kind, target));
+
+  Future<void> _forEachKey(
+    Iterable<String> keys,
+    Future<void> Function(CladoniaApi api, String key) action,
+  ) async {
+    final pairing = await _store.pairing();
+    if (pairing == null) return;
+    final api = this.api(pairing);
+    for (final key in keys.where(pairing.keys.contains)) {
+      try {
+        await action(api, key);
+      } on ApiException catch (error) {
+        // Removed from the website, and not yet from this device.
+        if (error.statusCode != 404) rethrow;
+      }
+    }
+  }
+
   /// Decrypts a message from UnifiedPush or the connection.
   Future<Payload> open(Uint8List message) async =>
       Payload.decode(decryptPayload(message, await _store.keys()));

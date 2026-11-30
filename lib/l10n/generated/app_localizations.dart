@@ -475,6 +475,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show older notifications'**
   String get showOlder;
+
+  /// Action of a notification: stops the notifications from its sender, for the accounts it concerns. Kept short: Android shows it as a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute account'**
+  String get muteAccountAction;
+
+  /// Action of a notification: stops the notifications from its thread. Kept short: Android shows it as a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute thread'**
+  String get muteThreadAction;
+
+  /// Title of the notification that replaces one whose mute action failed. {name} is the sender's profile name or short npub.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mute {name}'**
+  String muteAccountFailed(String name);
+
+  /// Title of the notification that replaces one whose thread mute action failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not mute this thread'**
+  String get muteThreadFailed;
+
+  /// Why a mute failed: no answer from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not be reached. Try again.'**
+  String get muteErrorNetwork;
+
+  /// Why a mute failed: the server keeps at most 1,000 mutes per key.
+  ///
+  /// In en, this message translates to:
+  /// **'This account already mutes 1,000 accounts and threads. Unmute some in its settings.'**
+  String get muteErrorTooMany;
+
+  /// Menu item on a notification in the list: stops the notifications from its sender.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute {name}'**
+  String muteAccountMenu(String name);
+
+  /// Menu item on a notification in the list: stops the notifications from its thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute this thread'**
+  String get muteThreadMenu;
+
+  /// Confirmation after muting a sender from the list, with an undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications from {name} are muted'**
+  String mutedAccount(String name);
+
+  /// Confirmation after muting a thread from the list, with an undo button.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications from this thread are muted'**
+  String get mutedThread;
+
+  /// Button that cancels the mute just made.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// Button next to a muted account or thread, in the account's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmute;
+
+  /// Error when the server could not be reached to remove a mute.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not unmute. Check the connection.'**
+  String get unmuteFailed;
+
+  /// Top of an account's settings: the server keeps them for the key, not for this device.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings apply to every device of this account.'**
+  String get settingsShared;
+
+  /// Shown instead of an account's settings when the server could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'The settings could not be loaded. Check the connection.'**
+  String get settingsLoadFailed;
+
+  /// Error when a changed setting could not reach the server; the previous value shows again.
+  ///
+  /// In en, this message translates to:
+  /// **'The change could not be saved. Check the connection.'**
+  String get settingsSaveFailed;
+
+  /// Heading of the switches that turn each type of notification on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'What notifies you'**
+  String get settingsTypes;
+
+  /// Switch: replies to the account's notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Replies'**
+  String get typeReplies;
+
+  /// Switch: notes that tag the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Mentions'**
+  String get typeMentions;
+
+  /// Switch: zaps (Lightning tips) to the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Zaps'**
+  String get typeZaps;
+
+  /// Switch: direct messages to the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Private messages'**
+  String get typeDirectMessages;
+
+  /// Switch: reactions (kind 7), such as likes and emojis.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions'**
+  String get typeReactions;
+
+  /// Switch: reposts of the account's notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Reposts'**
+  String get typeReposts;
+
+  /// Heading of the choice between everyone, the web of trust and the follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can notify you'**
+  String get sendersTitle;
+
+  /// Choice: every sender can notify the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get sendersEveryone;
+
+  /// Choice, the default: the account's web of trust.
+  ///
+  /// In en, this message translates to:
+  /// **'People you follow and the people they follow'**
+  String get sendersTrusted;
+
+  /// Choice: only the keys the account follows.
+  ///
+  /// In en, this message translates to:
+  /// **'People you follow'**
+  String get sendersFollows;
+
+  /// Below the choice of senders: the two cases where it does not apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Until Cladonia knows your follow list, everyone can. Private messages that hide their sender always notify you.'**
+  String get sendersNote;
+
+  /// Heading of the limit on tagged accounts, and title of the dialog that changes it.
+  ///
+  /// In en, this message translates to:
+  /// **'Crowded threads'**
+  String get crowdedTitle;
+
+  /// The limit on tagged accounts (p tags) in an event that notifies.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Up to 1 tagged account} other{Up to {count} tagged accounts}}'**
+  String crowdedLimit(int count);
+
+  /// Below the limit: what happens to an event that tags more accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Beyond that, an event notifies you only when it replies to you.'**
+  String get crowdedLimitNote;
+
+  /// Label of the number field in the dialog that changes the limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagged accounts, at most'**
+  String get crowdedField;
+
+  /// Helper of the number field, and its error when the number is out of range.
+  ///
+  /// In en, this message translates to:
+  /// **'From 1 to 10,000'**
+  String get crowdedRange;
+
+  /// Button that confirms the dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Heading of the accounts and threads muted from Cladonia's notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted from this app'**
+  String get mutesTitle;
+
+  /// Shown when no account or thread was muted from the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing muted yet. Each notification offers to mute its sender or its thread.'**
+  String get mutesEmpty;
+
+  /// Title of a muted thread in the list; its note id shows below.
+  ///
+  /// In en, this message translates to:
+  /// **'Thread'**
+  String get mutedThreadTitle;
+
+  /// Below the mutes: the key's own mute list (kind 10000) is applied as well, but the app cannot change it.
+  ///
+  /// In en, this message translates to:
+  /// **'The public mute list of this account applies too. Change it in your Nostr client.'**
+  String get mutesPublicList;
 }
 
 class _AppLocalizationsDelegate

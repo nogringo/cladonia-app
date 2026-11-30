@@ -251,4 +251,145 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get showOlder => 'Afficher les notifications plus anciennes';
+
+  @override
+  String get muteAccountAction => 'Masquer le compte';
+
+  @override
+  String get muteThreadAction => 'Masquer le fil';
+
+  @override
+  String muteAccountFailed(String name) {
+    return 'Impossible de masquer $name';
+  }
+
+  @override
+  String get muteThreadFailed => 'Impossible de masquer ce fil';
+
+  @override
+  String get muteErrorNetwork => 'Le serveur est injoignable. Réessayez.';
+
+  @override
+  String get muteErrorTooMany =>
+      'Ce compte masque déjà 1 000 comptes et fils. Retirez-en dans ses réglages.';
+
+  @override
+  String muteAccountMenu(String name) {
+    return 'Masquer $name';
+  }
+
+  @override
+  String get muteThreadMenu => 'Masquer ce fil';
+
+  @override
+  String mutedAccount(String name) {
+    return 'Les notifications de $name sont masquées';
+  }
+
+  @override
+  String get mutedThread => 'Les notifications de ce fil sont masquées';
+
+  @override
+  String get undo => 'Annuler';
+
+  @override
+  String get unmute => 'Réafficher';
+
+  @override
+  String get unmuteFailed => 'Impossible de réafficher. Vérifiez la connexion.';
+
+  @override
+  String get settingsShared =>
+      'Ces réglages s\'appliquent à tous les appareils de ce compte.';
+
+  @override
+  String get settingsLoadFailed =>
+      'Les réglages n\'ont pas pu être chargés. Vérifiez la connexion.';
+
+  @override
+  String get settingsSaveFailed =>
+      'La modification n\'a pas pu être enregistrée. Vérifiez la connexion.';
+
+  @override
+  String get settingsTypes => 'Ce qui vous notifie';
+
+  @override
+  String get typeReplies => 'Réponses';
+
+  @override
+  String get typeMentions => 'Mentions';
+
+  @override
+  String get typeZaps => 'Zaps';
+
+  @override
+  String get typeDirectMessages => 'Messages privés';
+
+  @override
+  String get typeReactions => 'Réactions';
+
+  @override
+  String get typeReposts => 'Republications';
+
+  @override
+  String get sendersTitle => 'Qui peut vous notifier';
+
+  @override
+  String get sendersEveryone => 'Tout le monde';
+
+  @override
+  String get sendersTrusted =>
+      'Les personnes que vous suivez et celles qu\'elles suivent';
+
+  @override
+  String get sendersFollows => 'Les personnes que vous suivez';
+
+  @override
+  String get sendersNote =>
+      'Tant que Cladonia ne connaît pas vos abonnements, tout le monde le peut. Les messages privés qui cachent leur expéditeur vous notifient toujours.';
+
+  @override
+  String get crowdedTitle => 'Fils bondés';
+
+  @override
+  String crowdedLimit(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Jusqu\'à $countString comptes mentionnés',
+      one: 'Jusqu\'à 1 compte mentionné',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crowdedLimitNote =>
+      'Au-delà, un événement ne vous notifie que s\'il vous répond.';
+
+  @override
+  String get crowdedField => 'Comptes mentionnés, au plus';
+
+  @override
+  String get crowdedRange => 'De 1 à 10 000';
+
+  @override
+  String get save => 'Enregistrer';
+
+  @override
+  String get mutesTitle => 'Masqués depuis l\'application';
+
+  @override
+  String get mutesEmpty =>
+      'Rien de masqué pour l\'instant. Chaque notification propose de masquer son expéditeur ou son fil.';
+
+  @override
+  String get mutedThreadTitle => 'Fil';
+
+  @override
+  String get mutesPublicList =>
+      'La liste de masquage publique de ce compte s\'applique aussi. Modifiez-la dans votre client Nostr.';
 }

@@ -249,4 +249,144 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showOlder => 'Show older notifications';
+
+  @override
+  String get muteAccountAction => 'Mute account';
+
+  @override
+  String get muteThreadAction => 'Mute thread';
+
+  @override
+  String muteAccountFailed(String name) {
+    return 'Could not mute $name';
+  }
+
+  @override
+  String get muteThreadFailed => 'Could not mute this thread';
+
+  @override
+  String get muteErrorNetwork => 'The server could not be reached. Try again.';
+
+  @override
+  String get muteErrorTooMany =>
+      'This account already mutes 1,000 accounts and threads. Unmute some in its settings.';
+
+  @override
+  String muteAccountMenu(String name) {
+    return 'Mute $name';
+  }
+
+  @override
+  String get muteThreadMenu => 'Mute this thread';
+
+  @override
+  String mutedAccount(String name) {
+    return 'Notifications from $name are muted';
+  }
+
+  @override
+  String get mutedThread => 'Notifications from this thread are muted';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get unmute => 'Unmute';
+
+  @override
+  String get unmuteFailed => 'Could not unmute. Check the connection.';
+
+  @override
+  String get settingsShared =>
+      'These settings apply to every device of this account.';
+
+  @override
+  String get settingsLoadFailed =>
+      'The settings could not be loaded. Check the connection.';
+
+  @override
+  String get settingsSaveFailed =>
+      'The change could not be saved. Check the connection.';
+
+  @override
+  String get settingsTypes => 'What notifies you';
+
+  @override
+  String get typeReplies => 'Replies';
+
+  @override
+  String get typeMentions => 'Mentions';
+
+  @override
+  String get typeZaps => 'Zaps';
+
+  @override
+  String get typeDirectMessages => 'Private messages';
+
+  @override
+  String get typeReactions => 'Reactions';
+
+  @override
+  String get typeReposts => 'Reposts';
+
+  @override
+  String get sendersTitle => 'Who can notify you';
+
+  @override
+  String get sendersEveryone => 'Everyone';
+
+  @override
+  String get sendersTrusted => 'People you follow and the people they follow';
+
+  @override
+  String get sendersFollows => 'People you follow';
+
+  @override
+  String get sendersNote =>
+      'Until Cladonia knows your follow list, everyone can. Private messages that hide their sender always notify you.';
+
+  @override
+  String get crowdedTitle => 'Crowded threads';
+
+  @override
+  String crowdedLimit(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Up to $countString tagged accounts',
+      one: 'Up to 1 tagged account',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get crowdedLimitNote =>
+      'Beyond that, an event notifies you only when it replies to you.';
+
+  @override
+  String get crowdedField => 'Tagged accounts, at most';
+
+  @override
+  String get crowdedRange => 'From 1 to 10,000';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get mutesTitle => 'Muted from this app';
+
+  @override
+  String get mutesEmpty =>
+      'Nothing muted yet. Each notification offers to mute its sender or its thread.';
+
+  @override
+  String get mutedThreadTitle => 'Thread';
+
+  @override
+  String get mutesPublicList =>
+      'The public mute list of this account applies too. Change it in your Nostr client.';
 }

@@ -340,5 +340,182 @@
   "showOlder": "Show older notifications",
   "@showOlder": {
     "description": "Button at the end of the list that loads the next page of the last 7 days."
+  },
+  "muteAccountAction": "Mute account",
+  "@muteAccountAction": {
+    "description": "Action of a notification: stops the notifications from its sender, for the accounts it concerns. Kept short: Android shows it as a button."
+  },
+  "muteThreadAction": "Mute thread",
+  "@muteThreadAction": {
+    "description": "Action of a notification: stops the notifications from its thread. Kept short: Android shows it as a button."
+  },
+  "muteAccountFailed": "Could not mute {name}",
+  "@muteAccountFailed": {
+    "description": "Title of the notification that replaces one whose mute action failed. {name} is the sender's profile name or short npub.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "muteThreadFailed": "Could not mute this thread",
+  "@muteThreadFailed": {
+    "description": "Title of the notification that replaces one whose thread mute action failed."
+  },
+  "muteErrorNetwork": "The server could not be reached. Try again.",
+  "@muteErrorNetwork": {
+    "description": "Why a mute failed: no answer from the server."
+  },
+  "muteErrorTooMany": "This account already mutes 1,000 accounts and threads. Unmute some in its settings.",
+  "@muteErrorTooMany": {
+    "description": "Why a mute failed: the server keeps at most 1,000 mutes per key."
+  },
+  "muteAccountMenu": "Mute {name}",
+  "@muteAccountMenu": {
+    "description": "Menu item on a notification in the list: stops the notifications from its sender.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "muteThreadMenu": "Mute this thread",
+  "@muteThreadMenu": {
+    "description": "Menu item on a notification in the list: stops the notifications from its thread."
+  },
+  "mutedAccount": "Notifications from {name} are muted",
+  "@mutedAccount": {
+    "description": "Confirmation after muting a sender from the list, with an undo button.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "mutedThread": "Notifications from this thread are muted",
+  "@mutedThread": {
+    "description": "Confirmation after muting a thread from the list, with an undo button."
+  },
+  "undo": "Undo",
+  "@undo": {
+    "description": "Button that cancels the mute just made."
+  },
+  "unmute": "Unmute",
+  "@unmute": {
+    "description": "Button next to a muted account or thread, in the account's settings."
+  },
+  "unmuteFailed": "Could not unmute. Check the connection.",
+  "@unmuteFailed": {
+    "description": "Error when the server could not be reached to remove a mute."
+  },
+  "settingsShared": "These settings apply to every device of this account.",
+  "@settingsShared": {
+    "description": "Top of an account's settings: the server keeps them for the key, not for this device."
+  },
+  "settingsLoadFailed": "The settings could not be loaded. Check the connection.",
+  "@settingsLoadFailed": {
+    "description": "Shown instead of an account's settings when the server could not be reached."
+  },
+  "settingsSaveFailed": "The change could not be saved. Check the connection.",
+  "@settingsSaveFailed": {
+    "description": "Error when a changed setting could not reach the server; the previous value shows again."
+  },
+  "settingsTypes": "What notifies you",
+  "@settingsTypes": {
+    "description": "Heading of the switches that turn each type of notification on or off."
+  },
+  "typeReplies": "Replies",
+  "@typeReplies": {
+    "description": "Switch: replies to the account's notes."
+  },
+  "typeMentions": "Mentions",
+  "@typeMentions": {
+    "description": "Switch: notes that tag the account."
+  },
+  "typeZaps": "Zaps",
+  "@typeZaps": {
+    "description": "Switch: zaps (Lightning tips) to the account."
+  },
+  "typeDirectMessages": "Private messages",
+  "@typeDirectMessages": {
+    "description": "Switch: direct messages to the account."
+  },
+  "typeReactions": "Reactions",
+  "@typeReactions": {
+    "description": "Switch: reactions (kind 7), such as likes and emojis."
+  },
+  "typeReposts": "Reposts",
+  "@typeReposts": {
+    "description": "Switch: reposts of the account's notes."
+  },
+  "sendersTitle": "Who can notify you",
+  "@sendersTitle": {
+    "description": "Heading of the choice between everyone, the web of trust and the follows."
+  },
+  "sendersEveryone": "Everyone",
+  "@sendersEveryone": {
+    "description": "Choice: every sender can notify the account."
+  },
+  "sendersTrusted": "People you follow and the people they follow",
+  "@sendersTrusted": {
+    "description": "Choice, the default: the account's web of trust."
+  },
+  "sendersFollows": "People you follow",
+  "@sendersFollows": {
+    "description": "Choice: only the keys the account follows."
+  },
+  "sendersNote": "Until Cladonia knows your follow list, everyone can. Private messages that hide their sender always notify you.",
+  "@sendersNote": {
+    "description": "Below the choice of senders: the two cases where it does not apply."
+  },
+  "crowdedTitle": "Crowded threads",
+  "@crowdedTitle": {
+    "description": "Heading of the limit on tagged accounts, and title of the dialog that changes it."
+  },
+  "crowdedLimit": "{count, plural, =1{Up to 1 tagged account} other{Up to {count} tagged accounts}}",
+  "@crowdedLimit": {
+    "description": "The limit on tagged accounts (p tags) in an event that notifies.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "20"
+      }
+    }
+  },
+  "crowdedLimitNote": "Beyond that, an event notifies you only when it replies to you.",
+  "@crowdedLimitNote": {
+    "description": "Below the limit: what happens to an event that tags more accounts."
+  },
+  "crowdedField": "Tagged accounts, at most",
+  "@crowdedField": {
+    "description": "Label of the number field in the dialog that changes the limit."
+  },
+  "crowdedRange": "From 1 to 10,000",
+  "@crowdedRange": {
+    "description": "Helper of the number field, and its error when the number is out of range."
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button that confirms the dialog."
+  },
+  "mutesTitle": "Muted from this app",
+  "@mutesTitle": {
+    "description": "Heading of the accounts and threads muted from Cladonia's notifications."
+  },
+  "mutesEmpty": "Nothing muted yet. Each notification offers to mute its sender or its thread.",
+  "@mutesEmpty": {
+    "description": "Shown when no account or thread was muted from the app."
+  },
+  "mutedThreadTitle": "Thread",
+  "@mutedThreadTitle": {
+    "description": "Title of a muted thread in the list; its note id shows below."
+  },
+  "mutesPublicList": "The public mute list of this account applies too. Change it in your Nostr client.",
+  "@mutesPublicList": {
+    "description": "Below the mutes: the key's own mute list (kind 10000) is applied as well, but the app cannot change it."
   }
 }

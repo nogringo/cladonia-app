@@ -201,6 +201,57 @@ void main() {
     expect(find.text('Show older notifications'), findsNothing);
   });
 
+  testWidgets('a notification in the list mutes its sender, with an undo', (
+    tester,
+  ) async {
+    final carol = 'cc' * 32;
+    await paired();
+    final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    app.server
+      ..on(
+        'GET /api/device/notifications',
+        (_) => json({
+          'notifications': [
+            {
+              'id': 1,
+              'created_at': at,
+              'body': {
+                'v': 1,
+                'keys': [_alice],
+                'type': 'mention',
+                'at': at,
+                'id': '01' * 32,
+                'thread': '02' * 32,
+                'author': carol,
+                'name': 'Carol',
+              },
+            },
+          ],
+        }),
+      )
+      ..on('POST /api/device/keys/$_alice/mutes', (_) => empty())
+      ..on(
+        'DELETE /api/device/keys/$_alice/mutes/account/$carol',
+        (_) => empty(),
+      );
+    await app.start(tester);
+
+    await tester.longPress(find.text('Carol mentioned you'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mute this thread'), findsOneWidget);
+    await tester.tap(find.text('Mute Carol'));
+    await tester.pumpAndSettle();
+
+    expect(app.server.bodyOf(app.server.requests.last), {
+      'kind': 'account',
+      'target': carol,
+    });
+    expect(find.text('Notifications from Carol are muted'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(app.server.requests.last.method, 'DELETE');
+  });
+
   testWidgets('Android warns while battery optimization can cut the '
       'connection', (tester) async {
     final background = FakeBackground();

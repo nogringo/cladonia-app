@@ -4,6 +4,7 @@ import '../accounts/accounts_controller.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../pairing/add_account.dart';
 import '../profiles/profile.dart';
+import '../settings/account_settings_screen.dart';
 import '../theme.dart';
 import 'avatar.dart';
 
@@ -115,6 +116,12 @@ class _AccountTile extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              AccountSettingsScreen(accounts: accounts, pubkey: pubkey),
+        ),
+      ),
       trailing: PopupMenuButton<_AccountAction>(
         tooltip: l10n.accountMenu(label),
         onSelected: (action) => switch (action) {

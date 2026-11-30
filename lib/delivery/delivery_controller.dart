@@ -11,6 +11,7 @@ import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import '../protocol/server.dart';
+import '../settings/mutes.dart';
 import 'android_background.dart';
 import 'notification_text.dart';
 import 'notifier.dart';
@@ -133,7 +134,8 @@ class DeliveryController {
       id: _idOf(payload),
       text: describe(payload, _l10n(), accountLabel: _accounts.label),
       group: payload.keys.firstOrNull ?? 'cladonia',
-      link: payload.link,
+      payload: payload,
+      mutes: mutesOffered(payload),
     ),
   );
 

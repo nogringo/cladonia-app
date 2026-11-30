@@ -111,21 +111,26 @@ void main() {
     expect(shown.text.title, 'Alice replied');
     expect(shown.text.body, 'Héllo 👋 from the other side');
     expect(shown.text.subtitle, contains('Alice'));
-    expect(shown.link, 'nostr:nevent1example');
+    expect(shown.payload.link, 'nostr:nevent1example');
     expect(shown.group, _alice);
+    expect(shown.mutes, [MuteKind.account, MuteKind.thread]);
   });
 
-  test('a gift wrap shows with no sender and no link', () async {
-    await paired();
-    await delivery.start();
-    await pumpEventQueue();
+  test(
+    'a gift wrap shows with no sender, no link and nothing to mute',
+    () async {
+      await paired();
+      await delivery.start();
+      await pumpEventQueue();
 
-    receive(_message('dm'));
-    await pumpEventQueue();
+      receive(_message('dm'));
+      await pumpEventQueue();
 
-    expect(app.notifier.shown.single.text.title, 'New private message');
-    expect(app.notifier.shown.single.link, isNull);
-  });
+      expect(app.notifier.shown.single.text.title, 'New private message');
+      expect(app.notifier.shown.single.payload.link, isNull);
+      expect(app.notifier.shown.single.mutes, isEmpty);
+    },
+  );
 
   test('what cannot be decrypted is dropped', () async {
     await paired();

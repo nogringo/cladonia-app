@@ -275,6 +275,53 @@ void main() {
     expect(await service.pairing(), isNull);
   });
 
+  test(
+    'a mute reaches each key still paired, past keys removed elsewhere',
+    () async {
+      final carol = 'cc' * 32;
+      final target = 'dd' * 32;
+      answerPairing(_alice, credential: 'secret');
+      await pair(_link());
+      answerPairing(_bob);
+      await pair(_link());
+      server
+        ..on('POST /api/device/keys/$_alice/mutes', (_) => empty())
+        ..on(
+          'POST /api/device/keys/$_bob/mutes',
+          (_) => json({'error': 'unknown key'}, status: 404),
+        );
+      server.requests.clear();
+
+      await service.mute([_alice, _bob, carol], MuteKind.thread, target);
+
+      expect(
+        [for (final r in server.requests) r.url.path],
+        ['/api/device/keys/$_alice/mutes', '/api/device/keys/$_bob/mutes'],
+      );
+      expect(server.bodyOf(server.requests.first), {
+        'kind': 'thread',
+        'target': target,
+      });
+      expect(server.requests.first.headers['authorization'], 'Bearer secret');
+    },
+  );
+
+  test('a mute the server refuses is reported', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on(
+      'POST /api/device/keys/$_alice/mutes',
+      (_) => json({'error': 'this key has too many mutes'}, status: 409),
+    );
+
+    await expectLater(
+      service.mute([_alice], MuteKind.account, _bob),
+      throwsA(
+        isA<ApiException>().having((e) => e.statusCode, 'statusCode', 409),
+      ),
+    );
+  });
+
   test('keys are kept between launches', () async {
     final first = await DeviceStore(secrets).keys();
     final second = await DeviceStore(secrets).keys();

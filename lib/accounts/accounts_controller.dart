@@ -6,7 +6,11 @@ import '../device/device_service.dart';
 import '../device/device_store.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_source.dart';
+import '../protocol/api.dart';
+import '../protocol/models.dart';
 import '../protocol/pairing_link.dart';
+import '../protocol/payload.dart';
+import '../settings/mutes.dart';
 
 /// The keys paired with this device, and their profiles.
 class AccountsController extends ChangeNotifier {
@@ -38,6 +42,37 @@ class AccountsController extends ChangeNotifier {
 
   /// The profile's name, or the short npub without one.
   String label(String pubkey) => _profiles[pubkey]?.name ?? shortNpub(pubkey);
+
+  /// The routes of this device, null while no key is paired.
+  CladoniaApi? get api => switch (_pairing) {
+    final pairing? => _device.api(pairing),
+    null => null,
+  };
+
+  /// The profiles of other keys, such as the muted ones; empty when the
+  /// relays cannot be reached.
+  Future<Map<String, Profile>> fetchProfiles(List<String> pubkeys) async {
+    final origin = this.origin;
+    if (origin == null || pubkeys.isEmpty) return {};
+    try {
+      return await _profileSource(origin).fetch(pubkeys);
+    } on Exception {
+      return {};
+    }
+  }
+
+  /// Mutes the author or the thread of [payload], for the keys it concerns.
+  Future<void> mute(Payload payload, MuteKind kind) async {
+    if (muteTarget(payload, kind) case final target?) {
+      await _device.mute(payload.keys, kind, target);
+    }
+  }
+
+  Future<void> unmute(Payload payload, MuteKind kind) async {
+    if (muteTarget(payload, kind) case final target?) {
+      await _device.unmute(payload.keys, kind, target);
+    }
+  }
 
   /// Shows what this device kept, then catches up with the server unless
   /// [refresh] is false.
