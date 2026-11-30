@@ -16,6 +16,13 @@ flutter pub get
 flutter run -d macos
 ```
 
+Built without a team, the Mac app is signed ad hoc: each build is a new app to the Keychain, and macOS asks for the login password again. To avoid it, create `macos/Runner/Configs/Signing.xcconfig` (ignored by git) with your team:
+
+```
+DEVELOPMENT_TEAM = <your team id>
+CODE_SIGN_IDENTITY = Apple Development
+```
+
 Checks, as CI runs them:
 
 ```sh

@@ -225,11 +225,12 @@ class AppHarness {
   final FakeDistributor? distributor;
 
   final server = FakeServer();
-  final secrets = MemorySecretStore();
+  final secrets = MemoryStore();
+  final data = MemoryStore();
   final profiles = FakeProfiles();
   final links = StreamController<Uri>();
 
-  late final store = DeviceStore(secrets);
+  late final store = DeviceStore(secrets: secrets, data: data);
   late final device = DeviceService(
     store,
     client: server.client,

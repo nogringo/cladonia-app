@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/device/stores.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -34,7 +34,7 @@ http.Response json(Object? body, {int status = 200}) => http.Response(
 
 http.Response empty([int status = 204]) => http.Response('', status);
 
-class MemorySecretStore implements SecretStore {
+class MemoryStore implements KeyValueStore {
   final values = <String, String>{};
 
   @override

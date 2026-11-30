@@ -69,7 +69,7 @@ Future<void> notificationActionInBackground(
     inBackground: notificationActionInBackground,
   );
   final device = DeviceService(
-    DeviceStore(KeychainStore()),
+    DeviceStore.system(),
     client: http.Client(),
     device: await ThisDevice.describe(),
   );

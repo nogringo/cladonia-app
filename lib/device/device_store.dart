@@ -1,36 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
-
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../profiles/profile.dart';
 import '../protocol/models.dart';
 import '../protocol/web_push.dart';
-
-abstract interface class SecretStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
-
-/// The Keychain on macOS, the Keystore on Android.
-class KeychainStore implements SecretStore {
-  // The legacy Keychain needs no keychain-access-groups entitlement, which
-  // would need a provisioning profile for a Developer ID build.
-  static const _storage = FlutterSecureStorage(
-    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-  );
-
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
-
-  @override
-  Future<void> write(String key, String value) =>
-      _storage.write(key: key, value: value);
-
-  @override
-  Future<void> delete(String key) => _storage.delete(key: key);
-}
+import 'stores.dart';
 
 /// This installation's registration with a Cladonia server.
 class Pairing {
@@ -113,10 +88,23 @@ class Reception {
   int get hashCode => Object.hash(channel, endpoint);
 }
 
+/// Only the device keys and the pairing credential are secret. The rest sits
+/// in [_data], like the history cache, out of the Keychain, where macOS asks
+/// again for each entry whenever the app's signature changes.
 class DeviceStore {
-  DeviceStore(this._secrets, {this._random});
+  DeviceStore({required this._secrets, required this._data, this._random});
 
-  final SecretStore _secrets;
+  factory DeviceStore.system() {
+    final keychain = KeychainStore();
+    final legacy = KeychainStore.legacy();
+    return DeviceStore(
+      secrets: Platform.isMacOS ? MovingStore(keychain, legacy) : keychain,
+      data: MovingStore(FileStore(FileStore.appDirectory), legacy),
+    );
+  }
+
+  final KeyValueStore _secrets;
+  final KeyValueStore _data;
   final Random? _random;
   DeviceKeys? _keys;
 
@@ -152,57 +140,57 @@ class DeviceStore {
 
   Future<void> clearPairing() async {
     await _secrets.delete(_pairingEntry);
-    await _secrets.delete(_upToEntry);
-    await _secrets.delete(_arrivalEntry);
-    await _secrets.delete(_conversationsEntry);
+    await _data.delete(_upToEntry);
+    await _data.delete(_arrivalEntry);
+    await _data.delete(_conversationsEntry);
   }
 
   /// The server time up to which this device showed, or summed up, what
   /// reached its keys. Several engines write it.
   Future<DateTime?> historyUpTo() async {
-    final seconds = int.tryParse(await _secrets.read(_upToEntry) ?? '');
+    final seconds = int.tryParse(await _data.read(_upToEntry) ?? '');
     return seconds == null
         ? null
         : DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
   }
 
   Future<void> saveHistoryUpTo(DateTime at) =>
-      _secrets.write(_upToEntry, '${at.millisecondsSinceEpoch ~/ 1000}');
+      _data.write(_upToEntry, '${at.millisecondsSinceEpoch ~/ 1000}');
 
   /// When this device last received a notification, by its own clock.
   /// Several engines write it.
   Future<DateTime?> lastArrival() async {
-    final millis = int.tryParse(await _secrets.read(_arrivalEntry) ?? '');
+    final millis = int.tryParse(await _data.read(_arrivalEntry) ?? '');
     return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
   Future<void> saveLastArrival(DateTime at) =>
-      _secrets.write(_arrivalEntry, '${at.millisecondsSinceEpoch}');
+      _data.write(_arrivalEntry, '${at.millisecondsSinceEpoch}');
 
   /// A connection until a UnifiedPush distributor gives an endpoint.
   Future<Reception> reception() async {
-    final stored = await _secrets.read(_receptionEntry);
+    final stored = await _data.read(_receptionEntry);
     return stored == null
         ? Reception.connection
         : Reception.fromJson(_decode(stored));
   }
 
   Future<void> saveReception(Reception reception) =>
-      _secrets.write(_receptionEntry, jsonEncode(reception.toJson()));
+      _data.write(_receptionEntry, jsonEncode(reception.toJson()));
 
   /// Where this device opens notifications, kept when its pairing goes.
   Future<Map<String, Object?>?> openChoice() async {
-    final stored = await _secrets.read(_openEntry);
+    final stored = await _data.read(_openEntry);
     return stored == null ? null : _decode(stored);
   }
 
   Future<void> saveOpenChoice(Map<String, Object?> choice) =>
-      _secrets.write(_openEntry, jsonEncode(choice));
+      _data.write(_openEntry, jsonEncode(choice));
 
   /// The events of the notifications on the screen, by thread or
   /// conversation. Several engines write them.
   Future<Map<String, Object?>> conversations() async {
-    final stored = await _secrets.read(_conversationsEntry);
+    final stored = await _data.read(_conversationsEntry);
     if (stored == null) return {};
     try {
       return _decode(stored);
@@ -212,18 +200,18 @@ class DeviceStore {
   }
 
   Future<void> saveConversations(Map<String, Object?> conversations) =>
-      _secrets.write(_conversationsEntry, jsonEncode(conversations));
+      _data.write(_conversationsEntry, jsonEncode(conversations));
 
   /// Whether the app loads profile pictures, on by default.
   Future<bool> showPictures() async =>
-      await _secrets.read(_picturesEntry) != 'false';
+      await _data.read(_picturesEntry) != 'false';
 
   Future<void> saveShowPictures(bool show) =>
-      _secrets.write(_picturesEntry, '$show');
+      _data.write(_picturesEntry, '$show');
 
   /// The last profiles read for the paired keys, so that they show offline.
   Future<Map<String, Profile>> profiles() async {
-    final stored = await _secrets.read(_profilesEntry);
+    final stored = await _data.read(_profilesEntry);
     if (stored == null) return {};
     return {
       for (final MapEntry(:key, :value) in _decode(stored).entries)
@@ -231,7 +219,7 @@ class DeviceStore {
     };
   }
 
-  Future<void> saveProfiles(Map<String, Profile> profiles) => _secrets.write(
+  Future<void> saveProfiles(Map<String, Profile> profiles) => _data.write(
     _profilesEntry,
     jsonEncode({
       for (final MapEntry(:key, :value) in profiles.entries)

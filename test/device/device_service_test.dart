@@ -23,14 +23,14 @@ PairingLink _link({String origin = 'https://cladonia.net'}) =>
 
 void main() {
   late FakeServer server;
-  late MemorySecretStore secrets;
+  late MemoryStore secrets;
   late DeviceService service;
 
   setUp(() {
     server = FakeServer();
-    secrets = MemorySecretStore();
+    secrets = MemoryStore();
     service = DeviceService(
-      DeviceStore(secrets, random: Random(5)),
+      DeviceStore(secrets: secrets, data: MemoryStore(), random: Random(5)),
       client: server.client,
       device: const ThisDevice(platform: DevicePlatform.android, name: 'Pixel'),
     );
@@ -323,8 +323,14 @@ void main() {
   });
 
   test('keys are kept between launches', () async {
-    final first = await DeviceStore(secrets).keys();
-    final second = await DeviceStore(secrets).keys();
+    final first = await DeviceStore(
+      secrets: secrets,
+      data: MemoryStore(),
+    ).keys();
+    final second = await DeviceStore(
+      secrets: secrets,
+      data: MemoryStore(),
+    ).keys();
     expect(second.publicKey, first.publicKey);
   });
 

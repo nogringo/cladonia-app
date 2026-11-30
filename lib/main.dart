@@ -137,7 +137,7 @@ class _Parts {
   /// Without the app's [window], taps on notifications are left to it. On a
   /// Mac, a tap with nothing to open shows the window.
   static Future<_Parts> create({required bool window, MacShell? mac}) async {
-    final store = DeviceStore(KeychainStore());
+    final store = DeviceStore.system();
     final thisDevice = await ThisDevice.describe();
     final device = DeviceService(
       store,

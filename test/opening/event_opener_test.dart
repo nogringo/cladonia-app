@@ -33,7 +33,7 @@ void main() {
   late FakeLauncher launcher;
 
   setUp(() {
-    store = DeviceStore(MemorySecretStore());
+    store = DeviceStore(secrets: MemoryStore(), data: MemoryStore());
     nostrApp = FakeNostrApp();
     launcher = FakeLauncher();
   });
