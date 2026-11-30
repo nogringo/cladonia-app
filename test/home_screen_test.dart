@@ -1,25 +1,151 @@
-import 'package:cladonia/app.dart';
+import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/profiles/profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/app_harness.dart';
+import 'support/fake_server.dart';
+
+final _alice = 'aa' * 32;
+const _code = 'Zm9vYmFyYmF6cXV4cXV1eA';
+const _link = 'cladonia://pair?code=$_code&api=https%3A%2F%2Fcladonia.net';
+
 void main() {
+  late AppHarness app;
+
+  setUp(() => app = AppHarness());
+
+  void answerPairing() => app.server.on(
+    'POST /api/device/pair',
+    (_) => json({'device_id': 7, 'credential': 'secret', 'pubkey': _alice}),
+  );
+
   testWidgets('without an account, the home screen explains pairing', (
     tester,
   ) async {
-    await tester.pumpWidget(const CladoniaApp());
-    await tester.pumpAndSettle();
+    await app.start(tester);
 
     expect(find.text('No account yet'), findsOneWidget);
-    expect(find.textContaining('pairing code'), findsOneWidget);
+    expect(find.text('Scan a pairing code'), findsOneWidget);
+    expect(find.text('Paste a pairing link'), findsOneWidget);
+  });
+
+  testWidgets('a pasted link pairs the device and shows the account', (
+    tester,
+  ) async {
+    answerPairing();
+    app.profiles.profiles[_alice] = const Profile(name: 'Alice');
+    await app.start(tester);
+
+    await tester.tap(find.text('Paste a pairing link'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'not a link');
+    await tester.pump();
+    expect(find.text('This is not a Cladonia pairing link.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), _link);
+    await tester.pump();
+    expect(
+      find.text('Connect this device to a key on cladonia.net?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text(shortNpub(_alice)), findsOneWidget);
+    expect(app.profiles.asked, [Uri.parse('https://cladonia.net')]);
+    expect((await app.store.pairing())!.keys, [_alice]);
+  });
+
+  testWidgets('a link to another server warns before connecting', (
+    tester,
+  ) async {
+    await app.start(tester);
+
+    app.links.add(
+      Uri.parse('cladonia://pair?code=$_code&api=https%3A%2F%2Fother.example'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Connect this device to a key on other.example?'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Connect only if you trust'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(app.server.requests, isEmpty);
+  });
+
+  testWidgets('an expired code says so and keeps the dialog open', (
+    tester,
+  ) async {
+    app.server.on(
+      'POST /api/device/pair',
+      (_) => json({
+        'error': 'this pairing code is unknown, used or expired',
+      }, status: 404),
+    );
+    await app.start(tester);
+
+    app.links.add(Uri.parse(_link));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('This code expired'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(await app.store.pairing(), isNull);
+  });
+
+  testWidgets('a link that is not a pairing link is reported', (tester) async {
+    await app.start(tester);
+
+    app.links.add(Uri.parse('cladonia://pair?code=short'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This is not a Cladonia pairing link.'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('an account can be removed from this device', (tester) async {
+    await app.store.savePairing(
+      Pairing(
+        origin: Uri.parse('https://cladonia.net'),
+        deviceId: 7,
+        credential: 'secret',
+        keys: [_alice],
+      ),
+    );
+    await app.store.saveProfiles({_alice: const Profile(name: 'Alice')});
+    app.server.on('DELETE /api/device/keys/$_alice', (_) => empty());
+    await app.start(tester);
+    expect(find.text('Alice'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Options for Alice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from this device'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Remove Alice from this device?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alice'), findsNothing);
+    expect(find.text('No account yet'), findsOneWidget);
+    expect(await app.store.pairing(), isNull);
   });
 
   testWidgets('the home screen speaks French', (tester) async {
     tester.platformDispatcher.localesTestValue = const [Locale('fr')];
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
-    await tester.pumpWidget(const CladoniaApp());
-    await tester.pumpAndSettle();
+    await app.start(tester);
 
     expect(find.text("Aucun compte pour l'instant"), findsOneWidget);
+    expect(find.text("Coller un lien d'appairage"), findsOneWidget);
   });
 }

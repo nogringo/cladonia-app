@@ -74,6 +74,17 @@ class Lichen {
 const _font = 'Atkinson Hyperlegible Next';
 const mono = 'Atkinson Hyperlegible Mono';
 
+/// The website's buttons: square corners and a bold label.
+final _button = ButtonStyle(
+  shape: WidgetStatePropertyAll(
+    RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+  ),
+  minimumSize: const WidgetStatePropertyAll(Size(64, 44)),
+  textStyle: const WidgetStatePropertyAll(
+    TextStyle(fontFamily: _font, fontSize: 16, fontWeight: FontWeight.w600),
+  ),
+);
+
 ThemeData cladoniaTheme(Brightness brightness) {
   final lichen = brightness == Brightness.light ? Lichen.light : Lichen.dark;
   final scheme = lichen.scheme(brightness);
@@ -94,6 +105,15 @@ ThemeData cladoniaTheme(Brightness brightness) {
       bodyLarge: text.bodyLarge?.copyWith(fontSize: 17, height: 1.55),
       bodyMedium: text.bodyMedium?.copyWith(height: 1.5),
     ),
+    filledButtonTheme: FilledButtonThemeData(style: _button),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: _button.merge(
+        OutlinedButton.styleFrom(
+          side: BorderSide(color: scheme.outline, width: 1.5),
+        ),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(style: _button),
     appBarTheme: AppBarTheme(
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,

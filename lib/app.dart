@@ -1,15 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'accounts/accounts_controller.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'pairing/incoming_links.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
-class CladoniaApp extends StatelessWidget {
-  const CladoniaApp({super.key});
+class CladoniaApp extends StatefulWidget {
+  const CladoniaApp({super.key, required this.accounts, this.links});
+
+  final AccountsController accounts;
+
+  /// The `cladonia://` links the system hands the app; tests pass their own.
+  final Stream<Uri>? links;
+
+  @override
+  State<CladoniaApp> createState() => _CladoniaAppState();
+}
+
+class _CladoniaAppState extends State<CladoniaApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigator,
+      scaffoldMessengerKey: _messenger,
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: cladoniaTheme(Brightness.light),
       darkTheme: cladoniaTheme(Brightness.dark),
@@ -18,7 +35,14 @@ class CladoniaApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const HomeScreen(),
+      builder: (context, child) => IncomingLinks(
+        accounts: widget.accounts,
+        navigatorKey: _navigator,
+        messengerKey: _messenger,
+        links: widget.links,
+        child: child!,
+      ),
+      home: HomeScreen(accounts: widget.accounts),
     );
   }
 }

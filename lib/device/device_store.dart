@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../profiles/profile.dart';
 import '../protocol/web_push.dart';
 
 abstract interface class SecretStore {
@@ -86,6 +87,7 @@ class DeviceStore {
 
   static const _keysEntry = 'device_keys';
   static const _pairingEntry = 'pairing';
+  static const _profilesEntry = 'profiles';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -108,6 +110,24 @@ class DeviceStore {
       _secrets.write(_pairingEntry, jsonEncode(pairing.toJson()));
 
   Future<void> clearPairing() => _secrets.delete(_pairingEntry);
+
+  /// The last profiles read for the paired keys, so that they show offline.
+  Future<Map<String, Profile>> profiles() async {
+    final stored = await _secrets.read(_profilesEntry);
+    if (stored == null) return {};
+    return {
+      for (final MapEntry(:key, :value) in _decode(stored).entries)
+        if (value is Map<String, Object?>) key: Profile.fromJson(value),
+    };
+  }
+
+  Future<void> saveProfiles(Map<String, Profile> profiles) => _secrets.write(
+    _profilesEntry,
+    jsonEncode({
+      for (final MapEntry(:key, :value) in profiles.entries)
+        key: value.toJson(),
+    }),
+  );
 }
 
 Map<String, Object?> _decode(String stored) => switch (jsonDecode(stored)) {

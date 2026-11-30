@@ -11,5 +11,169 @@
   "noAccountBody": "On cladonia.net, open Devices in your account and show a pairing code. Scan it with this app, or open its link on this device.",
   "@noAccountBody": {
     "description": "Explains how to pair a first key. 'Devices' is the name of the page on cladonia.net, as the website shows it in this language."
+  },
+  "scanCode": "Scan a pairing code",
+  "@scanCode": {
+    "description": "Button that opens the camera to read the QR code the website shows (Android)."
+  },
+  "pasteLink": "Paste a pairing link",
+  "@pasteLink": {
+    "description": "Button that opens a field to paste the pairing link copied from the website."
+  },
+  "addAccount": "Add an account",
+  "@addAccount": {
+    "description": "Title of the pairing dialog, and label of the button that adds another key to this device."
+  },
+  "accountsTitle": "Accounts",
+  "@accountsTitle": {
+    "description": "Heading of the list of keys paired with this device."
+  },
+  "pairingLinkLabel": "Pairing link",
+  "@pairingLinkLabel": {
+    "description": "Label of the field where the user pastes the pairing link."
+  },
+  "notAPairingLink": "This is not a Cladonia pairing link.",
+  "@notAPairingLink": {
+    "description": "Shown when a pasted text, a scanned QR code or an opened link is not a pairing link."
+  },
+  "pairBody": "Connect this device to a key on {host}?",
+  "@pairBody": {
+    "description": "Question of the pairing dialog. {host} is the server named by the link, such as cladonia.net.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "cladonia.net"
+      }
+    }
+  },
+  "pairOtherServer": "This link names another server than cladonia.net. Connect only if you trust {host}.",
+  "@pairOtherServer": {
+    "description": "Warning in the pairing dialog when the link names a server other than cladonia.net.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "example.org"
+      }
+    }
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "Button that pairs this device with the key of the code."
+  },
+  "connecting": "Connecting...",
+  "@connecting": {
+    "description": "The connect button while pairing is under way."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button that closes a dialog without doing anything."
+  },
+  "pairErrorExpired": "This code expired or was already used. Show a new one on the website.",
+  "@pairErrorExpired": {
+    "description": "Pairing error: the server does not know the code any more (codes last 10 minutes and work once)."
+  },
+  "pairErrorNoAccount": "This key has no open account on Cladonia.",
+  "@pairErrorNoAccount": {
+    "description": "Pairing error: only keys with an open account get notifications."
+  },
+  "pairErrorTooManyKeys": "This device already has 10 accounts. Remove one first.",
+  "@pairErrorTooManyKeys": {
+    "description": "Pairing error: a device holds at most 10 keys."
+  },
+  "pairErrorTooManyDevices": "This key already has 10 devices. Remove one on the website first.",
+  "@pairErrorTooManyDevices": {
+    "description": "Pairing error: a key has at most 10 devices."
+  },
+  "pairErrorOtherServer": "This device is connected to {host}. Remove its accounts before connecting to another server.",
+  "@pairErrorOtherServer": {
+    "description": "Pairing error: the device already has keys on another server.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "cladonia.net"
+      }
+    }
+  },
+  "pairErrorNetwork": "The server could not be reached. Check the connection and try again.",
+  "@pairErrorNetwork": {
+    "description": "Pairing error: no answer from the server."
+  },
+  "pairErrorRefused": "The server refused this device: {reason}",
+  "@pairErrorRefused": {
+    "description": "Pairing error for any other refusal. {reason} is the server's reason, in English.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "example": "unknown platform"
+      }
+    }
+  },
+  "accountMenu": "Options for {name}",
+  "@accountMenu": {
+    "description": "Accessible name of the menu button next to an account.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "removeAccount": "Remove from this device",
+  "@removeAccount": {
+    "description": "Menu item that unpairs a key from this device."
+  },
+  "removeAccountQuestion": "Remove {name} from this device? Its notifications stop here, and its other devices keep theirs.",
+  "@removeAccountQuestion": {
+    "description": "Confirmation before unpairing a key from this device.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "remove": "Remove",
+  "@remove": {
+    "description": "Button that confirms the removal."
+  },
+  "removeError": "This account could not be removed. Try again later.",
+  "@removeError": {
+    "description": "Error when the server could not be reached to unpair a key."
+  },
+  "scannerTitle": "Scan a pairing code",
+  "@scannerTitle": {
+    "description": "Title of the camera screen (Android)."
+  },
+  "scannerHint": "Point the camera at the code cladonia.net shows.",
+  "@scannerHint": {
+    "description": "Hint at the bottom of the camera screen."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Button that closes the camera screen."
+  },
+  "turnOnLight": "Turn on the flashlight",
+  "@turnOnLight": {
+    "description": "Accessible name of the flashlight button while it is off."
+  },
+  "turnOffLight": "Turn off the flashlight",
+  "@turnOffLight": {
+    "description": "Accessible name of the flashlight button while it is on."
+  },
+  "cameraNeeded": "Allow Cladonia to use the camera to scan the pairing code. You can also close this screen and paste the link instead.",
+  "@cameraNeeded": {
+    "description": "Shown on the camera screen when the camera permission was refused."
+  },
+  "allowCamera": "Allow camera",
+  "@allowCamera": {
+    "description": "Button that asks for the camera permission again."
+  },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Button that opens the app's system settings, once Android stopped asking for the permission."
+  },
+  "noCamera": "No camera is available. Close this screen and paste the link instead.",
+  "@noCamera": {
+    "description": "Shown on the camera screen when the device has no camera."
   }
 }

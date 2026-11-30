@@ -161,3 +161,14 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
 - An entry is served only while its event is still stored, so a deleted event leaves the history too.
+
+## 8. Server addresses and profiles
+
+The pairing link names only the website. The app finds the rest from its host:
+
+| Origin | Relay | Notification service |
+|---|---|---|
+| `https://<host>` | `wss://relay.<host>` | `wss://push.<host>` |
+| `http://<host>:<port>`, the server's local stack in development | `ws://<host>:7777` | `ws://<host>:7778` |
+
+The app shows each paired key with the name and picture of its kind 0, which it reads itself, with no AUTH: on the server's relay, and on the indexer relays `wss://purplepag.es` and `wss://user.kindpag.es`, as the server and its website do, since a key's kind 0 may never have been written on Cladonia. The newest event wins, its signature checked. The name is `display_name`, or `name` without one; the picture is kept only when it is an `https` URL.

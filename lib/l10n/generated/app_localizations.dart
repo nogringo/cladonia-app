@@ -115,6 +115,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On cladonia.net, open Devices in your account and show a pairing code. Scan it with this app, or open its link on this device.'**
   String get noAccountBody;
+
+  /// Button that opens the camera to read the QR code the website shows (Android).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a pairing code'**
+  String get scanCode;
+
+  /// Button that opens a field to paste the pairing link copied from the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a pairing link'**
+  String get pasteLink;
+
+  /// Title of the pairing dialog, and label of the button that adds another key to this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an account'**
+  String get addAccount;
+
+  /// Heading of the list of keys paired with this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts'**
+  String get accountsTitle;
+
+  /// Label of the field where the user pastes the pairing link.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing link'**
+  String get pairingLinkLabel;
+
+  /// Shown when a pasted text, a scanned QR code or an opened link is not a pairing link.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a Cladonia pairing link.'**
+  String get notAPairingLink;
+
+  /// Question of the pairing dialog. {host} is the server named by the link, such as cladonia.net.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to a key on {host}?'**
+  String pairBody(String host);
+
+  /// Warning in the pairing dialog when the link names a server other than cladonia.net.
+  ///
+  /// In en, this message translates to:
+  /// **'This link names another server than cladonia.net. Connect only if you trust {host}.'**
+  String pairOtherServer(String host);
+
+  /// Button that pairs this device with the key of the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// The connect button while pairing is under way.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get connecting;
+
+  /// Button that closes a dialog without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Pairing error: the server does not know the code any more (codes last 10 minutes and work once).
+  ///
+  /// In en, this message translates to:
+  /// **'This code expired or was already used. Show a new one on the website.'**
+  String get pairErrorExpired;
+
+  /// Pairing error: only keys with an open account get notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'This key has no open account on Cladonia.'**
+  String get pairErrorNoAccount;
+
+  /// Pairing error: a device holds at most 10 keys.
+  ///
+  /// In en, this message translates to:
+  /// **'This device already has 10 accounts. Remove one first.'**
+  String get pairErrorTooManyKeys;
+
+  /// Pairing error: a key has at most 10 devices.
+  ///
+  /// In en, this message translates to:
+  /// **'This key already has 10 devices. Remove one on the website first.'**
+  String get pairErrorTooManyDevices;
+
+  /// Pairing error: the device already has keys on another server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is connected to {host}. Remove its accounts before connecting to another server.'**
+  String pairErrorOtherServer(String host);
+
+  /// Pairing error: no answer from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not be reached. Check the connection and try again.'**
+  String get pairErrorNetwork;
+
+  /// Pairing error for any other refusal. {reason} is the server's reason, in English.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused this device: {reason}'**
+  String pairErrorRefused(String reason);
+
+  /// Accessible name of the menu button next to an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Options for {name}'**
+  String accountMenu(String name);
+
+  /// Menu item that unpairs a key from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this device'**
+  String get removeAccount;
+
+  /// Confirmation before unpairing a key from this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from this device? Its notifications stop here, and its other devices keep theirs.'**
+  String removeAccountQuestion(String name);
+
+  /// Button that confirms the removal.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// Error when the server could not be reached to unpair a key.
+  ///
+  /// In en, this message translates to:
+  /// **'This account could not be removed. Try again later.'**
+  String get removeError;
+
+  /// Title of the camera screen (Android).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a pairing code'**
+  String get scannerTitle;
+
+  /// Hint at the bottom of the camera screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the code cladonia.net shows.'**
+  String get scannerHint;
+
+  /// Button that closes the camera screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// Accessible name of the flashlight button while it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the flashlight'**
+  String get turnOnLight;
+
+  /// Accessible name of the flashlight button while it is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the flashlight'**
+  String get turnOffLight;
+
+  /// Shown on the camera screen when the camera permission was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Cladonia to use the camera to scan the pairing code. You can also close this screen and paste the link instead.'**
+  String get cameraNeeded;
+
+  /// Button that asks for the camera permission again.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera'**
+  String get allowCamera;
+
+  /// Button that opens the app's system settings, once Android stopped asking for the permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// Shown on the camera screen when the device has no camera.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera is available. Close this screen and paste the link instead.'**
+  String get noCamera;
 }
 
 class _AppLocalizationsDelegate
