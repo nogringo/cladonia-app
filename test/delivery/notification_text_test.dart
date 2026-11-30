@@ -1,3 +1,4 @@
+import 'package:cladonia/delivery/conversations.dart';
 import 'package:cladonia/delivery/notification_text.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/l10n/generated/app_localizations_fr.dart';
@@ -96,5 +97,18 @@ void main() {
     final test = _en(_payload(PayloadType.test, name: null));
     expect(test.title, 'Test notification');
     expect(test.body, 'Notifications reach this device.');
+  });
+
+  test('a thread in French puts a space before the colon', () {
+    final conversation = Conversation.empty
+        .add(_payload(PayloadType.reply, content: 'Oui'))
+        .add(_payload(PayloadType.repost, name: 'Bob', author: _bob));
+    final text = describeConversation(
+      conversation,
+      AppLocalizationsFr(),
+      accountLabel: _label,
+    );
+    expect(text.title, '2 notifications dans un fil');
+    expect(text.lines, ['Bob a republié votre note', 'Carol a répondu : Oui']);
   });
 }

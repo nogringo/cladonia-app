@@ -142,5 +142,13 @@
   "openInCustomFormat": "{nevent}, {note} ou {hex} y désigne l'événement.",
   "openInCustomMessages": "Lien vers les messages privés (facultatif)",
   "openInCustomNotLink": "Ce n'est pas un lien.",
-  "openInFallback": "Un événement que le client ne peut pas ouvrir s'ouvre sur njump.me."
+  "openInFallback": "Un événement que le client ne peut pas ouvrir s'ouvre sur njump.me.",
+  "notifyThread": "{count, plural, other{{count} notifications dans un fil}}",
+  "notifyLine": "{title} : {body}",
+  "notifyMore": "{count, plural, other{Et {count} de plus}}",
+  "notifyDmCount": "{count, plural, other{{count} nouveaux messages privés}}",
+  "notifyDmFromCount": "{count, plural, other{{count} messages privés de {name}}}",
+  "settingsTitle": "Réglages",
+  "picturesTitle": "Photos de profil",
+  "picturesNote": "Désactivées, l'application n'en charge aucune : les sites qui les hébergent ne voient jamais cet appareil."
 }

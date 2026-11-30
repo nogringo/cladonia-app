@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A profile picture, or the name's initial, or [icon].
+import '../settings/pictures_setting.dart';
+
+/// A profile picture, unless the device turned them off, or the name's
+/// initial, or [icon].
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar({
     super.key,
@@ -16,7 +19,7 @@ class PersonAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final picture = this.picture;
+    final picture = ShowPictures.of(context) ? this.picture : null;
     final initial = name?.characters.first.toUpperCase();
     return ExcludeSemantics(
       child: CircleAvatar(

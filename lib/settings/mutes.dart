@@ -20,3 +20,18 @@ String? muteTarget(Payload payload, MuteKind kind) => switch (kind) {
   MuteKind.account => payload.author,
   MuteKind.thread => payload.thread,
 };
+
+/// What the notification of a thread offers, its events newest first: what
+/// each of them offers, naming the same key or thread.
+List<MuteKind> mutesOfferedFor(List<Payload> events) {
+  final newest = events.first;
+  return [
+    for (final kind in mutesOffered(newest))
+      if (events.every(
+        (event) =>
+            mutesOffered(event).contains(kind) &&
+            muteTarget(event, kind) == muteTarget(newest, kind),
+      ))
+        kind,
+  ];
+}

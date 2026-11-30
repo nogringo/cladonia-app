@@ -955,6 +955,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'An event the client cannot open opens on njump.me.'**
   String get openInFallback;
+
+  /// Notification title: several events of one thread, or about one note, gathered in one notification with a line each.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} notifications in a thread}}'**
+  String notifyThread(int count);
+
+  /// One line of a thread's notification: what happened, then the start of the event.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}: {body}'**
+  String notifyLine(String title, String body);
+
+  /// Last line of a thread's notification: the events it gathers beyond the lines shown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{And {count} more}}'**
+  String notifyMore(int count);
+
+  /// Notification title: several direct messages whose sender is hidden (NIP-17), gathered in one notification.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} new private messages}}'**
+  String notifyDmCount(int count);
+
+  /// Notification title: several kind 4 direct messages from one sender, gathered in one notification.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} private messages from {name}}}'**
+  String notifyDmFromCount(int count, String name);
+
+  /// Title of this device's settings screen, and tooltip of its button on the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Switch on the settings screen: whether the app loads profile pictures, in notifications and in its lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile pictures'**
+  String get picturesTitle;
+
+  /// Below the profile pictures switch: why one would turn it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off, the app loads none, so the sites that host them never see this device.'**
+  String get picturesNote;
 }
 
 class _AppLocalizationsDelegate

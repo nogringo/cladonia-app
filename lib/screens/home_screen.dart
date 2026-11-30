@@ -18,11 +18,12 @@ import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import '../settings/mutes.dart';
+import '../settings/pictures_setting.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
 import 'delivery_screen.dart';
 import 'delivery_warnings.dart';
-import 'open_in_screen.dart';
+import 'settings_screen.dart';
 import 'when.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -32,6 +33,7 @@ class HomeScreen extends StatelessWidget {
     required this.delivery,
     required this.history,
     required this.opener,
+    required this.pictures,
     this.loginItem,
   });
 
@@ -39,6 +41,7 @@ class HomeScreen extends StatelessWidget {
   final DeliveryController delivery;
   final HistoryController history;
   final EventOpener opener;
+  final PicturesSetting pictures;
 
   /// Set on a computer.
   final LoginItem? loginItem;
@@ -65,16 +68,6 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (hasKeys && opener.choosable)
-                IconButton(
-                  icon: const Icon(Icons.open_in_new),
-                  tooltip: l10n.openInTitle,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => OpenInScreen(opener: opener),
-                    ),
-                  ),
-                ),
               if (hasKeys)
                 IconButton(
                   icon: const Icon(Icons.notifications_active_outlined),
@@ -85,6 +78,17 @@ class HomeScreen extends StatelessWidget {
                         delivery: delivery,
                         loginItem: loginItem,
                       ),
+                    ),
+                  ),
+                ),
+              if (hasKeys)
+                IconButton(
+                  icon: const Icon(Icons.settings_outlined),
+                  tooltip: l10n.settingsTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          SettingsScreen(opener: opener, pictures: pictures),
                     ),
                   ),
                 ),

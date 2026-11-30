@@ -729,5 +729,75 @@
   "openInFallback": "An event the client cannot open opens on njump.me.",
   "@openInFallback": {
     "description": "At the bottom of the Open in screen: the web viewer used when the chosen client fails."
+  },
+  "notifyThread": "{count, plural, other{{count} notifications in a thread}}",
+  "@notifyThread": {
+    "description": "Notification title: several events of one thread, or about one note, gathered in one notification with a line each.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "notifyLine": "{title}: {body}",
+  "@notifyLine": {
+    "description": "One line of a thread's notification: what happened, then the start of the event.",
+    "placeholders": {
+      "title": {
+        "type": "String",
+        "example": "Alice replied"
+      },
+      "body": {
+        "type": "String",
+        "example": "Nice note"
+      }
+    }
+  },
+  "notifyMore": "{count, plural, other{And {count} more}}",
+  "@notifyMore": {
+    "description": "Last line of a thread's notification: the events it gathers beyond the lines shown.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "notifyDmCount": "{count, plural, other{{count} new private messages}}",
+  "@notifyDmCount": {
+    "description": "Notification title: several direct messages whose sender is hidden (NIP-17), gathered in one notification.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "notifyDmFromCount": "{count, plural, other{{count} private messages from {name}}}",
+  "@notifyDmFromCount": {
+    "description": "Notification title: several kind 4 direct messages from one sender, gathered in one notification.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Title of this device's settings screen, and tooltip of its button on the home screen."
+  },
+  "picturesTitle": "Profile pictures",
+  "@picturesTitle": {
+    "description": "Switch on the settings screen: whether the app loads profile pictures, in notifications and in its lists."
+  },
+  "picturesNote": "Off, the app loads none, so the sites that host them never see this device.",
+  "@picturesNote": {
+    "description": "Below the profile pictures switch: why one would turn it off."
   }
 }

@@ -59,7 +59,16 @@ void main() {
   }
 
   Future<void> openScreen(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Open in'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open in'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> backHome(WidgetTester tester) async {
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
     await tester.pumpAndSettle();
   }
 
@@ -96,8 +105,7 @@ void main() {
     expect(app.opener.choice, const ClientChoice('web'));
     expect(await app.store.openChoice(), {'kind': 'client', 'id': 'web'});
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await backHome(tester);
     await tester.tap(find.text('Carol replied'));
     await tester.tap(find.text('New private message'));
     await tester.pumpAndSettle();
@@ -137,8 +145,7 @@ void main() {
       const CustomChoice(event: 'https://mine.example/{hex}'),
     );
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
+    await backHome(tester);
     await tester.tap(find.text('Carol replied'));
     await tester.tap(find.text('New private message'));
     await tester.pumpAndSettle();
@@ -150,7 +157,12 @@ void main() {
     app = AppHarness(background: FakeBackground());
     await start(tester);
 
-    expect(find.byTooltip('Open in'), findsNothing);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open in'), findsNothing);
+    expect(find.text('Profile pictures'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Carol replied'));
     await tester.pumpAndSettle();
     expect(app.launcher.launched.single.toString(), 'nostr:$_nevent');

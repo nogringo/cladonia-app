@@ -9,6 +9,7 @@ import 'history/history_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'opening/event_opener.dart';
 import 'pairing/incoming_links.dart';
+import 'settings/pictures_setting.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
@@ -19,6 +20,7 @@ class CladoniaApp extends StatefulWidget {
     required this.delivery,
     required this.history,
     required this.opener,
+    required this.pictures,
     this.loginItem,
     this.onLink,
     this.links,
@@ -28,6 +30,7 @@ class CladoniaApp extends StatefulWidget {
   final DeliveryController delivery;
   final HistoryController history;
   final EventOpener opener;
+  final PicturesSetting pictures;
 
   /// Set on a computer.
   final LoginItem? loginItem;
@@ -79,19 +82,23 @@ class _CladoniaAppState extends State<CladoniaApp> {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      builder: (context, child) => IncomingLinks(
-        accounts: widget.accounts,
-        navigatorKey: _navigator,
-        messengerKey: _messenger,
-        links: widget.links,
-        onLink: widget.onLink,
-        child: child!,
+      builder: (context, child) => ShowPictures(
+        setting: widget.pictures,
+        child: IncomingLinks(
+          accounts: widget.accounts,
+          navigatorKey: _navigator,
+          messengerKey: _messenger,
+          links: widget.links,
+          onLink: widget.onLink,
+          child: child!,
+        ),
       ),
       home: HomeScreen(
         accounts: widget.accounts,
         delivery: widget.delivery,
         history: widget.history,
         opener: widget.opener,
+        pictures: widget.pictures,
         loginItem: widget.loginItem,
       ),
     );

@@ -34,7 +34,7 @@ Flutter: one code for the five platforms, compiled to native code. Native code o
 ## 4. First version
 
 1. **Pairing**: scan the QR code the website shows, or open its `cladonia://` link on the same device. Each account is added the same way, and shows with the name and picture of its kind 0.
-2. **Notifications**: "Alice replied: ...", "Alice zapped 1,000 sats: ...", "New private message". They are grouped by account, then by thread or conversation. Image previews can be turned off. Every notification but a direct message offers two actions: mute this account, mute this thread ([protocol](protocol.md#4-settings-and-mutes)).
+2. **Notifications**: "Alice replied: ...", "Alice zapped 1,000 sats: ...", "New private message". They are grouped by account, then by thread or conversation: the events of one thread, or the private messages of one conversation, make one notification that counts and lists them. The sender's profile picture shows with each, unless pictures are turned off on the device, which then loads none. Every notification but a direct message offers two actions: mute this account, mute this thread ([protocol](protocol.md#4-settings-and-mutes)).
 3. **Opening**: a tap opens the event in the chosen client, through a `nostr:` link (NIP-21).
    - On Android, the system lists the apps that open `nostr:` links, and the choice is remembered.
    - Elsewhere, the app holds a list of known clients with the link format of each on each platform, kept in the repository so that anyone can add one ([assets/clients.json](../assets/clients.json)), plus a custom format and a web viewer (njump.me by default). On iOS, several apps may claim `nostr:` and the system does not say which one opens, hence the list.

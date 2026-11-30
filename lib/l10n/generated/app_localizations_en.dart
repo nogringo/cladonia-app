@@ -542,4 +542,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get openInFallback =>
       'An event the client cannot open opens on njump.me.';
+
+  @override
+  String notifyThread(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count notifications in a thread',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifyLine(String title, String body) {
+    return '$title: $body';
+  }
+
+  @override
+  String notifyMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'And $count more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifyDmCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new private messages',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifyDmFromCount(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count private messages from $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get picturesTitle => 'Profile pictures';
+
+  @override
+  String get picturesNote =>
+      'Off, the app loads none, so the sites that host them never see this device.';
 }

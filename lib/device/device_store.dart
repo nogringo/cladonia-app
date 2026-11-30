@@ -127,6 +127,8 @@ class DeviceStore {
   static const _upToEntry = 'history_up_to';
   static const _arrivalEntry = 'last_arrival';
   static const _openEntry = 'open_choice';
+  static const _conversationsEntry = 'conversations';
+  static const _picturesEntry = 'show_pictures';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -152,6 +154,7 @@ class DeviceStore {
     await _secrets.delete(_pairingEntry);
     await _secrets.delete(_upToEntry);
     await _secrets.delete(_arrivalEntry);
+    await _secrets.delete(_conversationsEntry);
   }
 
   /// The server time up to which this device showed, or summed up, what
@@ -195,6 +198,28 @@ class DeviceStore {
 
   Future<void> saveOpenChoice(Map<String, Object?> choice) =>
       _secrets.write(_openEntry, jsonEncode(choice));
+
+  /// The events of the notifications on the screen, by thread or
+  /// conversation. Several engines write them.
+  Future<Map<String, Object?>> conversations() async {
+    final stored = await _secrets.read(_conversationsEntry);
+    if (stored == null) return {};
+    try {
+      return _decode(stored);
+    } on FormatException {
+      return {};
+    }
+  }
+
+  Future<void> saveConversations(Map<String, Object?> conversations) =>
+      _secrets.write(_conversationsEntry, jsonEncode(conversations));
+
+  /// Whether the app loads profile pictures, on by default.
+  Future<bool> showPictures() async =>
+      await _secrets.read(_picturesEntry) != 'false';
+
+  Future<void> saveShowPictures(bool show) =>
+      _secrets.write(_picturesEntry, '$show');
 
   /// The last profiles read for the paired keys, so that they show offline.
   Future<Map<String, Profile>> profiles() async {

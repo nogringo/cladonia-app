@@ -13,6 +13,7 @@ import 'delivery/android_background.dart';
 import 'delivery/delivery_controller.dart';
 import 'delivery/notification_actions.dart';
 import 'delivery/notifier.dart';
+import 'delivery/pictures.dart';
 import 'delivery/unified_push.dart';
 import 'desktop/mac_shell.dart';
 import 'desktop/unread.dart';
@@ -27,6 +28,7 @@ import 'profiles/profile_source.dart';
 import 'protocol/models.dart';
 import 'protocol/payload.dart';
 import 'protocol/server.dart';
+import 'settings/pictures_setting.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,6 +74,8 @@ Future<void> main(List<String> args) async {
     onReceived: (payload) => unawaited(delivery.forwarded(payload)),
   );
   if (mac != null) _showInMenuBar(mac, unread, delivery);
+  final pictures = PicturesSetting(parts.device);
+  await pictures.load();
   await delivery.start();
   unawaited(history.start());
   unawaited(parts.accounts.load());
@@ -81,6 +85,7 @@ Future<void> main(List<String> args) async {
       delivery: delivery,
       history: history,
       opener: parts.opener!,
+      pictures: pictures,
       loginItem: mac,
       onLink: mac == null ? null : () => unawaited(mac.showWindow()),
     ),
@@ -214,5 +219,6 @@ class _Parts {
     background: background,
     interactive: interactive,
     onReceived: onReceived,
+    pictures: NetworkPictures(http.Client()),
   );
 }

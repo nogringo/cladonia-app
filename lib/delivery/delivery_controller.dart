@@ -13,8 +13,10 @@ import '../protocol/payload.dart';
 import '../protocol/server.dart';
 import '../settings/mutes.dart';
 import 'android_background.dart';
+import 'conversations.dart';
 import 'notification_text.dart';
 import 'notifier.dart';
+import 'pictures.dart';
 import 'push_connection.dart';
 import 'unified_push.dart';
 
@@ -40,6 +42,7 @@ class DeliveryController {
     this._endpointWait = const Duration(seconds: 30),
     this._catchUpDelay = const Duration(seconds: 3),
     this._onReceived,
+    this._pictures,
   }) : _connectionFor = connectionFor ?? _connect;
 
   final AccountsController _accounts;
@@ -70,6 +73,14 @@ class DeliveryController {
   /// Each payload received and each event caught up, for the list of
   /// notifications and, on Android, the app's window.
   final void Function(Payload payload)? _onReceived;
+
+  /// Loads senders' pictures, unless the device turned them off.
+  final PictureSource? _pictures;
+
+  late final _conversations = Conversations(_device);
+
+  /// One at a time, since each adds to what the previous one showed.
+  Future<void> _showing = Future.value();
 
   /// The channel in use, null while no key is paired.
   final channel = ValueNotifier<Channel?>(null);
@@ -162,15 +173,43 @@ class DeliveryController {
     if (pairing != null) await _device.api(pairing).requestTest();
   }
 
-  Future<void> show(Payload payload) => _notifier.show(
-    ShownNotification(
-      id: _idOf(payload),
-      text: describe(payload, _l10n(), accountLabel: _accounts.label),
-      group: payload.keys.firstOrNull ?? 'cladonia',
-      payload: payload,
-      mutes: mutesOffered(payload),
-    ),
-  );
+  /// In the notification of its thread or conversation, which lists what
+  /// it gathered since it appeared.
+  Future<void> show(Payload payload) {
+    final shown = _showing.then((_) => _show(payload));
+    _showing = shown.catchError((Object _) {});
+    return shown;
+  }
+
+  Future<void> _show(Payload payload) async {
+    final conversation = await _conversations.add(
+      payload,
+      shown: await _notifier.onScreen(),
+    );
+    await _notifier.show(
+      ShownNotification(
+        id: notificationIdOf(conversationOf(payload)),
+        text: describeConversation(
+          conversation,
+          _l10n(),
+          accountLabel: _accounts.label,
+        ),
+        group: payload.keys.firstOrNull ?? 'cladonia',
+        payload: payload,
+        mutes: mutesOfferedFor(conversation.events),
+        picture: await _picture(payload),
+      ),
+    );
+  }
+
+  Future<Uint8List?> _picture(Payload payload) async {
+    final url = payload.picture;
+    final pictures = _pictures;
+    if (url == null || pictures == null || !await _device.showPictures()) {
+      return null;
+    }
+    return pictures.avatar(url);
+  }
 
   Future<void> _listen() async => _distributor?.listen(
     onEndpoint: (endpoint) => unawaited(_endpoint(endpoint)),
@@ -450,7 +489,3 @@ PushConnection _connect(
   onMessage: onMessage,
   onDropped: onDropped,
 );
-
-/// The same event arriving twice replaces its notification.
-int _idOf(Payload payload) =>
-    (payload.id ?? '${payload.type.name} ${payload.at}').hashCode & 0x7fffffff;

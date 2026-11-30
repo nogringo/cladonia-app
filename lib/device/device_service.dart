@@ -116,6 +116,15 @@ class DeviceService {
 
   Future<DateTime?> historyUpTo() => _store.historyUpTo();
 
+  Future<Map<String, Object?>> conversations() => _store.conversations();
+
+  Future<void> saveConversations(Map<String, Object?> conversations) =>
+      _store.saveConversations(conversations);
+
+  Future<bool> showPictures() => _store.showPictures();
+
+  Future<void> saveShowPictures(bool show) => _store.saveShowPictures(show);
+
   Future<void> advanceHistoryUpTo(DateTime at) async {
     final current = await _store.historyUpTo();
     if (current == null || at.isAfter(current)) {

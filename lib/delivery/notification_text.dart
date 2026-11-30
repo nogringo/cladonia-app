@@ -1,17 +1,28 @@
 import '../l10n/generated/app_localizations.dart';
 import '../profiles/profile.dart';
 import '../protocol/payload.dart';
+import 'conversations.dart';
 
 /// What a notification shows: what happened, for which of this device's
 /// accounts, and the start of the event.
 class NotificationText {
-  const NotificationText({required this.title, this.subtitle, this.body});
+  const NotificationText({
+    required this.title,
+    this.subtitle,
+    this.body,
+    this.lines = const [],
+  });
 
   final String title;
 
   /// The accounts the notification concerns.
   final String? subtitle;
+
+  /// The newest line, when there are [lines].
   final String? body;
+
+  /// One per event of a thread, newest first, when there are several.
+  final List<String> lines;
 }
 
 NotificationText describe(
@@ -53,4 +64,46 @@ NotificationText describe(
     subtitle: accounts.isEmpty ? null : accounts,
     body: body,
   );
+}
+
+/// The notification of a thread or a conversation: the event itself while it
+/// is alone, then a count and a line per event.
+NotificationText describeConversation(
+  Conversation conversation,
+  AppLocalizations l10n, {
+  required String Function(String pubkey) accountLabel,
+}) {
+  final newest = conversation.newest;
+  final single = describe(newest, l10n, accountLabel: accountLabel);
+  final count = conversation.count;
+  if (count < 2) return single;
+  if (newest.type == PayloadType.dm) {
+    // Every line would say the same.
+    final author = newest.author;
+    return NotificationText(
+      title: author == null
+          ? l10n.notifyDmCount(count)
+          : l10n.notifyDmFromCount(count, newest.name ?? shortNpub(author)),
+      subtitle: single.subtitle,
+    );
+  }
+  final lines = [
+    for (final event in conversation.events)
+      _line(describe(event, l10n, accountLabel: accountLabel), l10n),
+    if (count > conversation.events.length)
+      l10n.notifyMore(count - conversation.events.length),
+  ];
+  return NotificationText(
+    title: l10n.notifyThread(count),
+    subtitle: single.subtitle,
+    body: lines.first,
+    lines: lines,
+  );
+}
+
+String _line(NotificationText text, AppLocalizations l10n) {
+  final body = text.body?.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return body == null || body.isEmpty
+      ? text.title
+      : l10n.notifyLine(text.title, body);
 }

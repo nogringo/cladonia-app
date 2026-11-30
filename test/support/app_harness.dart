@@ -20,6 +20,7 @@ import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/profiles/profile_source.dart';
 import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/settings/pictures_setting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_server.dart';
@@ -50,8 +51,16 @@ class FakeNotifier implements Notifier {
   Future<void> requestPermission() async => permissionRequests++;
 
   @override
-  Future<void> show(ShownNotification notification) async =>
-      shown.add(notification);
+  Future<void> show(ShownNotification notification) async {
+    shown.add(notification);
+    screen.add(notification.id);
+  }
+
+  /// The ids still on the screen: the user has not dismissed them.
+  final screen = <int>{};
+
+  @override
+  Future<Set<int>> onScreen() async => {...screen};
 }
 
 class MemoryHistoryCache implements HistoryCache {
@@ -254,6 +263,8 @@ class AppHarness {
     launch: launcher.call,
   );
 
+  late final pictures = PicturesSetting(device);
+
   final cache = MemoryHistoryCache();
   late final history = HistoryController(
     accounts: accounts,
@@ -271,12 +282,14 @@ class AppHarness {
     await history.start();
     await accounts.load();
     await opener.load();
+    await pictures.load();
     await tester.pumpWidget(
       CladoniaApp(
         accounts: accounts,
         delivery: delivery,
         history: history,
         opener: opener,
+        pictures: pictures,
         loginItem: loginItem,
         links: links.stream,
       ),

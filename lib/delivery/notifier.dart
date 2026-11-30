@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/models.dart';
@@ -14,6 +17,7 @@ class ShownNotification {
     required this.group,
     required this.payload,
     this.mutes = const [],
+    this.picture,
   });
 
   final int id;
@@ -23,11 +27,14 @@ class ShownNotification {
   final String group;
 
   /// Handed back when the notification is tapped or one of its actions
-  /// chosen.
+  /// chosen: the newest event of a thread.
   final Payload payload;
 
   /// The actions it offers.
   final List<MuteKind> mutes;
+
+  /// The sender's profile picture, as a PNG.
+  final Uint8List? picture;
 }
 
 /// A tap on a notification, or one of its actions.
@@ -74,6 +81,9 @@ abstract interface class Notifier {
   /// Asked once a first account is paired, not at the first launch.
   Future<void> requestPermission();
   Future<void> show(ShownNotification notification);
+
+  /// The ids of the notifications on the screen.
+  Future<Set<int>> onScreen();
 }
 
 /// The system's notifications, on Android and macOS.
@@ -152,12 +162,28 @@ class SystemNotifier implements Notifier {
   }
 
   @override
-  Future<void> show(ShownNotification notification) {
+  Future<Set<int>> onScreen() async {
+    try {
+      return {
+        for (final active in await _plugin.getActiveNotifications()) ?active.id,
+      };
+    } on Exception {
+      return {};
+    }
+  }
+
+  @override
+  Future<void> show(ShownNotification notification) async {
     final text = notification.text;
-    return _plugin.show(
+    final android = defaultTargetPlatform == TargetPlatform.android;
+    final picture = notification.picture;
+    final attachment = picture == null || android
+        ? null
+        : await _attachment(notification.id, picture);
+    await _plugin.show(
       id: notification.id,
       title: text.title,
-      body: text.body,
+      body: android || text.lines.isEmpty ? text.body : text.lines.join('\n'),
       payload: jsonEncode(notification.payload.toJson()),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
@@ -168,9 +194,14 @@ class SystemNotifier implements Notifier {
           category: AndroidNotificationCategory.social,
           subText: text.subtitle,
           groupKey: notification.group,
-          styleInformation: text.body == null
-              ? null
-              : BigTextStyleInformation(text.body!),
+          groupAlertBehavior: GroupAlertBehavior.children,
+          largeIcon: picture == null ? null : ByteArrayAndroidBitmap(picture),
+          styleInformation: switch (text) {
+            NotificationText(:final lines) when lines.length > 1 =>
+              InboxStyleInformation(lines, contentTitle: text.title),
+            NotificationText(:final body?) => BigTextStyleInformation(body),
+            _ => null,
+          },
           actions: [
             for (final kind in notification.mutes)
               AndroidNotificationAction(_actionId(kind), _titleOf(kind)),
@@ -180,9 +211,46 @@ class SystemNotifier implements Notifier {
           subtitle: text.subtitle,
           threadIdentifier: notification.group,
           categoryIdentifier: _categoryOf(notification.mutes),
+          attachments: [?attachment],
         ),
       ),
     );
+    // Android before 16 bundles a group only under a summary of its own.
+    if (android) await _showSummary(notification);
+  }
+
+  Future<void> _showSummary(ShownNotification notification) => _plugin.show(
+    id: (notification.group.hashCode ^ 0x5a5a5a5a) & 0x7fffffff,
+    title: notification.text.subtitle,
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        _channel,
+        _l10n.notificationChannel,
+        category: AndroidNotificationCategory.social,
+        subText: notification.text.subtitle,
+        groupKey: notification.group,
+        setAsGroupSummary: true,
+        groupAlertBehavior: GroupAlertBehavior.children,
+      ),
+    ),
+  );
+
+  /// macOS takes a notification's picture from a file, which it moves into
+  /// its own store.
+  Future<DarwinNotificationAttachment?> _attachment(
+    int id,
+    Uint8List picture,
+  ) async {
+    try {
+      final directory = await getTemporaryDirectory();
+      final file = File(
+        '${directory.path}/notification-$id-${DateTime.now().microsecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(picture);
+      return DarwinNotificationAttachment(file.path);
+    } on Exception {
+      return null;
+    }
   }
 
   String _titleOf(MuteKind kind) => switch (kind) {
