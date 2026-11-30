@@ -13,6 +13,8 @@ import 'delivery/delivery_controller.dart';
 import 'delivery/notification_actions.dart';
 import 'delivery/notifier.dart';
 import 'delivery/unified_push.dart';
+import 'desktop/mac_shell.dart';
+import 'desktop/unread.dart';
 import 'device/device_service.dart';
 import 'device/device_store.dart';
 import 'device/this_device.dart';
@@ -48,21 +50,59 @@ Future<void> main(List<String> args) async {
   final service = android
       ? AndroidBackgroundChannel(systemLocalizations)
       : null;
+  final mac = defaultTargetPlatform == TargetPlatform.macOS ? MacShell() : null;
+  final unread = Unread();
   final delivery = parts.delivery(
     distributor: android ? UnifiedPushDistributor() : null,
     background: service,
     interactive: true,
-    onReceived: history.received,
+    onReceived: (payload) {
+      history.received(payload);
+      unread.received(
+        payload,
+        inFront:
+            WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+      );
+    },
   );
   service?.listen(
     onReceived: (payload) => unawaited(delivery.forwarded(payload)),
   );
+  if (mac != null) _showInMenuBar(mac, unread, delivery);
   await delivery.start();
   unawaited(history.start());
   unawaited(parts.accounts.load());
   runApp(
-    CladoniaApp(accounts: parts.accounts, delivery: delivery, history: history),
+    CladoniaApp(
+      accounts: parts.accounts,
+      delivery: delivery,
+      history: history,
+      loginItem: mac,
+      onLink: mac == null ? null : () => unawaited(mac.showWindow()),
+    ),
   );
+}
+
+void _showInMenuBar(MacShell mac, Unread unread, DeliveryController delivery) {
+  final l10n = systemLocalizations();
+  unawaited(
+    mac.setTexts(
+      open: l10n.menuOpen,
+      openAtLogin: l10n.openAtLogin,
+      quit: l10n.menuQuit,
+    ),
+  );
+  void show() => unawaited(
+    mac.showUnread(
+      unread.value,
+      systemLocalizations().unreadLabel(unread.value),
+    ),
+  );
+  unread.addListener(show);
+  show();
+  // Kept for the life of the app, like the window it follows.
+  AppLifecycleListener(onResume: unread.seen);
+  mac.listen(onWake: delivery.woke);
 }
 
 /// The engine of the Android foreground service that keeps the connection

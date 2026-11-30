@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
 import 'delivery/delivery_controller.dart';
+import 'desktop/mac_shell.dart';
 import 'history/history_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'pairing/incoming_links.dart';
@@ -16,12 +17,21 @@ class CladoniaApp extends StatefulWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    this.loginItem,
+    this.onLink,
     this.links,
   });
 
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+
+  /// Set on a computer.
+  final LoginItem? loginItem;
+
+  /// Runs for each `cladonia://` link, such as to show a window closed to the
+  /// menu bar.
+  final VoidCallback? onLink;
 
   /// The `cladonia://` links the system hands the app; tests pass their own.
   final Stream<Uri>? links;
@@ -70,12 +80,14 @@ class _CladoniaAppState extends State<CladoniaApp> {
         navigatorKey: _navigator,
         messengerKey: _messenger,
         links: widget.links,
+        onLink: widget.onLink,
         child: child!,
       ),
       home: HomeScreen(
         accounts: widget.accounts,
         delivery: widget.delivery,
         history: widget.history,
+        loginItem: widget.loginItem,
       ),
     );
   }

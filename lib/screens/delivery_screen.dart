@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../delivery/delivery_controller.dart';
 import '../delivery/push_connection.dart';
+import '../desktop/mac_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
@@ -14,9 +15,12 @@ enum _Test { idle, sending, sent, tooSoon, failed }
 
 /// Whether notifications reach this device, and how (app.md, section 4.6).
 class DeliveryScreen extends StatefulWidget {
-  const DeliveryScreen({super.key, required this.delivery});
+  const DeliveryScreen({super.key, required this.delivery, this.loginItem});
 
   final DeliveryController delivery;
+
+  /// Set on a computer, where notifications arrive only while the app runs.
+  final LoginItem? loginItem;
 
   @override
   State<DeliveryScreen> createState() => _DeliveryScreenState();
@@ -27,12 +31,35 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   String? _distributor;
   _Test _test = _Test.idle;
 
+  /// Null where the system cannot open the app at login.
+  bool? _atLogin;
+
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _loadDistributor);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _loadDistributor();
+        _loadLoginItem();
+      },
+    );
     widget.delivery.channel.addListener(_loadDistributor);
     _loadDistributor();
+    _loadLoginItem();
+  }
+
+  /// Also after a visit to System Settings, where it can change.
+  void _loadLoginItem() => unawaited(() async {
+    final enabled = await widget.loginItem?.enabled();
+    if (mounted) setState(() => _atLogin = enabled);
+  }());
+
+  Future<void> _setLoginItem(bool enabled) async {
+    final loginItem = widget.loginItem;
+    if (loginItem == null) return;
+    setState(() => _atLogin = enabled);
+    final now = await loginItem.setEnabled(enabled);
+    if (mounted) setState(() => _atLogin = now);
   }
 
   @override
@@ -108,6 +135,14 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
             ),
           ),
+          if (_atLogin case final atLogin?)
+            SwitchListTile(
+              secondary: const Icon(Icons.power_settings_new),
+              title: Text(l10n.openAtLogin),
+              subtitle: Text(l10n.openAtLoginNote),
+              value: atLogin,
+              onChanged: (value) => unawaited(_setLoginItem(value)),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Column(

@@ -847,6 +847,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A device unseen for 30 days is removed.'**
   String get devicesNote;
+
+  /// Item of the menu under the menu bar icon (macOS): shows the app's window.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Cladonia'**
+  String get menuOpen;
+
+  /// Item of the menu under the menu bar icon (macOS): ends the app, and its notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Cladonia'**
+  String get menuQuit;
+
+  /// Switch, and item of the menu bar icon's menu: macOS opens the app when the user logs in, without its window.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at login'**
+  String get openAtLogin;
+
+  /// Below the switch: why opening at login matters on a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications arrive only while Cladonia runs. Closing its window keeps it in the menu bar.'**
+  String get openAtLoginNote;
+
+  /// Tooltip and VoiceOver label of the menu bar icon (macOS), with the number of notifications that arrived while the window was not in front.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Cladonia} =1{Cladonia: 1 unread notification} other{Cladonia: {count} unread notifications}}'**
+  String unreadLabel(int count);
 }
 
 class _AppLocalizationsDelegate

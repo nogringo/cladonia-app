@@ -476,4 +476,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get devicesNote => 'Un appareil inactif depuis 30 jours est retiré.';
+
+  @override
+  String get menuOpen => 'Ouvrir Cladonia';
+
+  @override
+  String get menuQuit => 'Quitter Cladonia';
+
+  @override
+  String get openAtLogin => 'Ouvrir à l\'ouverture de session';
+
+  @override
+  String get openAtLoginNote =>
+      'Les notifications n\'arrivent que tant que Cladonia tourne. Fermer sa fenêtre le garde dans la barre des menus.';
+
+  @override
+  String unreadLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cladonia : $count notifications non lues',
+      one: 'Cladonia : 1 notification non lue',
+      zero: 'Cladonia',
+    );
+    return '$_temp0';
+  }
 }

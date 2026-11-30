@@ -631,5 +631,31 @@
   "devicesNote": "A device unseen for 30 days is removed.",
   "@devicesNote": {
     "description": "Below the list of devices: why one may disappear on its own."
+  },
+  "menuOpen": "Open Cladonia",
+  "@menuOpen": {
+    "description": "Item of the menu under the menu bar icon (macOS): shows the app's window."
+  },
+  "menuQuit": "Quit Cladonia",
+  "@menuQuit": {
+    "description": "Item of the menu under the menu bar icon (macOS): ends the app, and its notifications."
+  },
+  "openAtLogin": "Open at login",
+  "@openAtLogin": {
+    "description": "Switch, and item of the menu bar icon's menu: macOS opens the app when the user logs in, without its window."
+  },
+  "openAtLoginNote": "Notifications arrive only while Cladonia runs. Closing its window keeps it in the menu bar.",
+  "@openAtLoginNote": {
+    "description": "Below the switch: why opening at login matters on a computer."
+  },
+  "unreadLabel": "{count, plural, =0{Cladonia} =1{Cladonia: 1 unread notification} other{Cladonia: {count} unread notifications}}",
+  "@unreadLabel": {
+    "description": "Tooltip and VoiceOver label of the menu bar icon (macOS), with the number of notifications that arrived while the window was not in front.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
   }
 }

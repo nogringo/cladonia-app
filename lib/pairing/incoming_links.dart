@@ -17,6 +17,7 @@ class IncomingLinks extends StatefulWidget {
     required this.messengerKey,
     required this.child,
     this.links,
+    this.onLink,
   });
 
   final AccountsController accounts;
@@ -26,6 +27,9 @@ class IncomingLinks extends StatefulWidget {
 
   /// The system's links; tests pass their own.
   final Stream<Uri>? links;
+
+  /// Runs for each link, before its dialog shows.
+  final VoidCallback? onLink;
 
   @override
   State<IncomingLinks> createState() => _IncomingLinksState();
@@ -48,6 +52,7 @@ class _IncomingLinksState extends State<IncomingLinks> {
   }
 
   Future<void> _open(Uri uri) async {
+    widget.onLink?.call();
     final context = widget.navigatorKey.currentContext;
     if (context == null || _showing) return;
     final link = parsePairingLink(uri.toString());

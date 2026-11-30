@@ -130,6 +130,9 @@ class DeliveryController {
     await _startService();
   }
 
+  /// The computer woke from sleep.
+  void woke() => _connection?.reconnect();
+
   /// What the Android service's engine received, handed to the window.
   Future<void> forwarded(Payload payload) async {
     await _reloadArrival();

@@ -63,6 +63,23 @@ class PushConnection {
     );
   }
 
+  /// Opens a new connection at once, such as after the computer slept: the
+  /// old one is likely dead, and the ping would take up to a minute to tell.
+  void reconnect() {
+    if (!_running || state.value == PushState.connecting) return;
+    _retry?.cancel();
+    _failures = 0;
+    final socket = _socket;
+    _socket = null;
+    unawaited(
+      socket?.close().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () => null,
+      ),
+    );
+    _open();
+  }
+
   Future<void> _open() async {
     state.value = PushState.connecting;
     final WebSocket socket;

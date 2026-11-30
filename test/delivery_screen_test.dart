@@ -1,17 +1,38 @@
+import 'package:cladonia/desktop/mac_shell.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_server.dart';
 
 final _alice = 'aa' * 32;
 
+class FakeLoginItem implements LoginItem {
+  FakeLoginItem(this.state);
+
+  bool? state;
+
+  /// What macOS answers: false while it waits for the user's approval.
+  bool approves = true;
+
+  @override
+  Future<bool?> enabled() async => state;
+
+  @override
+  Future<bool> setEnabled(bool enabled) async {
+    final now = enabled && approves;
+    state = now;
+    return now;
+  }
+}
+
 void main() {
   late AppHarness app;
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> open(WidgetTester tester, {LoginItem? loginItem}) async {
     await app.store.savePairing(
       Pairing(
         origin: Uri.parse('https://cladonia.net'),
@@ -20,7 +41,7 @@ void main() {
         keys: [_alice],
       ),
     );
-    await app.start(tester);
+    await app.start(tester, loginItem: loginItem);
     await tester.tap(find.byTooltip('Delivery'));
     await tester.pumpAndSettle();
   }
@@ -44,6 +65,34 @@ void main() {
       find.text('Its own connection to Cladonia, while the app runs'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a Mac opens at login when asked', (tester) async {
+    final loginItem = FakeLoginItem(false);
+    app = AppHarness();
+    await open(tester, loginItem: loginItem);
+
+    await tester.tap(find.text('Open at login'));
+    await tester.pumpAndSettle();
+    expect(loginItem.state, isTrue);
+
+    loginItem.approves = false;
+    await tester.tap(find.text('Open at login'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open at login'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isFalse,
+      reason: 'off until approved in System Settings',
+    );
+  });
+
+  testWidgets('without login items, the switch does not show', (tester) async {
+    app = AppHarness();
+    await open(tester, loginItem: FakeLoginItem(null));
+
+    expect(find.text('Open at login'), findsNothing);
   });
 
   testWidgets('a test is asked of the server, once a minute', (tester) async {

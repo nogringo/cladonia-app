@@ -63,6 +63,30 @@ void main() {
     expect(connection.state.value, PushState.connected);
   });
 
+  test('after a sleep, it connects again at once, without a drop', () async {
+    var dropped = 0;
+    final connection = PushConnection(
+      url: service.url,
+      credential: 'secret',
+      onMessage: (_) {},
+      onDropped: () => dropped++,
+    )..start();
+    addTearDown(connection.stop);
+    final first = await nextSocket();
+    await pumpEventQueue();
+    expect(connection.state.value, PushState.connected);
+
+    connection.reconnect();
+    final second = await nextSocket();
+    final firstClosed = first.toList();
+
+    await expectLater(firstClosed, completes);
+    await pumpEventQueue();
+    expect(second.closeCode, isNull);
+    expect(connection.state.value, PushState.connected);
+    expect(dropped, 0, reason: 'nothing to ask the server');
+  });
+
   test('a dropped connection reports it and comes back', () async {
     var dropped = 0;
     final connection = PushConnection(

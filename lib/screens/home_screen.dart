@@ -6,6 +6,7 @@ import '../accounts/accounts_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/notification_text.dart';
 import '../delivery/notifier.dart';
+import '../desktop/mac_shell.dart';
 import '../history/history_controller.dart';
 import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -29,11 +30,15 @@ class HomeScreen extends StatelessWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    this.loginItem,
   });
 
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+
+  /// Set on a computer.
+  final LoginItem? loginItem;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +67,10 @@ class HomeScreen extends StatelessWidget {
                   tooltip: l10n.deliveryTitle,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => DeliveryScreen(delivery: delivery),
+                      builder: (_) => DeliveryScreen(
+                        delivery: delivery,
+                        loginItem: loginItem,
+                      ),
                     ),
                   ),
                 ),

@@ -7,6 +7,7 @@ import 'package:cladonia/delivery/android_background.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/delivery/unified_push.dart';
+import 'package:cladonia/desktop/mac_shell.dart';
 import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';
@@ -178,7 +179,7 @@ class AppHarness {
     cache: cache,
   );
 
-  Future<void> start(WidgetTester tester) async {
+  Future<void> start(WidgetTester tester, {LoginItem? loginItem}) async {
     if (!server.handles('GET /api/device/notifications')) {
       server.on(
         'GET /api/device/notifications',
@@ -192,6 +193,7 @@ class AppHarness {
         accounts: accounts,
         delivery: delivery,
         history: history,
+        loginItem: loginItem,
         links: links.stream,
       ),
     );

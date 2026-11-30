@@ -124,5 +124,10 @@
   "deviceLastActive": "Dernière activité : {when}",
   "removeDeviceQuestion": "Retirer {name} de ce compte ? Il ne reçoit plus ses notifications.",
   "removeDeviceError": "L'appareil n'a pas pu être retiré. Réessayez plus tard.",
-  "devicesNote": "Un appareil inactif depuis 30 jours est retiré."
+  "devicesNote": "Un appareil inactif depuis 30 jours est retiré.",
+  "menuOpen": "Ouvrir Cladonia",
+  "menuQuit": "Quitter Cladonia",
+  "openAtLogin": "Ouvrir à l'ouverture de session",
+  "openAtLoginNote": "Les notifications n'arrivent que tant que Cladonia tourne. Fermer sa fenêtre le garde dans la barre des menus.",
+  "unreadLabel": "{count, plural, =0{Cladonia} =1{Cladonia : 1 notification non lue} other{Cladonia : {count} notifications non lues}}"
 }
