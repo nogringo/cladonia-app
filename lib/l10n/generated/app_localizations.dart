@@ -703,6 +703,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The public mute list of this account applies too. Change it in your Nostr client.'**
   String get mutesPublicList;
+
+  /// Title of the screen that shows whether notifications reach this device, and tooltip of the button that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get deliveryTitle;
+
+  /// Label of the time this device last received a notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Last notification received'**
+  String get lastNotification;
+
+  /// Shown when this device never received a notification.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet'**
+  String get lastNotificationNone;
+
+  /// Label of how this device receives its notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel'**
+  String get channelTitle;
+
+  /// The channel in use: a UnifiedPush distributor whose name is unknown. A name, not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'UnifiedPush'**
+  String get channelUnifiedPush;
+
+  /// The channel in use: the UnifiedPush distributor {name}, an app such as ntfy.
+  ///
+  /// In en, this message translates to:
+  /// **'UnifiedPush, through {name}'**
+  String channelUnifiedPushThrough(String name);
+
+  /// The channel in use on Android without a distributor.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own connection to Cladonia, kept by a background service'**
+  String get channelConnectionBackground;
+
+  /// The channel in use on a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own connection to Cladonia, while the app runs'**
+  String get channelConnectionWhileOpen;
+
+  /// Shown while the app has not chosen its channel yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen yet'**
+  String get channelNone;
+
+  /// State of the connection to the notification service.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get connectionConnected;
+
+  /// State of the connection while it opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get connectionConnecting;
+
+  /// State of the connection after a drop, before the next try.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting shortly'**
+  String get connectionWaiting;
+
+  /// State of the connection when it is closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get connectionStopped;
+
+  /// Above the button that asks the server for a test notification.
+  ///
+  /// In en, this message translates to:
+  /// **'A test notification goes through the same channel as the others.'**
+  String get testHint;
+
+  /// Below the test button, once the server accepted the request.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked. It should arrive within seconds.'**
+  String get testSent;
+
+  /// Heading of the note shown on Android when no distributor app is installed. UnifiedPush is a name, not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'No UnifiedPush distributor'**
+  String get noDistributorTitle;
+
+  /// Explains why installing a distributor helps.
+  ///
+  /// In en, this message translates to:
+  /// **'Cladonia keeps its own connection, with a permanent notification. A distributor such as ntfy delivers notifications for less battery.'**
+  String get noDistributorBody;
+
+  /// Button that opens the list of UnifiedPush distributors on unifiedpush.org.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a distributor'**
+  String get findDistributor;
+
+  /// Heading of the devices paired with an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get devicesTitle;
+
+  /// Below the device the app runs on, in the list of an account's devices.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get thisDevice;
+
+  /// Below another device: when it last reached Cladonia. {when} is a time, a day and time, or a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active: {when}'**
+  String deviceLastActive(String when);
+
+  /// Confirmation before unpairing another device from an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from this account? It stops receiving its notifications.'**
+  String removeDeviceQuestion(String name);
+
+  /// Error when the server could not be reached to unpair a device.
+  ///
+  /// In en, this message translates to:
+  /// **'The device could not be removed. Try again later.'**
+  String get removeDeviceError;
+
+  /// Below the list of devices: why one may disappear on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'A device unseen for 30 days is removed.'**
+  String get devicesNote;
 }
 
 class _AppLocalizationsDelegate

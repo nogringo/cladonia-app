@@ -110,6 +110,10 @@ class DeviceService {
 
   Future<Reception> reception() => _store.reception();
 
+  Future<DateTime?> lastArrival() => _store.lastArrival();
+
+  Future<void> saveLastArrival(DateTime at) => _store.saveLastArrival(at);
+
   Future<DateTime?> historyUpTo() => _store.historyUpTo();
 
   Future<void> advanceHistoryUpTo(DateTime at) async {

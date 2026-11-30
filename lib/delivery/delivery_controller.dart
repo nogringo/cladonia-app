@@ -67,11 +67,15 @@ class DeliveryController {
   /// server pushed meanwhile is not counted as missed.
   final Duration _catchUpDelay;
 
-  /// Each event shown, for the list of notifications.
+  /// Each payload received and each event caught up, for the list of
+  /// notifications and, on Android, the app's window.
   final void Function(Payload payload)? _onReceived;
 
   /// The channel in use, null while no key is paired.
   final channel = ValueNotifier<Channel?>(null);
+
+  /// When this device last received a notification, through any engine.
+  final lastArrival = ValueNotifier<DateTime?>(null);
 
   PushConnection? _connection;
   String? _connectedAs;
@@ -92,6 +96,7 @@ class DeliveryController {
   /// Follows the paired keys, and receives through the best channel there is.
   Future<void> start() async {
     _following = true;
+    await _reloadArrival();
     await _listen();
     _accounts.addListener(_follow);
     _follow();
@@ -111,6 +116,8 @@ class DeliveryController {
   /// The app is back on screen: a distributor installed meanwhile replaces
   /// the connection, and a service that could not start gets another try.
   Future<void> resumed() async {
+    // UnifiedPush may have started the app without its window meanwhile.
+    await _reloadArrival();
     if (!_following || channel.value != Channel.connection) return;
     final distributor = _distributor;
     if (distributor != null) {
@@ -121,6 +128,29 @@ class DeliveryController {
       }
     }
     await _startService();
+  }
+
+  /// What the Android service's engine received, handed to the window.
+  Future<void> forwarded(Payload payload) async {
+    await _reloadArrival();
+    _onReceived?.call(payload);
+  }
+
+  /// The UnifiedPush distributor in use, by the name it shows.
+  Future<String?> distributorName() async {
+    try {
+      final package = await _distributor?.current();
+      if (package == null) return null;
+      return await background?.appName(package) ?? package;
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// False on Android while no UnifiedPush distributor is installed.
+  Future<bool> hasDistributor() async {
+    final distributor = _distributor;
+    return distributor == null || (await _installed(distributor)).isNotEmpty;
   }
 
   /// Throws [ApiException] 429 within a minute of the last test.
@@ -319,16 +349,27 @@ class DeliveryController {
       return;
     }
     await show(payload);
+    final now = DateTime.now();
+    lastArrival.value = now;
+    await _device.saveLastArrival(now);
     if (isEvent(payload)) {
       _shown.add(payload.id!);
       if (_shown.length > _historyPages * _historyPage) {
         _shown.remove(_shown.first);
       }
-      _onReceived?.call(payload);
     }
+    _onReceived?.call(payload);
     // A summary stands for the events it held back.
     if (payload.type != PayloadType.test) {
       await _device.advanceHistoryUpTo(payload.at);
+    }
+  }
+
+  Future<void> _reloadArrival() async {
+    final stored = await _device.lastArrival();
+    final known = lastArrival.value;
+    if (stored != null && (known == null || stored.isAfter(known))) {
+      lastArrival.value = stored;
     }
   }
 

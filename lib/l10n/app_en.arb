@@ -517,5 +517,119 @@
   "mutesPublicList": "The public mute list of this account applies too. Change it in your Nostr client.",
   "@mutesPublicList": {
     "description": "Below the mutes: the key's own mute list (kind 10000) is applied as well, but the app cannot change it."
+  },
+  "deliveryTitle": "Delivery",
+  "@deliveryTitle": {
+    "description": "Title of the screen that shows whether notifications reach this device, and tooltip of the button that opens it."
+  },
+  "lastNotification": "Last notification received",
+  "@lastNotification": {
+    "description": "Label of the time this device last received a notification."
+  },
+  "lastNotificationNone": "None yet",
+  "@lastNotificationNone": {
+    "description": "Shown when this device never received a notification."
+  },
+  "channelTitle": "Channel",
+  "@channelTitle": {
+    "description": "Label of how this device receives its notifications."
+  },
+  "channelUnifiedPush": "UnifiedPush",
+  "@channelUnifiedPush": {
+    "description": "The channel in use: a UnifiedPush distributor whose name is unknown. A name, not translated."
+  },
+  "channelUnifiedPushThrough": "UnifiedPush, through {name}",
+  "@channelUnifiedPushThrough": {
+    "description": "The channel in use: the UnifiedPush distributor {name}, an app such as ntfy.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "ntfy"
+      }
+    }
+  },
+  "channelConnectionBackground": "Its own connection to Cladonia, kept by a background service",
+  "@channelConnectionBackground": {
+    "description": "The channel in use on Android without a distributor."
+  },
+  "channelConnectionWhileOpen": "Its own connection to Cladonia, while the app runs",
+  "@channelConnectionWhileOpen": {
+    "description": "The channel in use on a computer."
+  },
+  "channelNone": "Not chosen yet",
+  "@channelNone": {
+    "description": "Shown while the app has not chosen its channel yet."
+  },
+  "connectionConnected": "Connected",
+  "@connectionConnected": {
+    "description": "State of the connection to the notification service."
+  },
+  "connectionConnecting": "Connecting...",
+  "@connectionConnecting": {
+    "description": "State of the connection while it opens."
+  },
+  "connectionWaiting": "Reconnecting shortly",
+  "@connectionWaiting": {
+    "description": "State of the connection after a drop, before the next try."
+  },
+  "connectionStopped": "Not connected",
+  "@connectionStopped": {
+    "description": "State of the connection when it is closed."
+  },
+  "testHint": "A test notification goes through the same channel as the others.",
+  "@testHint": {
+    "description": "Above the button that asks the server for a test notification."
+  },
+  "testSent": "Asked. It should arrive within seconds.",
+  "@testSent": {
+    "description": "Below the test button, once the server accepted the request."
+  },
+  "noDistributorTitle": "No UnifiedPush distributor",
+  "@noDistributorTitle": {
+    "description": "Heading of the note shown on Android when no distributor app is installed. UnifiedPush is a name, not translated."
+  },
+  "noDistributorBody": "Cladonia keeps its own connection, with a permanent notification. A distributor such as ntfy delivers notifications for less battery.",
+  "@noDistributorBody": {
+    "description": "Explains why installing a distributor helps."
+  },
+  "findDistributor": "Find a distributor",
+  "@findDistributor": {
+    "description": "Button that opens the list of UnifiedPush distributors on unifiedpush.org."
+  },
+  "devicesTitle": "Devices",
+  "@devicesTitle": {
+    "description": "Heading of the devices paired with an account."
+  },
+  "thisDevice": "This device",
+  "@thisDevice": {
+    "description": "Below the device the app runs on, in the list of an account's devices."
+  },
+  "deviceLastActive": "Last active: {when}",
+  "@deviceLastActive": {
+    "description": "Below another device: when it last reached Cladonia. {when} is a time, a day and time, or a date.",
+    "placeholders": {
+      "when": {
+        "type": "String",
+        "example": "Mon 19:43"
+      }
+    }
+  },
+  "removeDeviceQuestion": "Remove {name} from this account? It stops receiving its notifications.",
+  "@removeDeviceQuestion": {
+    "description": "Confirmation before unpairing another device from an account.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Pixel 9"
+      }
+    }
+  },
+  "removeDeviceError": "The device could not be removed. Try again later.",
+  "@removeDeviceError": {
+    "description": "Error when the server could not be reached to unpair a device."
+  },
+  "devicesNote": "A device unseen for 30 days is removed.",
+  "@devicesNote": {
+    "description": "Below the list of devices: why one may disappear on its own."
   }
 }

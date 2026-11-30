@@ -46,14 +46,16 @@ Future<void> main(List<String> args) async {
     cache: FileHistoryCache(),
   );
   final service = android
-      ? (AndroidBackgroundChannel(systemLocalizations)
-          ..listen(onReceived: history.received))
+      ? AndroidBackgroundChannel(systemLocalizations)
       : null;
   final delivery = parts.delivery(
     distributor: android ? UnifiedPushDistributor() : null,
     background: service,
     interactive: true,
     onReceived: history.received,
+  );
+  service?.listen(
+    onReceived: (payload) => unawaited(delivery.forwarded(payload)),
   );
   await delivery.start();
   unawaited(history.start());

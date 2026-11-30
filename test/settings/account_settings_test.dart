@@ -25,6 +25,7 @@ const _defaults = {
 void main() {
   late AppHarness app;
   late List<Map<String, Object?>> mutes;
+  late List<Map<String, Object?>> devices;
 
   setUp(() async {
     app = AppHarness();
@@ -42,7 +43,30 @@ void main() {
       {'kind': 'account', 'target': _bob, 'created_at': 1764500000},
       {'kind': 'thread', 'target': _thread, 'created_at': 1764500100},
     ];
+    final seen = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    devices = [
+      {
+        'id': 9,
+        'name': 'Pixel 9',
+        'platform': 'android',
+        'channel': 'unifiedpush',
+        'paired_at': seen - 86400,
+        'seen_at': seen,
+      },
+      {
+        'id': 7,
+        'name': 'Mac',
+        'platform': 'macos',
+        'channel': 'connection',
+        'paired_at': seen - 2 * 86400,
+        'seen_at': seen,
+      },
+    ];
     app.server
+      ..on(
+        'GET /api/device/keys/$_alice/devices',
+        (_) => json({'devices': devices}),
+      )
       ..on('GET /api/device/keys/$_alice/settings', (_) => json(_defaults))
       ..on(
         'PUT /api/device/keys/$_alice/settings',
@@ -170,6 +194,79 @@ void main() {
     expect(
       app.server.requests.last.url.path,
       '/api/device/keys/$_alice/mutes/account/$_bob',
+    );
+  });
+
+  testWidgets('the devices of the account show this one first', (tester) async {
+    await open(tester);
+
+    final mac = tester.getTopLeft(find.text('Mac'));
+    final pixel = tester.getTopLeft(find.text('Pixel 9'));
+    expect(mac.dy, lessThan(pixel.dy));
+    expect(find.text('This device'), findsOneWidget);
+    expect(find.textContaining('Last active: '), findsOneWidget);
+    // This device leaves an account from the list of accounts instead.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Mac'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.text('Remove'),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('another device can be removed from the account', (tester) async {
+    app.server.on('DELETE /api/device/keys/$_alice/devices/9', (_) => empty());
+    await open(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Pixel 9'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.text('Remove'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Remove Pixel 9 from this account?'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(TextButton, 'Remove').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pixel 9'), findsNothing);
+    expect(app.server.requests.last.method, 'DELETE');
+  });
+
+  testWidgets('a device the server cannot remove comes back', (tester) async {
+    app.server.on(
+      'DELETE /api/device/keys/$_alice/devices/9',
+      (_) => json({'error': 'down'}, status: 503),
+    );
+    await open(tester);
+
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Pixel 9'),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.text('Remove'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Remove').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pixel 9'), findsOneWidget);
+    expect(
+      find.text('The device could not be removed. Try again later.'),
+      findsOneWidget,
     );
   });
 

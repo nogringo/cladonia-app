@@ -125,6 +125,7 @@ class DeviceStore {
   static const _profilesEntry = 'profiles';
   static const _receptionEntry = 'reception';
   static const _upToEntry = 'history_up_to';
+  static const _arrivalEntry = 'last_arrival';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -149,6 +150,7 @@ class DeviceStore {
   Future<void> clearPairing() async {
     await _secrets.delete(_pairingEntry);
     await _secrets.delete(_upToEntry);
+    await _secrets.delete(_arrivalEntry);
   }
 
   /// The server time up to which this device showed, or summed up, what
@@ -162,6 +164,16 @@ class DeviceStore {
 
   Future<void> saveHistoryUpTo(DateTime at) =>
       _secrets.write(_upToEntry, '${at.millisecondsSinceEpoch ~/ 1000}');
+
+  /// When this device last received a notification, by its own clock.
+  /// Several engines write it.
+  Future<DateTime?> lastArrival() async {
+    final millis = int.tryParse(await _secrets.read(_arrivalEntry) ?? '');
+    return millis == null ? null : DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  Future<void> saveLastArrival(DateTime at) =>
+      _secrets.write(_arrivalEntry, '${at.millisecondsSinceEpoch}');
 
   /// A connection until a UnifiedPush distributor gives an endpoint.
   Future<Reception> reception() async {

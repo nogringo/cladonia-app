@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
@@ -20,8 +19,9 @@ import '../protocol/payload.dart';
 import '../settings/mutes.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
-
-enum _HomeAction { sendTest }
+import 'delivery_screen.dart';
+import 'delivery_warnings.dart';
+import 'when.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -34,24 +34,6 @@ class HomeScreen extends StatelessWidget {
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
-
-  Future<void> _sendTest(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await delivery.sendTest();
-    } on ApiException catch (error) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            error.statusCode == 429 ? l10n.testTooSoon : l10n.testFailed,
-          ),
-        ),
-      );
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.testFailed)));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,16 +57,14 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               if (hasKeys)
-                PopupMenuButton<_HomeAction>(
-                  onSelected: (action) => switch (action) {
-                    _HomeAction.sendTest => _sendTest(context),
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: _HomeAction.sendTest,
-                      child: Text(l10n.sendTest),
+                IconButton(
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  tooltip: l10n.deliveryTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DeliveryScreen(delivery: delivery),
                     ),
-                  ],
+                  ),
                 ),
             ],
           ),
@@ -120,7 +100,7 @@ class _Notifications extends StatelessWidget {
       listenable: history,
       builder: (context, _) {
         final items = history.items;
-        final warning = _BackgroundWarning(delivery: delivery);
+        final warning = DeliveryWarnings(delivery: delivery);
         return RefreshIndicator(
           onRefresh: history.refresh,
           child: ListView(
@@ -334,7 +314,7 @@ class _NotificationTileState extends State<_NotificationTile> {
                   ),
               ],
             ),
-      trailing: Text(_timeOf(context, payload.at), style: muted),
+      trailing: Text(formatWhen(context, payload.at), style: muted),
       onTap: link == null ? null : () => unawaited(openEventLink(link)),
       onLongPress: mutes.isEmpty ? null : () => unawaited(_menu(mutes)),
     );
@@ -361,17 +341,6 @@ IconData _iconOf(PayloadType type) => switch (type) {
   PayloadType.dm => Icons.mail_outline,
   _ => Icons.notifications_none,
 };
-
-/// The time today, the day and time within the week.
-String _timeOf(BuildContext context, DateTime at) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  final local = at.toLocal();
-  final now = DateTime.now();
-  final today = DateUtils.isSameDay(local, now);
-  return (today ? DateFormat.Hm(locale) : DateFormat.E(locale).add_Hm()).format(
-    local,
-  );
-}
 
 class _NoAccount extends StatelessWidget {
   const _NoAccount({required this.accounts});
@@ -428,106 +397,6 @@ class _NoAccount extends StatelessWidget {
                     onPressed: () => showPairingDialog(context, accounts),
                   ),
                 ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Shown on Android while the app keeps its own connection and battery
-/// optimization may stop it.
-class _BackgroundWarning extends StatefulWidget {
-  const _BackgroundWarning({required this.delivery});
-
-  final DeliveryController delivery;
-
-  @override
-  State<_BackgroundWarning> createState() => _BackgroundWarningState();
-}
-
-class _BackgroundWarningState extends State<_BackgroundWarning> {
-  late final AppLifecycleListener _lifecycle;
-  bool _atRisk = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _check);
-    widget.delivery.channel.addListener(_check);
-    _check();
-  }
-
-  @override
-  void dispose() {
-    widget.delivery.channel.removeListener(_check);
-    _lifecycle.dispose();
-    super.dispose();
-  }
-
-  void _check() => unawaited(_update());
-
-  Future<void> _update() async {
-    final background = widget.delivery.background;
-    var atRisk = false;
-    if (background != null &&
-        widget.delivery.channel.value == Channel.connection) {
-      try {
-        atRisk = await background.batteryOptimized();
-      } on Exception {
-        // Unknown: no warning.
-      }
-    }
-    if (mounted && atRisk != _atRisk) setState(() => _atRisk = atRisk);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final background = widget.delivery.background;
-    if (!_atRisk || background == null) return const SizedBox.shrink();
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Card.filled(
-        color: theme.colorScheme.secondaryContainer,
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.battery_alert, color: theme.colorScheme.error),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        l10n.backgroundWarningTitle,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  l10n.backgroundWarningBody,
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: () => unawaited(background.allowInBackground()),
-                  child: Text(l10n.allowInBackground),
-                ),
               ),
             ],
           ),

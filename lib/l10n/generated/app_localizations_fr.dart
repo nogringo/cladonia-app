@@ -392,4 +392,88 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get mutesPublicList =>
       'La liste de masquage publique de ce compte s\'applique aussi. Modifiez-la dans votre client Nostr.';
+
+  @override
+  String get deliveryTitle => 'Réception';
+
+  @override
+  String get lastNotification => 'Dernière notification reçue';
+
+  @override
+  String get lastNotificationNone => 'Aucune pour l\'instant';
+
+  @override
+  String get channelTitle => 'Canal';
+
+  @override
+  String get channelUnifiedPush => 'UnifiedPush';
+
+  @override
+  String channelUnifiedPushThrough(String name) {
+    return 'UnifiedPush, par $name';
+  }
+
+  @override
+  String get channelConnectionBackground =>
+      'Sa propre connexion à Cladonia, gardée par un service en arrière-plan';
+
+  @override
+  String get channelConnectionWhileOpen =>
+      'Sa propre connexion à Cladonia, tant que l\'application tourne';
+
+  @override
+  String get channelNone => 'Pas encore choisi';
+
+  @override
+  String get connectionConnected => 'Connecté';
+
+  @override
+  String get connectionConnecting => 'Connexion...';
+
+  @override
+  String get connectionWaiting => 'Reconnexion sous peu';
+
+  @override
+  String get connectionStopped => 'Non connecté';
+
+  @override
+  String get testHint =>
+      'Une notification de test passe par le même canal que les autres.';
+
+  @override
+  String get testSent =>
+      'Demandée. Elle devrait arriver dans quelques secondes.';
+
+  @override
+  String get noDistributorTitle => 'Aucun distributeur UnifiedPush';
+
+  @override
+  String get noDistributorBody =>
+      'Cladonia garde sa propre connexion, avec une notification permanente. Un distributeur comme ntfy livre les notifications en consommant moins de batterie.';
+
+  @override
+  String get findDistributor => 'Trouver un distributeur';
+
+  @override
+  String get devicesTitle => 'Appareils';
+
+  @override
+  String get thisDevice => 'Cet appareil';
+
+  @override
+  String deviceLastActive(String when) {
+    return 'Dernière activité : $when';
+  }
+
+  @override
+  String removeDeviceQuestion(String name) {
+    return 'Retirer $name de ce compte ? Il ne reçoit plus ses notifications.';
+  }
+
+  @override
+  String get removeDeviceError =>
+      'L\'appareil n\'a pas pu être retiré. Réessayez plus tard.';
+
+  @override
+  String get devicesNote => 'Un appareil inactif depuis 30 jours est retiré.';
 }

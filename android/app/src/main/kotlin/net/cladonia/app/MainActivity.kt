@@ -3,6 +3,7 @@ package net.cladonia.app
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
@@ -45,6 +46,7 @@ class MainActivity : FlutterActivity() {
                     allowInBackground()
                     result.success(null)
                 }
+                "appName" -> result.success(appName(call.arguments as String))
                 else -> result.notImplemented()
             }
         }
@@ -70,6 +72,13 @@ class MainActivity : FlutterActivity() {
         } catch (_: ActivityNotFoundException) {
             startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }
+    }
+
+    // Distributors are visible through the UnifiedPush connector's <queries>.
+    private fun appName(packageName: String): String? = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
     }
 
     @Deprecated("Deprecated in Java")

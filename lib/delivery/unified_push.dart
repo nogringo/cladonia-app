@@ -14,6 +14,9 @@ abstract interface class Distributor {
   /// The distributors installed, by package name.
   Future<List<String>> installed();
 
+  /// The package of the distributor in use, if any.
+  Future<String?> current();
+
   /// Keeps the distributor in use, or else takes the user's default one,
   /// which can show the system's chooser. False when there is none.
   Future<bool> choose();
@@ -50,6 +53,9 @@ class UnifiedPushDistributor implements Distributor {
 
   @override
   Future<List<String>> installed() => _platform.getDistributors(const []);
+
+  @override
+  Future<String?> current() => _platform.getDistributor();
 
   @override
   Future<bool> choose() async {

@@ -389,4 +389,87 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mutesPublicList =>
       'The public mute list of this account applies too. Change it in your Nostr client.';
+
+  @override
+  String get deliveryTitle => 'Delivery';
+
+  @override
+  String get lastNotification => 'Last notification received';
+
+  @override
+  String get lastNotificationNone => 'None yet';
+
+  @override
+  String get channelTitle => 'Channel';
+
+  @override
+  String get channelUnifiedPush => 'UnifiedPush';
+
+  @override
+  String channelUnifiedPushThrough(String name) {
+    return 'UnifiedPush, through $name';
+  }
+
+  @override
+  String get channelConnectionBackground =>
+      'Its own connection to Cladonia, kept by a background service';
+
+  @override
+  String get channelConnectionWhileOpen =>
+      'Its own connection to Cladonia, while the app runs';
+
+  @override
+  String get channelNone => 'Not chosen yet';
+
+  @override
+  String get connectionConnected => 'Connected';
+
+  @override
+  String get connectionConnecting => 'Connecting...';
+
+  @override
+  String get connectionWaiting => 'Reconnecting shortly';
+
+  @override
+  String get connectionStopped => 'Not connected';
+
+  @override
+  String get testHint =>
+      'A test notification goes through the same channel as the others.';
+
+  @override
+  String get testSent => 'Asked. It should arrive within seconds.';
+
+  @override
+  String get noDistributorTitle => 'No UnifiedPush distributor';
+
+  @override
+  String get noDistributorBody =>
+      'Cladonia keeps its own connection, with a permanent notification. A distributor such as ntfy delivers notifications for less battery.';
+
+  @override
+  String get findDistributor => 'Find a distributor';
+
+  @override
+  String get devicesTitle => 'Devices';
+
+  @override
+  String get thisDevice => 'This device';
+
+  @override
+  String deviceLastActive(String when) {
+    return 'Last active: $when';
+  }
+
+  @override
+  String removeDeviceQuestion(String name) {
+    return 'Remove $name from this account? It stops receiving its notifications.';
+  }
+
+  @override
+  String get removeDeviceError =>
+      'The device could not be removed. Try again later.';
+
+  @override
+  String get devicesNote => 'A device unseen for 30 days is removed.';
 }

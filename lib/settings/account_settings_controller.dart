@@ -8,8 +8,8 @@ import '../protocol/models.dart';
 
 enum SettingsStatus { loading, ready, failed }
 
-/// The settings and the mutes of one key, which the server keeps for all its
-/// devices (docs/protocol.md, section 4).
+/// The settings, the mutes and the devices of one key, which the server keeps
+/// for all its devices (docs/protocol.md, sections 3 and 4).
 class AccountSettingsController extends ChangeNotifier {
   AccountSettingsController({
     required this.pubkey,
@@ -26,6 +26,7 @@ class AccountSettingsController extends ChangeNotifier {
   KeySettings? _stored;
   KeySettings? _settings;
   List<Mute> _mutes = const [];
+  List<DeviceSummary> _devices = const [];
   Map<String, Profile> _profiles = const {};
   Future<void> _saving = Future.value();
   bool _disposed = false;
@@ -38,6 +39,9 @@ class AccountSettingsController extends ChangeNotifier {
   /// The mutes made from the app, newest first.
   List<Mute> get mutes => _mutes;
 
+  /// The devices paired with this key, this one included.
+  List<DeviceSummary> get devices => _devices;
+
   /// The profiles of the muted accounts, as far as they were found.
   Profile? profileOf(String pubkey) => _profiles[pubkey];
 
@@ -46,10 +50,12 @@ class AccountSettingsController extends ChangeNotifier {
     _notify();
     late KeySettings settings;
     late List<Mute> mutes;
+    late List<DeviceSummary> devices;
     try {
       await Future.wait([
         _api.settings(pubkey).then((value) => settings = value),
         _api.mutes(pubkey).then((value) => mutes = value),
+        _api.devices(pubkey).then((value) => devices = value),
       ]);
     } on Exception {
       _status = SettingsStatus.failed;
@@ -58,6 +64,7 @@ class AccountSettingsController extends ChangeNotifier {
     }
     _stored = _settings = settings;
     _mutes = _newestFirst(mutes);
+    _devices = devices;
     _status = SettingsStatus.ready;
     _notify();
     final accounts = [
@@ -106,6 +113,38 @@ class AccountSettingsController extends ChangeNotifier {
       _notify();
       rethrow;
     }
+  }
+
+  /// Takes [device] off the list at once; it comes back, and the error is
+  /// rethrown, when the server cannot be reached.
+  Future<void> removeDevice(DeviceSummary device) async {
+    final before = _devices;
+    _devices = [
+      for (final other in _devices)
+        if (other.id != device.id) other,
+    ];
+    _notify();
+    try {
+      await _api.removeDevice(pubkey, device.id);
+    } on ApiException catch (error) {
+      // Gone already: removed elsewhere, or unseen for 30 days.
+      if (error.statusCode == 404) return;
+      _putBack(device, before);
+      rethrow;
+    } on Exception {
+      _putBack(device, before);
+      rethrow;
+    }
+  }
+
+  /// In its place, leaving out the devices removed meanwhile.
+  void _putBack(DeviceSummary device, List<DeviceSummary> before) {
+    _devices = [
+      for (final other in before)
+        if (other.id == device.id || _devices.any((d) => d.id == other.id))
+          other,
+    ];
+    _notify();
   }
 
   /// The screen may close while a request is under way.

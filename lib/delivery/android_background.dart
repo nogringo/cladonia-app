@@ -18,6 +18,9 @@ abstract interface class AndroidBackground {
 
   /// Asks the user to let the app run in the background.
   Future<void> allowInBackground();
+
+  /// The name an installed app shows, such as a distributor's.
+  Future<String?> appName(String package);
 }
 
 class AndroidBackgroundChannel implements AndroidBackground {
@@ -59,6 +62,10 @@ class AndroidBackgroundChannel implements AndroidBackground {
   @override
   Future<void> allowInBackground() =>
       _channel.invokeMethod('allowInBackground');
+
+  @override
+  Future<String?> appName(String package) =>
+      _channel.invokeMethod<String>('appName', package);
 }
 
 /// The side of the foreground service that runs in its own engine.
@@ -71,7 +78,7 @@ class ConnectionServiceChannel {
         if (call.method == 'reload') await onReload();
       });
 
-  /// Hands what this engine showed to the app's window, if it is open.
+  /// Hands what this engine received to the app's window, if it is open.
   void forward(Payload payload) =>
       _channel.invokeMethod('received', jsonEncode(payload.toJson())).ignore();
 

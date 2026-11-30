@@ -132,6 +132,51 @@ void main() {
     },
   );
 
+  test('each arrival is kept as the last one, across launches', () async {
+    await paired();
+    await delivery.start();
+    await pumpEventQueue();
+    expect(delivery.lastArrival.value, isNull);
+
+    final before = DateTime.now();
+    receive(_message('dm'));
+    await pumpEventQueue();
+
+    final arrival = delivery.lastArrival.value!;
+    expect(arrival.isBefore(before), isFalse);
+    expect(
+      (await app.store.lastArrival())!.millisecondsSinceEpoch,
+      arrival.millisecondsSinceEpoch,
+    );
+  });
+
+  test('what another engine received reaches the window', () async {
+    final received = <Payload>[];
+    delivery = DeliveryController(
+      accounts: app.accounts,
+      device: app.device,
+      notifier: app.notifier,
+      l10n: AppLocalizationsEn.new,
+      connectionFor: connect,
+      onReceived: received.add,
+    );
+    await paired();
+    await delivery.start();
+    final at = DateTime(2026, 11, 30, 19, 43);
+    await app.store.saveLastArrival(at);
+
+    final test = Payload(
+      version: 1,
+      keys: [_alice],
+      type: PayloadType.test,
+      at: DateTime.utc(2026, 11, 30),
+    );
+    await delivery.forwarded(test);
+
+    expect(delivery.lastArrival.value, at);
+    expect(received, [test]);
+  });
+
   test('what cannot be decrypted is dropped', () async {
     await paired();
     await delivery.start();
@@ -232,6 +277,16 @@ void main() {
       expect(delivery.channel.value, Channel.unifiedpush);
       expect(background.running, isFalse);
       expect(opened, isEmpty);
+    });
+
+    test('the distributor in use shows by its name', () async {
+      distributor.inUse = 'io.heckel.ntfy';
+      expect(await delivery.distributorName(), 'io.heckel.ntfy');
+      background.appNames['io.heckel.ntfy'] = 'ntfy';
+      expect(await delivery.distributorName(), 'ntfy');
+      expect(await delivery.hasDistributor(), isFalse);
+      distributor.packages = ['io.heckel.ntfy'];
+      expect(await delivery.hasDistributor(), isTrue);
     });
 
     test('what the distributor delivers shows as a notification', () async {

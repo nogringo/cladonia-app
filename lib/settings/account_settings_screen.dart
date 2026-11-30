@@ -10,6 +10,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../profiles/profile.dart';
 import '../protocol/models.dart';
 import '../screens/avatar.dart';
+import '../screens/when.dart';
 import '../theme.dart';
 import 'account_settings_controller.dart';
 
@@ -68,6 +69,36 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
       await _settings.unmute(mute);
     } on Exception {
       messenger.showSnackBar(SnackBar(content: Text(l10n.unmuteFailed)));
+    }
+  }
+
+  Future<void> _removeDevice(DeviceSummary device) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l10n.removeDeviceQuestion(device.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.remove),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _settings.removeDevice(device);
+    } on Exception {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.removeDeviceError)));
     }
   }
 
@@ -190,7 +221,61 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             onUnmute: () => unawaited(_unmute(mute)),
           ),
         _Note(l10n.mutesPublicList),
+        _Header(l10n.devicesTitle),
+        for (final device in _thisDeviceFirst(_settings.devices))
+          _DeviceTile(
+            device: device,
+            isThisDevice: device.id == widget.accounts.pairing?.deviceId,
+            onRemove: () => unawaited(_removeDevice(device)),
+          ),
+        _Note(l10n.devicesNote),
       ],
+    );
+  }
+
+  List<DeviceSummary> _thisDeviceFirst(List<DeviceSummary> devices) {
+    final id = widget.accounts.pairing?.deviceId;
+    return [
+      ...devices.where((device) => device.id == id),
+      ...devices.where((device) => device.id != id),
+    ];
+  }
+}
+
+class _DeviceTile extends StatelessWidget {
+  const _DeviceTile({
+    required this.device,
+    required this.isThisDevice,
+    required this.onRemove,
+  });
+
+  final DeviceSummary device;
+
+  /// Removed from the list of accounts instead, like any key of this device.
+  final bool isThisDevice;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListTile(
+      leading: Icon(switch (device.platform) {
+        'android' => Icons.smartphone,
+        'ios' => Icons.phone_iphone,
+        'macos' => Icons.laptop_mac,
+        'windows' => Icons.desktop_windows,
+        'linux' => Icons.computer,
+        _ => Icons.devices_other,
+      }),
+      title: Text(device.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        isThisDevice
+            ? l10n.thisDevice
+            : l10n.deviceLastActive(formatWhen(context, device.seenAt)),
+      ),
+      trailing: isThisDevice
+          ? null
+          : TextButton(onPressed: onRemove, child: Text(l10n.remove)),
     );
   }
 }

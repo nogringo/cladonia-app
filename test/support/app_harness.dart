@@ -70,6 +70,9 @@ class FakeDistributor implements Distributor {
 
   /// What [choose] answers.
   bool available = false;
+
+  /// What [current] answers.
+  String? inUse;
   int registrations = 0;
   int unregistrations = 0;
 
@@ -90,6 +93,9 @@ class FakeDistributor implements Distributor {
 
   @override
   Future<List<String>> installed() async => packages;
+
+  @override
+  Future<String?> current() async => inUse;
 
   @override
   Future<bool> choose() async => available;
@@ -121,15 +127,22 @@ class FakeBackground implements AndroidBackground {
 
   @override
   Future<void> allowInBackground() async => allowRequests++;
+
+  /// The names [appName] knows, by package.
+  final appNames = <String, String>{};
+
+  @override
+  Future<String?> appName(String package) async => appNames[package];
 }
 
 /// The whole app on a fake server, with a stream of incoming links. Delivery
 /// is not started: its connection has tests of its own.
 class AppHarness {
-  AppHarness({this.background});
+  AppHarness({this.background, this.distributor});
 
   /// Set for Android.
   final FakeBackground? background;
+  final FakeDistributor? distributor;
 
   final server = FakeServer();
   final secrets = MemorySecretStore();
@@ -155,6 +168,7 @@ class AppHarness {
     notifier: notifier,
     l10n: AppLocalizationsEn.new,
     background: background,
+    distributor: distributor,
   );
 
   final cache = MemoryHistoryCache();
