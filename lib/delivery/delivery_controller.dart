@@ -26,6 +26,11 @@ typedef ConnectionFactory = PushConnection Function(
   required void Function() onDropped,
 });
 
+/// What puts delivery at risk on Android while the app keeps its own
+/// connection: battery optimization can cut it, and a distributor would
+/// replace it.
+typedef DeliveryRisks = ({bool batteryOptimized, bool noDistributor});
+
 /// Shows what reaches the paired keys: through UnifiedPush when a
 /// distributor is installed, through a connection to the notification
 /// service otherwise.
@@ -43,7 +48,9 @@ class DeliveryController {
     this._catchUpDelay = const Duration(seconds: 3),
     this._onReceived,
     this._pictures,
-  }) : _connectionFor = connectionFor ?? _connect;
+  }) : _connectionFor = connectionFor ?? _connect {
+    if (_interactive) channel.addListener(_checkRisks);
+  }
 
   final AccountsController _accounts;
   final DeviceService _device;
@@ -88,6 +95,14 @@ class DeliveryController {
   /// When this device last received a notification, through any engine.
   final lastArrival = ValueNotifier<DateTime?>(null);
 
+  /// Kept here so that a screen opens with them instead of showing them
+  /// once checked, which pushes its content down.
+  final risks = ValueNotifier<DeliveryRisks>((
+    batteryOptimized: false,
+    noDistributor: false,
+  ));
+  int _riskCheck = 0;
+
   PushConnection? _connection;
   String? _connectedAs;
   String? _pairedAs;
@@ -127,6 +142,8 @@ class DeliveryController {
   /// The app is back on screen: a distributor installed meanwhile replaces
   /// the connection, and a service that could not start gets another try.
   Future<void> resumed() async {
+    // Back from the battery settings, or from installing a distributor.
+    _checkRisks();
     // UnifiedPush may have started the app without its window meanwhile.
     await _reloadArrival();
     if (!_following || channel.value != Channel.connection) return;
@@ -165,6 +182,28 @@ class DeliveryController {
   Future<bool> hasDistributor() async {
     final distributor = _distributor;
     return distributor == null || (await _installed(distributor)).isNotEmpty;
+  }
+
+  void _checkRisks() => unawaited(_updateRisks());
+
+  Future<void> _updateRisks() async {
+    final check = ++_riskCheck;
+    final background = this.background;
+    var batteryOptimized = false;
+    var noDistributor = false;
+    if (background != null && channel.value == Channel.connection) {
+      try {
+        batteryOptimized = await background.batteryOptimized();
+      } on Exception {
+        // Unknown: no warning.
+      }
+      noDistributor = !await hasDistributor();
+    }
+    if (check != _riskCheck) return;
+    risks.value = (
+      batteryOptimized: batteryOptimized,
+      noDistributor: noDistributor,
+    );
   }
 
   /// Throws [ApiException] 429 within a minute of the last test.

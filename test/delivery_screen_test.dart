@@ -157,4 +157,31 @@ void main() {
     expect(find.text('Find a distributor'), findsOneWidget);
     expect(find.text('Notifications may stop'), findsNothing);
   });
+
+  testWidgets('a warning already known is there as the screen opens', (
+    tester,
+  ) async {
+    final background = FakeBackground()..optimized = false;
+    app = AppHarness(background: background, distributor: FakeDistributor());
+    await app.store.savePairing(
+      Pairing(
+        origin: Uri.parse('https://cladonia.net'),
+        deviceId: 7,
+        credential: 'secret',
+        keys: [_alice],
+      ),
+    );
+    await app.start(tester);
+    app.delivery.channel.value = Channel.connection;
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Delivery'));
+    final screen = find.text('Last notification received');
+    for (var frame = 0; frame < 10 && screen.evaluate().isEmpty; frame++) {
+      await tester.pump();
+    }
+
+    expect(screen, findsOneWidget);
+    expect(find.text('No UnifiedPush distributor'), findsOneWidget);
+  });
 }
