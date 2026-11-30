@@ -295,5 +295,107 @@ class Mute {
   final DateTime? createdAt;
 }
 
+/// A key's way into Cladonia, as its session sees it (docs/protocol.md,
+/// section 9).
+class Membership {
+  const Membership({
+    required this.member,
+    this.invitations = const [],
+    this.request,
+  });
+
+  factory Membership.fromJson(Map<String, Object?> json) => Membership(
+    member: json['account'] != null,
+    invitations: [
+      for (final invitation in switch (json['invitations']) {
+        List<Object?> list => list,
+        _ => const <Object?>[],
+      })
+        if (invitation case Map<String, Object?> invitation)
+          Invitation.fromJson(invitation),
+    ],
+    request: switch (json['request']) {
+      Map<String, Object?> request => AccessRequest.fromJson(request),
+      _ => null,
+    },
+  );
+
+  /// Whether the key has an account, open or closed.
+  final bool member;
+  final List<Invitation> invitations;
+
+  /// The latest access request of a key without an account.
+  final AccessRequest? request;
+}
+
+class Invitation {
+  const Invitation({
+    required this.account,
+    required this.sponsor,
+    required this.createdAt,
+  });
+
+  factory Invitation.fromJson(Map<String, Object?> json) => switch (json) {
+    {'account': int account, 'sponsor': String sponsor, 'created_at': int at} =>
+      Invitation(account: account, sponsor: sponsor, createdAt: _time(at)),
+    _ => throw const FormatException('invalid invitation'),
+  };
+
+  /// The sponsoring account, which names the invitation in its routes.
+  final int account;
+
+  /// The sponsor's key, in hex.
+  final String sponsor;
+  final DateTime createdAt;
+}
+
+enum RequestState { pending, accepted, refused, withdrawn, superseded }
+
+class AccessRequest {
+  const AccessRequest({
+    required this.state,
+    required this.message,
+    required this.createdAt,
+    this.decidedAt,
+    this.againFrom,
+  });
+
+  factory AccessRequest.fromJson(Map<String, Object?> json) => switch (json) {
+    {'state': String state, 'message': String message, 'created_at': int at} =>
+      AccessRequest(
+        state: RequestState.values.firstWhere(
+          (value) => value.name == state,
+          orElse: () => throw FormatException('unknown request state $state'),
+        ),
+        message: message,
+        createdAt: _time(at),
+        decidedAt: switch (json['decided_at']) {
+          int at => _time(at),
+          _ => null,
+        },
+        againFrom: switch (json['again_from']) {
+          int at => _time(at),
+          _ => null,
+        },
+      ),
+    _ => throw const FormatException('invalid access request'),
+  };
+
+  final RequestState state;
+  final String message;
+  final DateTime createdAt;
+  final DateTime? decidedAt;
+
+  /// For a refused request: when the key can ask again.
+  final DateTime? againFrom;
+
+  /// Whether the key may send a new request at [now].
+  bool allowsAnother(DateTime now) => switch (state) {
+    RequestState.pending => false,
+    RequestState.refused => againFrom == null || !now.isBefore(againFrom!),
+    _ => true,
+  };
+}
+
 DateTime _time(int seconds) =>
     DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);

@@ -494,6 +494,40 @@ void main() {
       expect((await service.pairing())!.keys, [_alice]);
     });
 
+    test('a session over opens again only with a signer', () async {
+      answerLogin();
+      await service.logIn(origin, login, signer);
+      var sessions = 0;
+      server.on('GET /api/account', (request) {
+        final fresh = request.headers['cookie'] == 'cladonia_session=n3w';
+        return fresh ? json({'account': null}) : json({}, status: 401);
+      });
+      server.on('POST /api/session', (_) {
+        sessions++;
+        return http.Response(
+          '{}',
+          200,
+          headers: {'set-cookie': 'cladonia_session=n3w; Path=/api'},
+        );
+      });
+
+      await expectLater(
+        service.withSession(pubkey, (api) => api.membership()),
+        throwsA(isA<SessionNeeded>()),
+      );
+      expect(sessions, 0);
+
+      final membership = await service.withSession(
+        pubkey,
+        (api) => api.membership(),
+        signerOf: (_) => Bip340Signer(secret),
+      );
+
+      expect(membership.member, isFalse);
+      expect(sessions, 1);
+      expect((await service.logins())[pubkey]!.session, 'n3w');
+    });
+
     test(
       'a key removed elsewhere loses its login at the next refresh',
       () async {

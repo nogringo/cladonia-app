@@ -1,6 +1,6 @@
 # Cladonia: Nostr Notifications
 
-[Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app shows what reaches a key that has an account there, and opens each event in the client you chose. It is not a Nostr client, and it holds no Nostr key: a device joins a key by scanning a pairing code from the website, and everything it receives is encrypted for the device alone.
+[Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app shows what reaches a key that has an account there, lets a key without one ask for it, and opens each event in the client you chose. It is not a Nostr client. You add a key by logging in with it (a remote signer, a signer app on Android, an nsec or an ncryptsec) or by scanning a pairing code from the website, and everything the app receives is encrypted for the device alone.
 
 Status: in development. The first version targets Android (UnifiedPush, or a connection of its own without a distributor; published on Zapstore) and macOS. iOS, Windows and Linux come after.
 
@@ -18,7 +18,7 @@ flutter run -d macos
 
 On Android, run `flutter run -d <id>` with the id of a device or emulator from `flutter devices`.
 
-The server's code is not public, so to try the app, pair it with Cladonia itself: log in on [cladonia.net](https://cladonia.net) with a key that has an account, ask for a pairing code, and scan it or open its link.
+The server's code is not public, so to try the app, use Cladonia itself: log in from the app with a key that has an account on [cladonia.net](https://cladonia.net), or log in on the website, ask for a pairing code, and scan it or open its link.
 
 Built without a team, the Mac app is signed ad hoc: each build is a new app to the Keychain, and macOS asks for the login password again. To avoid it, create `macos/Runner/Configs/Signing.xcconfig` (ignored by git) with your team:
 

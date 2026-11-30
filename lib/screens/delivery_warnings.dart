@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../delivery/delivery_controller.dart';
 import '../l10n/generated/app_localizations.dart';
+import 'notice_card.dart';
 
 /// The [DeliveryRisks] of Android's own connection, the lack of a
 /// distributor only when [distributor] is set.
@@ -34,7 +35,7 @@ class DeliveryWarnings extends StatelessWidget {
       builder: (context, risks, _) => Column(
         children: [
           if (risks.batteryOptimized)
-            _WarningCard(
+            NoticeCard(
               icon: Icon(Icons.battery_alert, color: theme.colorScheme.error),
               title: l10n.backgroundWarningTitle,
               body: l10n.backgroundWarningBody,
@@ -42,7 +43,7 @@ class DeliveryWarnings extends StatelessWidget {
               onAction: () => unawaited(background.allowInBackground()),
             ),
           if (distributor && risks.noDistributor)
-            _WarningCard(
+            NoticeCard(
               icon: Icon(Icons.info_outline, color: theme.colorScheme.primary),
               title: l10n.noDistributorTitle,
               body: l10n.noDistributorBody,
@@ -52,63 +53,6 @@ class DeliveryWarnings extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _WarningCard extends StatelessWidget {
-  const _WarningCard({
-    required this.icon,
-    required this.title,
-    required this.body,
-    required this.action,
-    required this.onAction,
-  });
-
-  final Widget icon;
-  final String title;
-  final String body;
-  final String action;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-      child: Card.filled(
-        color: theme.colorScheme.secondaryContainer,
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  icon,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(title, style: theme.textTheme.titleMedium),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(body, style: theme.textTheme.bodyMedium),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(onPressed: onAction, child: Text(action)),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'accounts/accounts_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'desktop/mac_shell.dart';
 import 'history/history_controller.dart';
+import 'joining/joining_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'opening/event_opener.dart';
 import 'pairing/incoming_links.dart';
@@ -20,6 +21,7 @@ class CladoniaApp extends StatefulWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    required this.joining,
     required this.opener,
     required this.pictures,
     this.loginItem,
@@ -30,6 +32,7 @@ class CladoniaApp extends StatefulWidget {
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+  final JoiningController joining;
   final EventOpener opener;
   final PicturesSetting pictures;
 
@@ -101,6 +104,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
         accounts: widget.accounts,
         delivery: widget.delivery,
         history: widget.history,
+        joining: widget.joining,
         opener: widget.opener,
         pictures: widget.pictures,
         loginItem: widget.loginItem,

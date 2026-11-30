@@ -17,6 +17,7 @@ import 'package:cladonia/device/this_device.dart';
 import 'package:cladonia/history/history_cache.dart';
 import 'package:cladonia/history/history_controller.dart';
 import 'package:cladonia/history/history_item.dart';
+import 'package:cladonia/joining/joining_controller.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/login/signers.dart';
@@ -351,6 +352,8 @@ class AppHarness {
 
   late final pictures = PicturesSetting(device);
 
+  late final joining = JoiningController(accounts: accounts, device: device);
+
   final cache = MemoryHistoryCache();
   late final history = HistoryController(
     accounts: accounts,
@@ -384,6 +387,7 @@ class AppHarness {
         accounts: accounts,
         delivery: delivery,
         history: history,
+        joining: joining,
         opener: opener,
         pictures: pictures,
         loginItem: loginItemSetting,

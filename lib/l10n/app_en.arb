@@ -145,6 +145,140 @@
   "@loginClock": {
     "description": "Error when the server refused the login's date."
   },
+  "joinTitle": "Join Cladonia",
+  "@joinTitle": {
+    "description": "Title of the screen where a key without an account accepts an invitation or asks for one."
+  },
+  "joinIntro": "This key has no account on Cladonia yet. Accounts are free: a member can invite you, or you can ask for one.",
+  "@joinIntro": {
+    "description": "Top of the joining screen."
+  },
+  "joinInvitations": "Invitations",
+  "@joinInvitations": {
+    "description": "Heading of the invitations the key received."
+  },
+  "joinInvitedBy": "{name} invites you",
+  "@joinInvitedBy": {
+    "description": "One invitation, from the member named.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "joinInvitationExplain": "Accepting opens an account of your own, with its own space.",
+  "@joinInvitationExplain": {
+    "description": "Under the invitations, as on the website."
+  },
+  "joinAccept": "Accept",
+  "@joinAccept": {
+    "description": "Button that accepts an invitation."
+  },
+  "joinDecline": "Decline",
+  "@joinDecline": {
+    "description": "Button that declines an invitation."
+  },
+  "joinRequestTitle": "Ask for access",
+  "@joinRequestTitle": {
+    "description": "Heading of the access request, as on the website."
+  },
+  "joinRequestLede": "Tell the operator in a few words who you are, or why you want an account. Requests are answered by hand.",
+  "@joinRequestLede": {
+    "description": "Above the request field, as on the website."
+  },
+  "joinRequestLabel": "Your message",
+  "@joinRequestLabel": {
+    "description": "Label of the request field."
+  },
+  "joinRequestSend": "Send the request",
+  "@joinRequestSend": {
+    "description": "Button that sends the access request."
+  },
+  "joinRequestEmpty": "Write a few words first.",
+  "@joinRequestEmpty": {
+    "description": "Error under an empty request field."
+  },
+  "joinRequestPending": "Your request was sent on {date}. It waits for an answer, and this device will be notified.",
+  "@joinRequestPending": {
+    "description": "State of a request waiting for the operator.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "30 Nov 2026"
+      }
+    }
+  },
+  "joinRequestWithdraw": "Withdraw the request",
+  "@joinRequestWithdraw": {
+    "description": "Button that withdraws a pending request."
+  },
+  "joinRequestRefused": "Your request of {date} was refused. You can ask again from {again}.",
+  "@joinRequestRefused": {
+    "description": "State of a refused request, as on the website.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "30 Nov 2026"
+      },
+      "again": {
+        "type": "String",
+        "example": "30 Dec 2026"
+      }
+    }
+  },
+  "joinError": "The server refused: {reason}",
+  "@joinError": {
+    "description": "Error of a joining action. The reason is in English.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "joinLoadFailed": "The state of this key could not be loaded.",
+  "@joinLoadFailed": {
+    "description": "When the joining screen cannot reach the server."
+  },
+  "joinCardTitle": "{name} is not on Cladonia yet",
+  "@joinCardTitle": {
+    "description": "Heading of the home card of a key without an account.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "joinCardInvited": "{count, plural, =1{An invitation is waiting for you.} other{{count} invitations are waiting for you.}}",
+  "@joinCardInvited": {
+    "description": "Home card of a key that received invitations.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "joinCardPending": "Your request is waiting for an answer.",
+  "@joinCardPending": {
+    "description": "Home card of a key whose request is pending."
+  },
+  "joinCardRefused": "Your request was refused.",
+  "@joinCardRefused": {
+    "description": "Home card of a key whose request was refused."
+  },
+  "joinCardNone": "Ask for an account, or wait for a member's invitation.",
+  "@joinCardNone": {
+    "description": "Home card of a key with no invitation and no request."
+  },
+  "joinCardAction": "Join",
+  "@joinCardAction": {
+    "description": "Button of the home card, which opens the joining screen."
+  },
+  "accountNotMember": "Not on Cladonia yet",
+  "@accountNotMember": {
+    "description": "Under a key without an account in the list of accounts."
+  },
   "accountsTitle": "Accounts",
   "@accountsTitle": {
     "description": "Heading of the list of keys paired with this device."
@@ -415,6 +549,36 @@
   "notifyTestBody": "Notifications reach this device.",
   "@notifyTestBody": {
     "description": "Body of the test notification."
+  },
+  "notifyInvitation": "{name} invites you to Cladonia",
+  "@notifyInvitation": {
+    "description": "Notification title: a member invited the account, which has none yet.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyInvitationBody": "Open the app to accept it.",
+  "@notifyInvitationBody": {
+    "description": "Notification text under the invitation title."
+  },
+  "notifyWelcome": "Welcome to Cladonia",
+  "@notifyWelcome": {
+    "description": "Notification title, and heading of the joining screen, once the key's account opened."
+  },
+  "notifyWelcomeBody": "Your account is open. This key's notifications now arrive here.",
+  "@notifyWelcomeBody": {
+    "description": "Under the welcome title."
+  },
+  "notifyRefusal": "Your request for an account was refused",
+  "@notifyRefusal": {
+    "description": "Notification title: the operator refused the key's access request."
+  },
+  "notifyRefusalBody": "Open the app to see when you can ask again.",
+  "@notifyRefusalBody": {
+    "description": "Notification text under the refusal title."
   },
   "notifyUnknown": "New notification",
   "@notifyUnknown": {

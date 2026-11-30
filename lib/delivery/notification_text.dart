@@ -56,6 +56,12 @@ NotificationText describe(
     ),
     PayloadType.summary => (l10n.notifySummary(payload.count ?? 0), null),
     PayloadType.test => (l10n.notifyTestTitle, l10n.notifyTestBody),
+    PayloadType.invitation => (
+      l10n.notifyInvitation(who),
+      l10n.notifyInvitationBody,
+    ),
+    PayloadType.welcome => (l10n.notifyWelcome, l10n.notifyWelcomeBody),
+    PayloadType.refusal => (l10n.notifyRefusal, l10n.notifyRefusalBody),
     PayloadType.unknown => (l10n.notifyUnknown, content),
   };
   final accounts = payload.keys.map(accountLabel).join(', ');

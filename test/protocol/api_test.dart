@@ -282,4 +282,79 @@ void main() {
     expect(request.headers['cookie'], 'cladonia_session=Ab_-9');
     expect(request.headers['authorization'], isNull);
   });
+
+  test('a membership reads its invitations and its latest request', () async {
+    server.on(
+      'GET /api/account',
+      (_) => json({
+        'pubkey': _key,
+        'account': null,
+        'invitations': [
+          {'account': 5, 'sponsor': 'cd' * 32, 'created_at': 1796000000},
+        ],
+        'request': {
+          'state': 'refused',
+          'message': 'hello',
+          'created_at': 1795000000,
+          'decided_at': 1795100000,
+          'again_from': 1797692000,
+        },
+      }),
+    );
+    final session = CladoniaApi(_origin, client: server.client, session: 's');
+
+    final membership = await session.membership();
+
+    expect(membership.member, isFalse);
+    expect(membership.invitations.single.account, 5);
+    expect(membership.invitations.single.sponsor, 'cd' * 32);
+    final request = membership.request!;
+    expect(request.state, RequestState.refused);
+    expect(request.allowsAnother(DateTime.utc(2026, 12, 1)), isFalse);
+    expect(request.allowsAnother(DateTime.utc(2027, 1, 1)), isTrue);
+  });
+
+  test('a member has an account, whatever else the page holds', () async {
+    server.on(
+      'GET /api/account',
+      (_) => json({
+        'account': {'id': 3},
+        'invitations': [],
+      }),
+    );
+    final session = CladoniaApi(_origin, client: server.client, session: 's');
+
+    final membership = await session.membership();
+
+    expect(membership.member, isTrue);
+    expect(membership.request, isNull);
+  });
+
+  test('joining goes through the session routes', () async {
+    for (final route in [
+      'POST /api/invitations/5/accept',
+      'DELETE /api/invitations/5',
+      'POST /api/request',
+      'DELETE /api/request',
+    ]) {
+      server.on(route, (_) => empty());
+    }
+    final session = CladoniaApi(_origin, client: server.client, session: 's');
+
+    await session.acceptInvitation(5);
+    await session.declineInvitation(5);
+    await session.sendRequest('who I am');
+    await session.withdrawRequest();
+
+    expect(
+      [for (final r in server.requests) '${r.method} ${r.url.path}'],
+      [
+        'POST /api/invitations/5/accept',
+        'DELETE /api/invitations/5',
+        'POST /api/request',
+        'DELETE /api/request',
+      ],
+    );
+    expect(server.bodyOf(server.requests[2]), {'message': 'who I am'});
+  });
 }

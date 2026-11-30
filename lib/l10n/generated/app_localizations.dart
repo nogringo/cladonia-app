@@ -308,6 +308,150 @@ abstract class AppLocalizations {
   /// **'The login is dated too far from now. Check the clock of your device and try again.'**
   String get loginClock;
 
+  /// Title of the screen where a key without an account accepts an invitation or asks for one.
+  ///
+  /// In en, this message translates to:
+  /// **'Join Cladonia'**
+  String get joinTitle;
+
+  /// Top of the joining screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This key has no account on Cladonia yet. Accounts are free: a member can invite you, or you can ask for one.'**
+  String get joinIntro;
+
+  /// Heading of the invitations the key received.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations'**
+  String get joinInvitations;
+
+  /// One invitation, from the member named.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invites you'**
+  String joinInvitedBy(String name);
+
+  /// Under the invitations, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting opens an account of your own, with its own space.'**
+  String get joinInvitationExplain;
+
+  /// Button that accepts an invitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get joinAccept;
+
+  /// Button that declines an invitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get joinDecline;
+
+  /// Heading of the access request, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for access'**
+  String get joinRequestTitle;
+
+  /// Above the request field, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the operator in a few words who you are, or why you want an account. Requests are answered by hand.'**
+  String get joinRequestLede;
+
+  /// Label of the request field.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message'**
+  String get joinRequestLabel;
+
+  /// Button that sends the access request.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the request'**
+  String get joinRequestSend;
+
+  /// Error under an empty request field.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a few words first.'**
+  String get joinRequestEmpty;
+
+  /// State of a request waiting for the operator.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request was sent on {date}. It waits for an answer, and this device will be notified.'**
+  String joinRequestPending(String date);
+
+  /// Button that withdraws a pending request.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw the request'**
+  String get joinRequestWithdraw;
+
+  /// State of a refused request, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request of {date} was refused. You can ask again from {again}.'**
+  String joinRequestRefused(String date, String again);
+
+  /// Error of a joining action. The reason is in English.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused: {reason}'**
+  String joinError(String reason);
+
+  /// When the joining screen cannot reach the server.
+  ///
+  /// In en, this message translates to:
+  /// **'The state of this key could not be loaded.'**
+  String get joinLoadFailed;
+
+  /// Heading of the home card of a key without an account.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not on Cladonia yet'**
+  String joinCardTitle(String name);
+
+  /// Home card of a key that received invitations.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{An invitation is waiting for you.} other{{count} invitations are waiting for you.}}'**
+  String joinCardInvited(int count);
+
+  /// Home card of a key whose request is pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request is waiting for an answer.'**
+  String get joinCardPending;
+
+  /// Home card of a key whose request was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request was refused.'**
+  String get joinCardRefused;
+
+  /// Home card of a key with no invitation and no request.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for an account, or wait for a member\'s invitation.'**
+  String get joinCardNone;
+
+  /// Button of the home card, which opens the joining screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get joinCardAction;
+
+  /// Under a key without an account in the list of accounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on Cladonia yet'**
+  String get accountNotMember;
+
   /// Heading of the list of keys paired with this device.
   ///
   /// In en, this message translates to:
@@ -565,6 +709,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Notifications reach this device.'**
   String get notifyTestBody;
+
+  /// Notification title: a member invited the account, which has none yet.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invites you to Cladonia'**
+  String notifyInvitation(String name);
+
+  /// Notification text under the invitation title.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to accept it.'**
+  String get notifyInvitationBody;
+
+  /// Notification title, and heading of the joining screen, once the key's account opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Cladonia'**
+  String get notifyWelcome;
+
+  /// Under the welcome title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is open. This key\'s notifications now arrive here.'**
+  String get notifyWelcomeBody;
+
+  /// Notification title: the operator refused the key's access request.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request for an account was refused'**
+  String get notifyRefusal;
+
+  /// Notification text under the refusal title.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the app to see when you can ask again.'**
+  String get notifyRefusalBody;
 
   /// Notification title for a type this version of the app does not know.
   ///

@@ -22,6 +22,7 @@ import 'device/device_store.dart';
 import 'device/this_device.dart';
 import 'history/history_cache.dart';
 import 'history/history_controller.dart';
+import 'joining/joining_controller.dart';
 import 'login/signers.dart';
 import 'l10n/system_locale.dart';
 import 'opening/event_opener.dart';
@@ -54,6 +55,10 @@ Future<void> main(List<String> args) async {
     device: parts.device,
     cache: FileHistoryCache(),
   );
+  final joining = JoiningController(
+    accounts: parts.accounts,
+    device: parts.device,
+  );
   final service = android
       ? AndroidBackgroundChannel(systemLocalizations)
       : null;
@@ -64,6 +69,7 @@ Future<void> main(List<String> args) async {
     interactive: true,
     onReceived: (payload) {
       history.received(payload);
+      joining.received(payload);
       unread.received(
         payload,
         inFront:
@@ -87,6 +93,7 @@ Future<void> main(List<String> args) async {
       accounts: parts.accounts,
       delivery: delivery,
       history: history,
+      joining: joining,
       opener: parts.opener!,
       pictures: pictures,
       loginItem: loginItem,

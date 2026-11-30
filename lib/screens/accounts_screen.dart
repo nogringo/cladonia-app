@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
+import '../joining/joining_controller.dart';
+import '../joining/joining_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
@@ -15,17 +17,19 @@ class AccountsScreen extends StatelessWidget {
   const AccountsScreen({
     super.key,
     required this.accounts,
+    required this.joining,
     required this.opener,
   });
 
   final AccountsController accounts;
+  final JoiningController joining;
   final EventOpener opener;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListenableBuilder(
-      listenable: accounts,
+      listenable: Listenable.merge([accounts, joining]),
       builder: (context, _) => Scaffold(
         appBar: AppBar(
           title: Text(l10n.accountsTitle),
@@ -46,6 +50,7 @@ class AccountsScreen extends StatelessWidget {
             for (final pubkey in accounts.keys)
               _AccountTile(
                 accounts: accounts,
+                joining: joining,
                 opener: opener,
                 pubkey: pubkey,
                 profile: accounts.profileOf(pubkey),
@@ -62,12 +67,14 @@ enum _AccountAction { remove }
 class _AccountTile extends StatelessWidget {
   const _AccountTile({
     required this.accounts,
+    required this.joining,
     required this.opener,
     required this.pubkey,
     required this.profile,
   });
 
   final AccountsController accounts;
+  final JoiningController joining;
   final EventOpener opener;
   final String pubkey;
   final Profile? profile;
@@ -134,6 +141,10 @@ class _AccountTile extends StatelessWidget {
     final name = profile?.name;
     final npub = shortNpub(pubkey);
     final label = name ?? npub;
+    final outsider = joining.of(pubkey)?.member == false;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     return ListTile(
       leading: PersonAvatar(name: name, picture: profile?.picture),
       title: Text(
@@ -142,24 +153,22 @@ class _AccountTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: name == null ? const TextStyle(fontFamily: mono) : null,
       ),
-      subtitle: name == null
+      subtitle: outsider
+          ? Text(l10n.accountNotMember, style: muted)
+          : name == null
           ? null
-          : Text(
-              npub,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: mono,
-                color: theme.colorScheme.onSurfaceVariant,
+          : Text(npub, style: muted?.copyWith(fontFamily: mono)),
+      onTap: outsider
+          ? () => openJoining(context, joining, accounts, pubkey)
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => AccountSettingsScreen(
+                  accounts: accounts,
+                  opener: opener,
+                  pubkey: pubkey,
+                ),
               ),
             ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => AccountSettingsScreen(
-            accounts: accounts,
-            opener: opener,
-            pubkey: pubkey,
-          ),
-        ),
-      ),
       trailing: PopupMenuButton<_AccountAction>(
         tooltip: l10n.accountMenu(label),
         onSelected: (action) => switch (action) {

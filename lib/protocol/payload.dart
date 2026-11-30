@@ -10,6 +10,11 @@ enum PayloadType {
   summary,
   test,
 
+  /// Joining (docs/protocol.md, section 9), for a key without an account.
+  invitation,
+  welcome,
+  refusal,
+
   /// A type this version of the app does not know yet.
   unknown;
 
@@ -17,6 +22,9 @@ enum PayloadType {
     (type) => type.name == name,
     orElse: () => PayloadType.unknown,
   );
+
+  bool get isJoining =>
+      this == invitation || this == welcome || this == refusal;
 }
 
 /// What a device decrypts, or reads from its history (docs/protocol.md,

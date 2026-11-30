@@ -180,8 +180,6 @@ The app shows each paired key with the name and picture of its kind 0, which it 
 
 ## 9. Logging in and joining
 
-Not on the server yet: the pairing of a key without an account, and the three notifications at the end of this section.
-
 The app logs in as a key the way the website does, when it holds the key or a signer for it:
 
 - `POST <origin>/api/session` with `Authorization: Nostr <base64>`: a NIP-98 event (kind 27235) whose `u` tag is that exact URL and whose `method` tag is `POST`, dated within 60 seconds of the server's clock, accepted once. The answer is `{ "pubkey": "<hex>" }` with a `cladonia_session` cookie valid 30 days, which the app sends back in a `Cookie` header. A `401` from the routes below means the session is over, and a new event must be signed. `DELETE /api/session` closes it.

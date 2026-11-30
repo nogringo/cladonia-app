@@ -121,6 +121,100 @@ class AppLocalizationsEn extends AppLocalizations {
       'The login is dated too far from now. Check the clock of your device and try again.';
 
   @override
+  String get joinTitle => 'Join Cladonia';
+
+  @override
+  String get joinIntro =>
+      'This key has no account on Cladonia yet. Accounts are free: a member can invite you, or you can ask for one.';
+
+  @override
+  String get joinInvitations => 'Invitations';
+
+  @override
+  String joinInvitedBy(String name) {
+    return '$name invites you';
+  }
+
+  @override
+  String get joinInvitationExplain =>
+      'Accepting opens an account of your own, with its own space.';
+
+  @override
+  String get joinAccept => 'Accept';
+
+  @override
+  String get joinDecline => 'Decline';
+
+  @override
+  String get joinRequestTitle => 'Ask for access';
+
+  @override
+  String get joinRequestLede =>
+      'Tell the operator in a few words who you are, or why you want an account. Requests are answered by hand.';
+
+  @override
+  String get joinRequestLabel => 'Your message';
+
+  @override
+  String get joinRequestSend => 'Send the request';
+
+  @override
+  String get joinRequestEmpty => 'Write a few words first.';
+
+  @override
+  String joinRequestPending(String date) {
+    return 'Your request was sent on $date. It waits for an answer, and this device will be notified.';
+  }
+
+  @override
+  String get joinRequestWithdraw => 'Withdraw the request';
+
+  @override
+  String joinRequestRefused(String date, String again) {
+    return 'Your request of $date was refused. You can ask again from $again.';
+  }
+
+  @override
+  String joinError(String reason) {
+    return 'The server refused: $reason';
+  }
+
+  @override
+  String get joinLoadFailed => 'The state of this key could not be loaded.';
+
+  @override
+  String joinCardTitle(String name) {
+    return '$name is not on Cladonia yet';
+  }
+
+  @override
+  String joinCardInvited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invitations are waiting for you.',
+      one: 'An invitation is waiting for you.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get joinCardPending => 'Your request is waiting for an answer.';
+
+  @override
+  String get joinCardRefused => 'Your request was refused.';
+
+  @override
+  String get joinCardNone =>
+      'Ask for an account, or wait for a member\'s invitation.';
+
+  @override
+  String get joinCardAction => 'Join';
+
+  @override
+  String get accountNotMember => 'Not on Cladonia yet';
+
+  @override
   String get accountsTitle => 'Accounts';
 
   @override
@@ -296,6 +390,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifyTestBody => 'Notifications reach this device.';
+
+  @override
+  String notifyInvitation(String name) {
+    return '$name invites you to Cladonia';
+  }
+
+  @override
+  String get notifyInvitationBody => 'Open the app to accept it.';
+
+  @override
+  String get notifyWelcome => 'Welcome to Cladonia';
+
+  @override
+  String get notifyWelcomeBody =>
+      'Your account is open. This key\'s notifications now arrive here.';
+
+  @override
+  String get notifyRefusal => 'Your request for an account was refused';
+
+  @override
+  String get notifyRefusalBody => 'Open the app to see when you can ask again.';
 
   @override
   String get notifyUnknown => 'New notification';

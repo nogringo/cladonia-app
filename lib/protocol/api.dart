@@ -88,6 +88,22 @@ class CladoniaApi {
         _ => throw const FormatException('the server gave no pairing code'),
       };
 
+  /// Whether the session's key has an account, and its ways into one.
+  Future<Membership> membership() async =>
+      Membership.fromJson(_object(await _send('GET', '/account')));
+
+  /// Opens the key's account, sponsored by [account].
+  Future<void> acceptInvitation(int account) =>
+      _send('POST', '/invitations/$account/accept');
+
+  Future<void> declineInvitation(int account) =>
+      _send('DELETE', '/invitations/$account');
+
+  Future<void> sendRequest(String message) =>
+      _send('POST', '/request', body: {'message': message});
+
+  Future<void> withdrawRequest() => _send('DELETE', '/request');
+
   Future<DeviceInfo> device() async =>
       DeviceInfo.fromJson(_object(await _send('GET', '/device')));
 

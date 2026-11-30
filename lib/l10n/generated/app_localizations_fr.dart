@@ -123,6 +123,100 @@ class AppLocalizationsFr extends AppLocalizations {
       'La connexion est datée trop loin de maintenant. Vérifiez l\'horloge de votre appareil et réessayez.';
 
   @override
+  String get joinTitle => 'Rejoindre Cladonia';
+
+  @override
+  String get joinIntro =>
+      'Cette clé n\'a pas encore de compte sur Cladonia. Les comptes sont gratuits : un membre peut vous inviter, ou vous pouvez en demander un.';
+
+  @override
+  String get joinInvitations => 'Invitations';
+
+  @override
+  String joinInvitedBy(String name) {
+    return '$name vous invite';
+  }
+
+  @override
+  String get joinInvitationExplain =>
+      'Accepter ouvre votre propre compte, avec son propre espace.';
+
+  @override
+  String get joinAccept => 'Accepter';
+
+  @override
+  String get joinDecline => 'Refuser';
+
+  @override
+  String get joinRequestTitle => 'Demander un accès';
+
+  @override
+  String get joinRequestLede =>
+      'Dites en quelques mots à l\'opérateur qui vous êtes, ou pourquoi vous voulez un compte. Les demandes sont traitées à la main.';
+
+  @override
+  String get joinRequestLabel => 'Votre message';
+
+  @override
+  String get joinRequestSend => 'Envoyer la demande';
+
+  @override
+  String get joinRequestEmpty => 'Écrivez d\'abord quelques mots.';
+
+  @override
+  String joinRequestPending(String date) {
+    return 'Votre demande a été envoyée le $date. Elle attend une réponse, et cet appareil sera notifié.';
+  }
+
+  @override
+  String get joinRequestWithdraw => 'Retirer la demande';
+
+  @override
+  String joinRequestRefused(String date, String again) {
+    return 'Votre demande du $date a été refusée. Vous pourrez redemander à partir du $again.';
+  }
+
+  @override
+  String joinError(String reason) {
+    return 'Le serveur a refusé : $reason';
+  }
+
+  @override
+  String get joinLoadFailed => 'L\'état de cette clé n\'a pas pu être chargé.';
+
+  @override
+  String joinCardTitle(String name) {
+    return '$name n\'est pas encore sur Cladonia';
+  }
+
+  @override
+  String joinCardInvited(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invitations vous attendent.',
+      one: 'Une invitation vous attend.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get joinCardPending => 'Votre demande attend une réponse.';
+
+  @override
+  String get joinCardRefused => 'Votre demande a été refusée.';
+
+  @override
+  String get joinCardNone =>
+      'Demandez un compte, ou attendez l\'invitation d\'un membre.';
+
+  @override
+  String get joinCardAction => 'Rejoindre';
+
+  @override
+  String get accountNotMember => 'Pas encore sur Cladonia';
+
+  @override
   String get accountsTitle => 'Comptes';
 
   @override
@@ -300,6 +394,28 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifyTestBody => 'Les notifications arrivent sur cet appareil.';
+
+  @override
+  String notifyInvitation(String name) {
+    return '$name vous invite sur Cladonia';
+  }
+
+  @override
+  String get notifyInvitationBody => 'Ouvrez l\'application pour l\'accepter.';
+
+  @override
+  String get notifyWelcome => 'Bienvenue sur Cladonia';
+
+  @override
+  String get notifyWelcomeBody =>
+      'Votre compte est ouvert. Les notifications de cette clé arrivent désormais ici.';
+
+  @override
+  String get notifyRefusal => 'Votre demande de compte a été refusée';
+
+  @override
+  String get notifyRefusalBody =>
+      'Ouvrez l\'application pour voir quand vous pourrez redemander.';
 
   @override
   String get notifyUnknown => 'Nouvelle notification';

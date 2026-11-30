@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:dostr_signer/dostr_signer.dart';
@@ -23,6 +24,11 @@ class OtherServerException implements Exception {
 
   @override
   String toString() => 'OtherServerException: paired with $current';
+}
+
+/// A key's session is missing or over, and opening one would ask its signer.
+class SessionNeeded implements Exception {
+  const SessionNeeded();
 }
 
 /// Keeps this device's registration with Cladonia: pairing keys, following
@@ -105,6 +111,47 @@ class DeviceService {
   }
 
   Future<Map<String, StoredLogin>> logins() => _store.logins();
+
+  /// Runs [action] in the session of [pubkey]'s login. A session that is
+  /// missing or over is opened again with the signer [signerOf] gives, or,
+  /// without [signerOf], throws [SessionNeeded], so that nothing asks the
+  /// user.
+  Future<T> withSession<T>(
+    String pubkey,
+    Future<T> Function(CladoniaApi api) action, {
+    NostrSigner Function(KeyLogin login)? signerOf,
+  }) async {
+    final pairing = await _store.pairing();
+    final stored = (await _store.logins())[pubkey];
+    if (pairing == null || stored == null) throw const SessionNeeded();
+    if (stored.session case final session?) {
+      try {
+        return await action(
+          CladoniaApi(pairing.origin, client: _client, session: session),
+        );
+      } on ApiException catch (error) {
+        if (error.statusCode != 401) rethrow;
+      }
+    }
+    if (signerOf == null) throw const SessionNeeded();
+    final signer = signerOf(stored.login);
+    final anonymous = _api(pairing.origin, null);
+    final String session;
+    try {
+      session = await anonymous.openSession(
+        await nip98Authorization(signer, anonymous.sessionUrl, 'POST'),
+      );
+    } finally {
+      unawaited(signer.dispose());
+    }
+    await _store.saveLogins({
+      ...await _store.logins(),
+      pubkey: StoredLogin(stored.login, session: session),
+    });
+    return action(
+      CladoniaApi(pairing.origin, client: _client, session: session),
+    );
+  }
 
   /// Follows the server: keys removed from the website go, and a device the
   /// server forgot is no longer paired.

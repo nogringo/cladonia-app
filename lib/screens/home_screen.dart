@@ -8,6 +8,8 @@ import '../delivery/notification_text.dart';
 import '../desktop/mac_shell.dart';
 import '../history/history_controller.dart';
 import '../history/history_item.dart';
+import '../joining/joining_controller.dart';
+import '../joining/joining_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
@@ -30,6 +32,7 @@ class HomeScreen extends StatelessWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    required this.joining,
     required this.opener,
     required this.pictures,
     this.loginItem,
@@ -38,6 +41,7 @@ class HomeScreen extends StatelessWidget {
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+  final JoiningController joining;
   final EventOpener opener;
   final PicturesSetting pictures;
 
@@ -61,8 +65,11 @@ class HomeScreen extends StatelessWidget {
                   tooltip: l10n.accountsTitle,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) =>
-                          AccountsScreen(accounts: accounts, opener: opener),
+                      builder: (_) => AccountsScreen(
+                        accounts: accounts,
+                        joining: joining,
+                        opener: opener,
+                      ),
                     ),
                   ),
                 ),
@@ -99,6 +106,7 @@ class HomeScreen extends StatelessWidget {
               accounts: accounts,
               delivery: delivery,
               history: history,
+              joining: joining,
               opener: opener,
             ),
           },
@@ -113,12 +121,14 @@ class _Notifications extends StatelessWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    required this.joining,
     required this.opener,
   });
 
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+  final JoiningController joining;
   final EventOpener opener;
 
   @override
@@ -137,6 +147,7 @@ class _Notifications extends StatelessWidget {
             ),
             children: [
               warning,
+              JoiningCards(joining: joining, accounts: accounts),
               if (items.isEmpty)
                 switch (history.status) {
                   HistoryStatus.loading => const Padding(

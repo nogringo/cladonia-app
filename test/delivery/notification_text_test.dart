@@ -111,4 +111,22 @@ void main() {
     expect(text.title, '2 notifications dans un fil');
     expect(text.lines, ['Bob a republié votre note', 'Carol a répondu : Oui']);
   });
+
+  test('joining says who invites, and that the account opened or not', () {
+    final invited = _en(_payload(PayloadType.invitation));
+    expect(invited.title, 'Carol invites you to Cladonia');
+    expect(invited.body, 'Open the app to accept it.');
+    expect(invited.subtitle, 'Alice');
+
+    final welcome = _en(_payload(PayloadType.welcome, name: null));
+    expect(welcome.title, 'Welcome to Cladonia');
+    expect(welcome.body, contains('Your account is open'));
+
+    final refused = describe(
+      _payload(PayloadType.refusal, name: null),
+      AppLocalizationsFr(),
+      accountLabel: _label,
+    );
+    expect(refused.title, 'Votre demande de compte a été refusée');
+  });
 }
