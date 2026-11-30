@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -25,28 +26,50 @@ Future<bool> showPairingDialog(
   AccountsController accounts, {
   PairingLink? link,
 }) async {
+  final copied = link == null ? await _copiedLink() : null;
+  if (!context.mounted) return false;
   final paired = await showDialog<bool>(
     context: context,
-    builder: (_) => _PairingDialog(accounts: accounts, link: link),
+    builder: (_) =>
+        _PairingDialog(accounts: accounts, link: link, copied: copied),
   );
   return paired ?? false;
 }
 
+Future<String?> _copiedLink() async {
+  try {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    return text != null && parsePairingLink(text) != null ? text : null;
+  } on Exception {
+    return null;
+  }
+}
+
 class _PairingDialog extends StatefulWidget {
-  const _PairingDialog({required this.accounts, this.link});
+  const _PairingDialog({required this.accounts, this.link, this.copied});
 
   final AccountsController accounts;
   final PairingLink? link;
+
+  /// A pairing link found in the clipboard, to paste at once.
+  final String? copied;
 
   @override
   State<_PairingDialog> createState() => _PairingDialogState();
 }
 
 class _PairingDialogState extends State<_PairingDialog> {
-  late PairingLink? _link = widget.link;
-  bool _pasted = false;
+  late final _field = TextEditingController(text: widget.copied);
+  late PairingLink? _link = widget.link ?? parsePairingLink(_field.text);
+  late bool _pasted = _field.text.isNotEmpty;
   bool _connecting = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
 
   void _onPasted(String text) {
     setState(() {
@@ -91,7 +114,8 @@ class _PairingDialogState extends State<_PairingDialog> {
           children: [
             if (widget.link == null) ...[
               TextField(
-                autofocus: true,
+                controller: _field,
+                autofocus: widget.copied == null,
                 enabled: !_connecting,
                 decoration: InputDecoration(
                   labelText: l10n.pairingLinkLabel,

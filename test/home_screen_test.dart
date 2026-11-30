@@ -63,6 +63,33 @@ void main() {
     expect((await app.store.pairing())!.keys, [_alice]);
   });
 
+  testWidgets('a copied pairing link is pasted at once', (tester) async {
+    answerPairing();
+    app.clipboard = '$_link\n';
+    await app.start(tester);
+
+    await tester.tap(find.text('Paste a pairing link'));
+    await tester.pumpAndSettle();
+    expect(find.text(_link), findsOneWidget);
+    await tester.tap(find.text('Connect'));
+    await tester.pumpAndSettle();
+
+    expect((await app.store.pairing())!.keys, [_alice]);
+  });
+
+  testWidgets('a copied text that is not a pairing link is left out', (
+    tester,
+  ) async {
+    app.clipboard = 'hello';
+    await app.start(tester);
+
+    await tester.tap(find.text('Paste a pairing link'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('hello'), findsNothing);
+    expect(find.text('This is not a Cladonia pairing link.'), findsNothing);
+  });
+
   testWidgets('a link to another server warns before connecting', (
     tester,
   ) async {

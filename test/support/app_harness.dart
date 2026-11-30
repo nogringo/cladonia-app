@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:cladonia/accounts/accounts_controller.dart';
 import 'package:cladonia/app.dart';
@@ -21,6 +20,7 @@ import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/profiles/profile_source.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/settings/pictures_setting.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_server.dart';
@@ -230,6 +230,9 @@ class AppHarness {
   final profiles = FakeProfiles();
   final links = StreamController<Uri>();
 
+  /// The text the app finds in the clipboard.
+  String? clipboard;
+
   late final store = DeviceStore(secrets: secrets, data: data);
   late final device = DeviceService(
     store,
@@ -280,6 +283,12 @@ class AppHarness {
         (_) => json({'notifications': []}),
       );
     }
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async => call.method == 'Clipboard.getData' && clipboard != null
+          ? {'text': clipboard}
+          : null,
+    );
     await history.start();
     await accounts.load();
     await opener.load();

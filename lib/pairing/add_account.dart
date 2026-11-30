@@ -33,10 +33,22 @@ Future<void> addAccount(
   final l10n = AppLocalizations.of(context);
   final scan = await showModalBottomSheet<bool>(
     context: context,
+    showDragHandle: true,
     builder: (context) => SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Semantics(
+              header: true,
+              child: Text(
+                l10n.addAccount,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.qr_code_scanner),
             title: Text(l10n.scanCode),
@@ -47,6 +59,7 @@ Future<void> addAccount(
             title: Text(l10n.pasteLink),
             onTap: () => Navigator.of(context).pop(false),
           ),
+          const SizedBox(height: 8),
         ],
       ),
     ),
