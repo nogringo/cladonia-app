@@ -178,7 +178,7 @@ packages:
     source: hosted
     version: "0.1.1"
   dostr_nip01:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: dostr_nip01
       sha256: c984ace2e9c40dc2a3e16778cce20e67430989fd1b84cbd882c35ae0413ffd5c
@@ -201,6 +201,30 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.0"
+  dostr_nip46:
+    dependency: "direct main"
+    description:
+      name: dostr_nip46
+      sha256: fb7daef87185f2aa6384c63f7b5409ff8337ac7fbd3224758bfcf8b7769663cb
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
+  dostr_nip49:
+    dependency: "direct main"
+    description:
+      name: dostr_nip49
+      sha256: "6b6f260526c05b56c9498e82e0705bc1e4644fa9d701bf003e62b8d1dfbf1245"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
+  dostr_nip55:
+    dependency: "direct main"
+    description:
+      name: dostr_nip55
+      sha256: af6a326fdd67c8b3103fd7de2c7ce27939e6d92e649b50d9dd256ae246cda58f
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   dostr_relay_url:
     dependency: transitive
     description:
@@ -218,7 +242,7 @@ packages:
     source: hosted
     version: "0.1.0"
   dostr_signer:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: dostr_signer
       sha256: ad93448229883aec2806ae9fa90b29af475b7fb9dbc8bb42fc41c4ff3a507858
@@ -645,6 +669,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.5.4"
+  pretty_qr_code:
+    dependency: "direct main"
+    description:
+      name: pretty_qr_code
+      sha256: "474f8a4512113fba06f14a6ec9bbf42353b4e651d7a520e3096f2a9b6bbe7a8a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.6.0"
   pub_semver:
     dependency: transitive
     description:
@@ -653,6 +685,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.1"
+  qr:
+    dependency: transitive
+    description:
+      name: qr
+      sha256: "2c0189dca64a3ab08dda7acd7911c89af2374f08eb4eaded3e8ef4609f3b9c8b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.3"
   record_use:
     dependency: transitive
     description:
@@ -762,6 +802,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
+  unorm_dart:
+    dependency: transitive
+    description:
+      name: unorm_dart
+      sha256: aed23e9145c2998dfeafc2a0aa6d8d4a44e97427a826db80b587a2d6688f69a8
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.4"
   url_launcher:
     dependency: "direct main"
     description:

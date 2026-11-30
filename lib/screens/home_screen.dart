@@ -11,8 +11,6 @@ import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
-import '../pairing/pairing_dialog.dart';
-import '../pairing/qr_scanner.dart';
 import '../profiles/profile.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
@@ -420,27 +418,14 @@ class _NoAccount extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  if (canScanQrCodes)
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: theme.colorScheme.tertiary,
-                        foregroundColor: theme.colorScheme.onTertiary,
-                      ),
-                      icon: const Icon(Icons.qr_code_scanner),
-                      label: Text(l10n.scanCode),
-                      onPressed: () => scanToPair(context, accounts),
-                    ),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.content_paste),
-                    label: Text(l10n.pasteLink),
-                    onPressed: () => showPairingDialog(context, accounts),
-                  ),
-                ],
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: theme.colorScheme.tertiary,
+                  foregroundColor: theme.colorScheme.onTertiary,
+                ),
+                icon: const Icon(Icons.login),
+                label: Text(l10n.logIn),
+                onPressed: () => addAccount(context, accounts),
               ),
             ],
           ),

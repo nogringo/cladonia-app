@@ -24,3 +24,12 @@ class ServerAddresses {
 /// Where profiles are looked up besides the server's relay, as the server and
 /// its website do.
 const profileRelays = ['wss://purplepag.es', 'wss://user.kindpag.es'];
+
+/// Where a login goes while this device has no server: Cladonia, or the
+/// server given with `--dart-define=CLADONIA_ORIGIN=<origin>` in development.
+final defaultOrigin = Uri.parse(
+  const String.fromEnvironment(
+    'CLADONIA_ORIGIN',
+    defaultValue: 'https://cladonia.net',
+  ),
+);

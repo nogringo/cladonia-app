@@ -17,7 +17,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noAccountBody =>
-      'On cladonia.net, open Devices in your account and show a pairing code. Scan it with this app, or open its link on this device.';
+      'Log in with your Nostr key to receive its notifications on this device. You can also pair it from Devices on cladonia.net.';
 
   @override
   String get scanCode => 'Scan a pairing code';
@@ -27,6 +27,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addAccount => 'Add an account';
+
+  @override
+  String get logIn => 'Log in';
+
+  @override
+  String get loggingIn => 'Logging in...';
+
+  @override
+  String get loginSignerApp => 'Signer app';
+
+  @override
+  String get loginSignerAppHelp => 'Amber or another NIP-55 app';
+
+  @override
+  String get loginRemote => 'Remote signer';
+
+  @override
+  String get loginRemoteHelp => 'NIP-46, with a code or a bunker address';
+
+  @override
+  String get loginKey => 'Private key';
+
+  @override
+  String get loginKeyLabel => 'nsec or ncryptsec';
+
+  @override
+  String get pairFromWebsite => 'Or pair from cladonia.net';
+
+  @override
+  String get loginPasswordLabel => 'Password of the ncryptsec';
+
+  @override
+  String get loginKeyNote =>
+      'The key stays on this device, in its secure storage.';
+
+  @override
+  String get loginBadKey => 'This is not an nsec or an ncryptsec key.';
+
+  @override
+  String get loginWrongPassword => 'Wrong password for this ncryptsec.';
+
+  @override
+  String get loginScanHelp =>
+      'Scan this code with a NIP-46 signer such as Amber, or paste the link into it.';
+
+  @override
+  String get loginCopyLink => 'Copy the link';
+
+  @override
+  String get loginLinkCopied => 'Link copied';
+
+  @override
+  String get loginOpenSigner => 'Open in a signer app';
+
+  @override
+  String get loginWaitingSigner => 'Waiting for your signer...';
+
+  @override
+  String get loginCodeExpired => 'No signer answered this code.';
+
+  @override
+  String get loginNewCode => 'Show a new code';
+
+  @override
+  String get loginBunkerTitle => 'Or paste a bunker address';
+
+  @override
+  String get loginBunkerLabel => 'bunker:// address';
+
+  @override
+  String get loginNotBunker => 'This is not a bunker:// address.';
+
+  @override
+  String get loginApproval => 'Your signer asks you to approve this login.';
+
+  @override
+  String get loginApprovalLink => 'Open the approval page';
+
+  @override
+  String get loginSignerRefused => 'Your signer refused the login.';
+
+  @override
+  String loginSignerFailed(String reason) {
+    return 'The signer did not sign the login: $reason';
+  }
+
+  @override
+  String get loginReplayed => 'This login was already used. Log in again.';
+
+  @override
+  String get loginClock =>
+      'The login is dated too far from now. Check the clock of your device and try again.';
 
   @override
   String get accountsTitle => 'Accounts';

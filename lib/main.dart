@@ -22,6 +22,7 @@ import 'device/device_store.dart';
 import 'device/this_device.dart';
 import 'history/history_cache.dart';
 import 'history/history_controller.dart';
+import 'login/signers.dart';
 import 'l10n/system_locale.dart';
 import 'opening/event_opener.dart';
 import 'profiles/profile_source.dart';
@@ -156,6 +157,7 @@ class _Parts {
         ServerAddresses.of(origin).relay.toString(),
         ...profileRelays,
       ]),
+      signers: Signers(relays),
     );
     final opener = window ? await _opener(store, thisDevice.platform) : null;
     final notifier = SystemNotifier(systemLocalizations());

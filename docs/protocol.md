@@ -15,11 +15,11 @@ An event notifies a key when the key has an open account on Cladonia and at leas
 | `zap` | Kind 9735: sender and message from the zap request, amount from `bolt11` | On |
 | `dm` | Kinds 1059 and 4 | On |
 
-Two more types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), and `test`, sent when the device asks for one. The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
+Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, and the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`. The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
 
 ## 2. Pairing
 
-The app holds no Nostr key and never signs. A key logged in on the website asks for a pairing code, which the website shows as a QR code and as a link:
+A key logged in on the website asks for a pairing code, which the website shows as a QR code and as a link:
 
 ```
 cladonia://pair?code=<code>&api=<origin>
@@ -27,6 +27,8 @@ cladonia://pair?code=<code>&api=<origin>
 
 - `code`: 16 random bytes in unpadded base64url, single use, valid 10 minutes.
 - `api`: the website's origin, URL-encoded (`https%3A%2F%2Fcladonia.net`). The API lives under `<origin>/api`.
+
+The app logged in as the key asks for a code itself (section 9), and uses it at once.
 
 The app pairs with `POST <origin>/api/device/pair`:
 
@@ -56,11 +58,13 @@ A device that already has a credential sends it in `Authorization: Bearer <crede
 
 `credential` is 32 random bytes in unpadded base64url, given only to a new device (it is `null` otherwise). The server keeps only its SHA-256, so the app must store it safely: losing it means pairing again.
 
+Any key can pair but one whose account is closed. A key without an account gets only the notifications of joining (section 9) until its account opens.
+
 | Status | Meaning |
 |---|---|
 | `400` | The registration is invalid |
 | `401` | The credential sent is unknown |
-| `403` | The key has no account, or its account is closed |
+| `403` | The key's account is closed |
 | `404` | The code is unknown, used or expired |
 | `409` | The device already has 10 keys, or the key already has 10 devices |
 
@@ -68,7 +72,7 @@ Errors carry a JSON body `{ "error": "..." }`.
 
 ## 3. Routes of a device
 
-Every route below takes `Authorization: Bearer <credential>`. The credential opens nothing else on Cladonia: it cannot list or delete data, so a lost device cannot cost a key its data. `{pubkey}` is one of the device's keys, in hex or as an npub; another key gets `404`.
+Every route below takes `Authorization: Bearer <credential>`. The credential opens nothing else on Cladonia: the rest goes through a session (section 9). `{pubkey}` is one of the device's keys, in hex or as an npub; another key gets `404`.
 
 | Route | Answer |
 |---|---|
@@ -143,6 +147,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `at`: when the event arrived, in Unix seconds.
 - Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. When the JSON would not fit, the content is cut first, then the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
 - A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more.
+- The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`.
 
 ## 6. Delivery
 
@@ -160,7 +165,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
-- An entry is served only while its event is still stored, so a deleted event leaves the history too.
+- An entry is served only while its event is still stored, so a deleted event leaves the history too. The entries of joining have no event, and stay their 7 days.
 
 ## 8. Server addresses and profiles
 
@@ -172,3 +177,25 @@ The pairing link names only the website. The app finds the rest from its host:
 | `http://<host>:<port>`, the server's local stack in development | `ws://<host>:7777` | `ws://<host>:7778` |
 
 The app shows each paired key with the name and picture of its kind 0, which it reads itself, with no AUTH: on the server's relay, and on the indexer relays `wss://purplepag.es` and `wss://user.kindpag.es`, as the server and its website do, since a key's kind 0 may never have been written on Cladonia. The newest event wins, its signature checked. The name is `display_name`, or `name` without one; the picture is kept only when it is an `https` URL.
+
+## 9. Logging in and joining
+
+Not on the server yet: the pairing of a key without an account, and the three notifications at the end of this section.
+
+The app logs in as a key the way the website does, when it holds the key or a signer for it:
+
+- `POST <origin>/api/session` with `Authorization: Nostr <base64>`: a NIP-98 event (kind 27235) whose `u` tag is that exact URL and whose `method` tag is `POST`, dated within 60 seconds of the server's clock, accepted once. The answer is `{ "pubkey": "<hex>" }` with a `cladonia_session` cookie valid 30 days, which the app sends back in a `Cookie` header. A `401` from the routes below means the session is over, and a new event must be signed. `DELETE /api/session` closes it.
+- `POST /api/devices/pairing`: a pairing code for the key, `{ code, link, expires_at }`, to send at once to `POST /api/device/pair` (section 2).
+- `GET /api/account`: among other fields, `account` (`null` for a key without one), `invitations`, the invitations the key received, as `[{ account, sponsor, created_at }]` with `sponsor` in hex, and `request`, the latest access request of a key without an account, as `{ state, message, created_at, decided_at, again_from }`. `state` is `pending`, `accepted`, `refused`, `withdrawn` or `superseded`, and `again_from` says when a refused key can ask again.
+- `POST /api/invitations/{account}/accept` and `DELETE /api/invitations/{account}`: accept or decline an invitation, `204`.
+- `POST /api/request` with `{ "message": "..." }`, at most 500 characters: sends the access request, `201` with the request as above. `DELETE /api/request` withdraws it, `204`.
+
+The API refuses a request that changes something when its `Origin` header names another site. The app sends no `Origin`.
+
+Once it has paired a device, a key without an account gets three notifications, whatever its settings, and nothing else until its account opens:
+
+| Type | Sent when |
+|---|---|
+| `invitation` | An account invites the key; `author` is the sponsor |
+| `welcome` | The key's account opens: its access request was accepted, or the operator granted it one. Accepting an invitation sends nothing, since the key did it itself |
+| `refusal` | The operator refused the key's access request |

@@ -110,10 +110,10 @@ abstract class AppLocalizations {
   /// **'No account yet'**
   String get noAccountTitle;
 
-  /// Explains how to pair a first key. 'Devices' is the name of the page on cladonia.net, as the website shows it in this language.
+  /// Explains how to add a first key. 'Devices' is the name of the page on cladonia.net, as the website shows it in this language.
   ///
   /// In en, this message translates to:
-  /// **'On cladonia.net, open Devices in your account and show a pairing code. Scan it with this app, or open its link on this device.'**
+  /// **'Log in with your Nostr key to receive its notifications on this device. You can also pair it from Devices on cladonia.net.'**
   String get noAccountBody;
 
   /// Button that opens the camera to read the QR code the website shows (Android).
@@ -133,6 +133,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add an account'**
   String get addAccount;
+
+  /// Button that opens the ways to log in with a Nostr key, on the home screen without an account, and that confirms a private key.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get logIn;
+
+  /// Shown while the app opens a session with the key and pairs it.
+  ///
+  /// In en, this message translates to:
+  /// **'Logging in...'**
+  String get loggingIn;
+
+  /// Way to log in through a NIP-55 signer app installed on the phone (Android).
+  ///
+  /// In en, this message translates to:
+  /// **'Signer app'**
+  String get loginSignerApp;
+
+  /// Under the signer app choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber or another NIP-55 app'**
+  String get loginSignerAppHelp;
+
+  /// Way to log in through a NIP-46 remote signer, and title of its dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote signer'**
+  String get loginRemote;
+
+  /// Under the remote signer choice.
+  ///
+  /// In en, this message translates to:
+  /// **'NIP-46, with a code or a bunker address'**
+  String get loginRemoteHelp;
+
+  /// Way to log in by pasting an nsec or an ncryptsec, and title of its dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key'**
+  String get loginKey;
+
+  /// Label of the private key field, and text under its choice.
+  ///
+  /// In en, this message translates to:
+  /// **'nsec or ncryptsec'**
+  String get loginKeyLabel;
+
+  /// Heading of the choices that pair with a code shown on the website, below the ways to log in.
+  ///
+  /// In en, this message translates to:
+  /// **'Or pair from cladonia.net'**
+  String get pairFromWebsite;
+
+  /// Label of the password field, shown once an ncryptsec is pasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Password of the ncryptsec'**
+  String get loginPasswordLabel;
+
+  /// Under the private key field.
+  ///
+  /// In en, this message translates to:
+  /// **'The key stays on this device, in its secure storage.'**
+  String get loginKeyNote;
+
+  /// Error under the private key field.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an nsec or an ncryptsec key.'**
+  String get loginBadKey;
+
+  /// Error under the password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password for this ncryptsec.'**
+  String get loginWrongPassword;
+
+  /// Under the nostrconnect QR code of the remote signer dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code with a NIP-46 signer such as Amber, or paste the link into it.'**
+  String get loginScanHelp;
+
+  /// Button that copies the nostrconnect link.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link'**
+  String get loginCopyLink;
+
+  /// The copy button once the link is in the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get loginLinkCopied;
+
+  /// Button that hands the nostrconnect link to a signer app on this phone (Android).
+  ///
+  /// In en, this message translates to:
+  /// **'Open in a signer app'**
+  String get loginOpenSigner;
+
+  /// Shown while the nostrconnect code waits for a remote signer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your signer...'**
+  String get loginWaitingSigner;
+
+  /// Shown when the nostrconnect code timed out.
+  ///
+  /// In en, this message translates to:
+  /// **'No signer answered this code.'**
+  String get loginCodeExpired;
+
+  /// Button that replaces a nostrconnect code that timed out or was used.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a new code'**
+  String get loginNewCode;
+
+  /// Heading of the bunker field, below the nostrconnect code.
+  ///
+  /// In en, this message translates to:
+  /// **'Or paste a bunker address'**
+  String get loginBunkerTitle;
+
+  /// Label of the bunker field.
+  ///
+  /// In en, this message translates to:
+  /// **'bunker:// address'**
+  String get loginBunkerLabel;
+
+  /// Error under the bunker field.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a bunker:// address.'**
+  String get loginNotBunker;
+
+  /// Shown when the remote signer sends an approval page.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signer asks you to approve this login.'**
+  String get loginApproval;
+
+  /// Button that opens the remote signer's approval page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the approval page'**
+  String get loginApprovalLink;
+
+  /// Error when the signer said no.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signer refused the login.'**
+  String get loginSignerRefused;
+
+  /// Error when the signer gave no usable answer. The reason is in English.
+  ///
+  /// In en, this message translates to:
+  /// **'The signer did not sign the login: {reason}'**
+  String loginSignerFailed(String reason);
+
+  /// Error when the server saw the login event before.
+  ///
+  /// In en, this message translates to:
+  /// **'This login was already used. Log in again.'**
+  String get loginReplayed;
+
+  /// Error when the server refused the login's date.
+  ///
+  /// In en, this message translates to:
+  /// **'The login is dated too far from now. Check the clock of your device and try again.'**
+  String get loginClock;
 
   /// Heading of the list of keys paired with this device.
   ///

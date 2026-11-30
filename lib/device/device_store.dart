@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import '../login/key_login.dart';
 import '../profiles/profile.dart';
 import '../protocol/models.dart';
 import '../protocol/web_push.dart';
@@ -88,9 +89,9 @@ class Reception {
   int get hashCode => Object.hash(channel, endpoint);
 }
 
-/// Only the device keys and the pairing credential are secret. The rest sits
-/// in [_data], like the history cache, out of the Keychain, where macOS asks
-/// again for each entry whenever the app's signature changes.
+/// Only the device keys, the pairing credential and the logins are secret.
+/// The rest sits in [_data], like the history cache, out of the Keychain,
+/// where macOS asks again for each entry whenever the app's signature changes.
 class DeviceStore {
   DeviceStore({required this._secrets, required this._data, this._random});
 
@@ -110,6 +111,7 @@ class DeviceStore {
 
   static const _keysEntry = 'device_keys';
   static const _pairingEntry = 'pairing';
+  static const _loginsEntry = 'logins';
   static const _profilesEntry = 'profiles';
   static const _receptionEntry = 'reception';
   static const _upToEntry = 'history_up_to';
@@ -138,12 +140,35 @@ class DeviceStore {
   Future<void> savePairing(Pairing pairing) =>
       _secrets.write(_pairingEntry, jsonEncode(pairing.toJson()));
 
+  /// The logins go with it: the app keeps them only for paired keys.
   Future<void> clearPairing() async {
     await _secrets.delete(_pairingEntry);
+    await _secrets.delete(_loginsEntry);
     await _data.delete(_upToEntry);
     await _data.delete(_arrivalEntry);
     await _data.delete(_conversationsEntry);
   }
+
+  /// How the app signs for its keys, by key in hex. A key paired from the
+  /// website has none.
+  Future<Map<String, StoredLogin>> logins() async {
+    final stored = await _secrets.read(_loginsEntry);
+    if (stored == null) return {};
+    return {
+      for (final MapEntry(:key, :value) in _decode(stored).entries)
+        if (value is Map<String, Object?>) key: ?_tryLogin(value),
+    };
+  }
+
+  Future<void> saveLogins(Map<String, StoredLogin> logins) => logins.isEmpty
+      ? _secrets.delete(_loginsEntry)
+      : _secrets.write(
+          _loginsEntry,
+          jsonEncode({
+            for (final MapEntry(:key, :value) in logins.entries)
+              key: value.toJson(),
+          }),
+        );
 
   /// The server time up to which this device showed, or summed up, what
   /// reached its keys. Several engines write it.
@@ -226,6 +251,17 @@ class DeviceStore {
         key: value.toJson(),
     }),
   );
+}
+
+/// A login this version cannot read is dropped rather than failing the others.
+StoredLogin? _tryLogin(Map<String, Object?> json) {
+  try {
+    return StoredLogin.fromJson(json);
+  } on FormatException {
+    return null;
+  } on TypeError {
+    return null;
+  }
 }
 
 Map<String, Object?> _decode(String stored) => switch (jsonDecode(stored)) {

@@ -6,6 +6,7 @@ import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:cladonia/protocol/web_push.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../support/fake_server.dart';
 
@@ -236,5 +237,49 @@ void main() {
 
     expect(devices.map((device) => device.name), ['Mac', 'iPhone']);
     expect(devices.last.channel, Channel.unknown);
+  });
+
+  test('a session is the cookie the server sets for a NIP-98 login', () async {
+    server.on(
+      'POST /api/session',
+      (_) => http.Response(
+        '{"pubkey":"$_key"}',
+        200,
+        headers: {
+          'set-cookie':
+              'cladonia_session=Ab_-9; Path=/api; HttpOnly; SameSite=Strict',
+        },
+      ),
+    );
+
+    expect(api().sessionUrl.toString(), 'https://cladonia.net/api/session');
+    expect(await api().openSession('Nostr e30='), 'Ab_-9');
+    expect(server.requests.single.headers['authorization'], 'Nostr e30=');
+  });
+
+  test('a login answered without a cookie opened no session', () async {
+    server.on('POST /api/session', (_) => json({'pubkey': _key}));
+
+    await expectLater(
+      api().openSession('Nostr e30='),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('a session asks for a pairing code with its cookie', () async {
+    server.on(
+      'POST /api/devices/pairing',
+      (_) => json({'code': 'the-code', 'link': 'cladonia://...'}),
+    );
+    final session = CladoniaApi(
+      _origin,
+      client: server.client,
+      session: 'Ab_-9',
+    );
+
+    expect(await session.pairingCode(), 'the-code');
+    final request = server.requests.single;
+    expect(request.headers['cookie'], 'cladonia_session=Ab_-9');
+    expect(request.headers['authorization'], isNull);
   });
 }

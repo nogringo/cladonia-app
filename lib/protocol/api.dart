@@ -26,14 +26,25 @@ bool isUnreachable(Exception error) => switch (error) {
   _ => false,
 };
 
-/// The routes of a device (docs/protocol.md, sections 2 to 4 and 7). Every
-/// route but pairing needs the device credential.
+/// The routes of a device (docs/protocol.md, sections 2 to 4 and 7), which
+/// need the device credential but pairing, and those of a key's session
+/// (section 9), which need its [session].
 class CladoniaApi {
-  CladoniaApi(this.origin, {required this._client, this.credential});
+  CladoniaApi(
+    this.origin, {
+    required this._client,
+    this.credential,
+    this.session,
+  });
 
   final Uri origin;
   final String? credential;
+
+  /// The token of a session cookie.
+  final String? session;
   final http.Client _client;
+
+  static const sessionCookie = 'cladonia_session';
 
   static const timeout = Duration(seconds: 15);
 
@@ -49,6 +60,33 @@ class CladoniaApi {
           ),
         ),
       );
+
+  /// Where [openSession]'s authorization must point.
+  Uri get sessionUrl => origin.replace(path: '/api/session');
+
+  /// Opens a session for the key that signed [authorization], a NIP-98
+  /// header for `POST` on [sessionUrl], and returns its token.
+  Future<String> openSession(String authorization) async {
+    final response = await _request(
+      'POST',
+      '/session',
+      headers: {'authorization': authorization},
+    );
+    final token = _cookie.firstMatch(response.headers['set-cookie'] ?? '');
+    if (token == null) {
+      throw const FormatException('the server opened no session');
+    }
+    return token.group(1)!;
+  }
+
+  Future<void> closeSession() => _send('DELETE', '/session');
+
+  /// A pairing code for the session's key, to use at once with [pair].
+  Future<String> pairingCode() async =>
+      switch (_object(await _send('POST', '/devices/pairing'))) {
+        {'code': String code} => code,
+        _ => throw const FormatException('the server gave no pairing code'),
+      };
 
   Future<DeviceInfo> device() async =>
       DeviceInfo.fromJson(_object(await _send('GET', '/device')));
@@ -132,6 +170,18 @@ class CladoniaApi {
     Object? body,
     Map<String, String>? query,
   }) async {
+    final response = await _request(method, path, body: body, query: query);
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    return text.isEmpty ? null : jsonDecode(text);
+  }
+
+  Future<http.Response> _request(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? query,
+    Map<String, String>? headers,
+  }) async {
     final uri = origin.replace(
       path: '/api$path',
       queryParameters: query == null || query.isEmpty ? null : query,
@@ -141,6 +191,10 @@ class CladoniaApi {
     if (credential case final credential?) {
       request.headers['authorization'] = 'Bearer $credential';
     }
+    if (session case final session?) {
+      request.headers['cookie'] = '$sessionCookie=$session';
+    }
+    if (headers != null) request.headers.addAll(headers);
     if (body != null) {
       request.headers['content-type'] = 'application/json';
       request.body = jsonEncode(body);
@@ -148,13 +202,17 @@ class CladoniaApi {
     final response = await http.Response.fromStream(
       await _client.send(request).timeout(timeout),
     ).timeout(timeout);
-    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
     if (response.statusCode >= 400) {
+      final text = utf8.decode(response.bodyBytes, allowMalformed: true);
       throw ApiException(response.statusCode, _reason(text, response));
     }
-    return text.isEmpty ? null : jsonDecode(text);
+    return response;
   }
 }
+
+final _cookie = RegExp(
+  '(?:^|[,;\\s])${CladoniaApi.sessionCookie}=([A-Za-z0-9_-]+)',
+);
 
 String _reason(String text, http.Response response) {
   try {

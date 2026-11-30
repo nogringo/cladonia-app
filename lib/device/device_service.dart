@@ -1,9 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:dostr_signer/dostr_signer.dart';
 import 'package:http/http.dart' as http;
+
+import '../login/key_login.dart';
 
 import '../protocol/api.dart';
 import '../protocol/models.dart';
+import '../protocol/nip98.dart';
 import '../protocol/pairing_link.dart';
 import '../protocol/payload.dart';
 import '../protocol/web_push.dart';
@@ -76,6 +80,32 @@ class DeviceService {
     return paired.pubkey;
   }
 
+  /// Opens a session for [login]'s key on [origin] with [signer], pairs the
+  /// key with this device, and keeps [login] with its session.
+  Future<void> logIn(Uri origin, KeyLogin login, NostrSigner signer) async {
+    final current = await _store.pairing();
+    if (current != null && current.origin != origin) {
+      throw OtherServerException(current.origin);
+    }
+    final anonymous = _api(origin, null);
+    final session = await anonymous.openSession(
+      await nip98Authorization(signer, anonymous.sessionUrl, 'POST'),
+    );
+    final api = CladoniaApi(origin, client: _client, session: session);
+    try {
+      await pair(PairingLink(code: await api.pairingCode(), origin: origin));
+    } on Exception {
+      await _close(api);
+      rethrow;
+    }
+    await _store.saveLogins({
+      ...await _store.logins(),
+      login.pubkey: StoredLogin(login, session: session),
+    });
+  }
+
+  Future<Map<String, StoredLogin>> logins() => _store.logins();
+
   /// Follows the server: keys removed from the website go, and a device the
   /// server forgot is no longer paired.
   Future<Pairing?> refresh() async {
@@ -95,6 +125,13 @@ class DeviceService {
     ];
     final updated = current.withKeys(keys);
     await _store.savePairing(updated);
+    final logins = await _store.logins();
+    if (logins.keys.any((key) => !keys.contains(key))) {
+      await _store.saveLogins({
+        for (final MapEntry(:key, :value) in logins.entries)
+          if (keys.contains(key)) key: value,
+      });
+    }
     final wanted = await _store.reception();
     if (Reception(info.channel, info.endpoint) != wanted) {
       // A 404 or 410 from the endpoint made the server drop it, or the last
@@ -170,6 +207,13 @@ class DeviceService {
           rethrow;
       }
     }
+    final logins = await _store.logins();
+    if (logins.remove(pubkey)?.session case final session?) {
+      await _close(
+        CladoniaApi(current.origin, client: _client, session: session),
+      );
+    }
+    await _store.saveLogins(logins);
     final keys = current.keys.where((key) => key != pubkey).toList();
     if (keys.isEmpty) {
       await _store.clearPairing();
@@ -211,6 +255,15 @@ class DeviceService {
   /// Decrypts a message from UnifiedPush or the connection.
   Future<Payload> open(Uint8List message) async =>
       Payload.decode(decryptPayload(message, await _store.keys()));
+
+  /// A session left behind expires within 30 days anyway.
+  Future<void> _close(CladoniaApi api) async {
+    try {
+      await api.closeSession();
+    } on Exception {
+      return;
+    }
+  }
 
   CladoniaApi _api(Uri origin, String? credential) =>
       CladoniaApi(origin, client: _client, credential: credential);

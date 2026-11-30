@@ -22,12 +22,26 @@ void main() {
     (_) => json({'device_id': 7, 'credential': 'secret', 'pubkey': _alice}),
   );
 
-  testWidgets('without an account, the home screen explains pairing', (
+  Future<void> openPasteDialog(WidgetTester tester) async {
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste a pairing link'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('without an account, the home screen offers to log in', (
     tester,
   ) async {
     await app.start(tester);
 
     expect(find.text('No account yet'), findsOneWidget);
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Signer app'), findsNothing);
+    expect(find.text('Remote signer'), findsOneWidget);
+    expect(find.text('Private key'), findsOneWidget);
+    expect(find.text('Or pair from cladonia.net'), findsOneWidget);
     expect(find.text('Scan a pairing code'), findsOneWidget);
     expect(find.text('Paste a pairing link'), findsOneWidget);
   });
@@ -39,8 +53,7 @@ void main() {
     app.profiles.profiles[_alice] = const Profile(name: 'Alice');
     await app.start(tester);
 
-    await tester.tap(find.text('Paste a pairing link'));
-    await tester.pumpAndSettle();
+    await openPasteDialog(tester);
     await tester.enterText(find.byType(TextField), 'not a link');
     await tester.pump();
     expect(find.text('This is not a Cladonia pairing link.'), findsOneWidget);
@@ -68,8 +81,7 @@ void main() {
     app.clipboard = '$_link\n';
     await app.start(tester);
 
-    await tester.tap(find.text('Paste a pairing link'));
-    await tester.pumpAndSettle();
+    await openPasteDialog(tester);
     expect(find.text(_link), findsOneWidget);
     await tester.tap(find.text('Connect'));
     await tester.pumpAndSettle();
@@ -83,8 +95,7 @@ void main() {
     app.clipboard = 'hello';
     await app.start(tester);
 
-    await tester.tap(find.text('Paste a pairing link'));
-    await tester.pumpAndSettle();
+    await openPasteDialog(tester);
 
     expect(find.text('hello'), findsNothing);
     expect(find.text('This is not a Cladonia pairing link.'), findsNothing);
@@ -342,6 +353,6 @@ void main() {
     await app.start(tester);
 
     expect(find.text("Aucun compte pour l'instant"), findsOneWidget);
-    expect(find.text("Coller un lien d'appairage"), findsOneWidget);
+    expect(find.text('Se connecter'), findsOneWidget);
   });
 }

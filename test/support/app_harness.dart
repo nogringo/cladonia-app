@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_nip46/dostr_nip46.dart';
+
 import 'package:cladonia/accounts/accounts_controller.dart';
 import 'package:cladonia/app.dart';
 import 'package:cladonia/delivery/android_background.dart';
@@ -14,6 +18,8 @@ import 'package:cladonia/history/history_cache.dart';
 import 'package:cladonia/history/history_controller.dart';
 import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
+import 'package:cladonia/login/key_login.dart';
+import 'package:cladonia/login/signers.dart';
 import 'package:cladonia/opening/clients.dart';
 import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
@@ -41,6 +47,78 @@ class FakeProfiles implements ProfileSource {
     asked.add(_origin!);
     return {for (final key in pubkeys) key: ?profiles[key]};
   }
+}
+
+/// A login with [privateKey] in hex, as an nsec gives.
+SignerLogin keyLogin(String privateKey) {
+  final signer = Bip340Signer(privateKey);
+  return (
+    login: PrivateKeyLogin(pubkey: signer.publicKey, privateKey: privateKey),
+    signer: signer,
+  );
+}
+
+/// Logins without relays or a signer app.
+class FakeSigners implements Signers {
+  bool signerAppInstalled = false;
+
+  /// What [signerApp] and [bunker] give: a [SignerLogin], or an exception
+  /// they throw.
+  Object? next;
+
+  final bunkerUrls = <String>[];
+  final invitations = <NostrConnect>[];
+  final _accepted = <NostrConnect, Completer<SignerLogin>>{};
+
+  /// A remote signer answers [invitation] with [login].
+  void accept(NostrConnect invitation, SignerLogin login) =>
+      _accepted[invitation]!.complete(login);
+
+  @override
+  NostrSigner of(KeyLogin login) => switch (login) {
+    PrivateKeyLogin(:final privateKey) => Bip340Signer(privateKey),
+    _ => throw UnsupportedError('only private keys sign in tests'),
+  };
+
+  @override
+  Future<bool> hasSignerApp() async => signerAppInstalled;
+
+  @override
+  Future<SignerLogin> signerApp() async => _next();
+
+  @override
+  Future<SignerLogin> bunker(
+    String url, {
+    void Function(String url)? onApproval,
+  }) async {
+    bunkerUrls.add(url);
+    return _next();
+  }
+
+  @override
+  NostrConnect nostrConnect() {
+    final (:privateKey, :publicKey) = Bip340.generateKeyPair();
+    final invitation = NostrConnect(
+      relays: [RelayUrl.parse('wss://relay.example')],
+      privateKey: privateKey,
+      publicKey: publicKey,
+    );
+    invitations.add(invitation);
+    _accepted[invitation] = Completer();
+    return invitation;
+  }
+
+  @override
+  Future<SignerLogin> acceptedNostrConnect(
+    NostrConnect invitation, {
+    void Function(String url)? onApproval,
+  }) => _accepted[invitation]!.future;
+
+  SignerLogin _next() => switch (next) {
+    final Exception error => throw error,
+    final SignerLogin login => login,
+    _ => throw StateError('no login prepared'),
+  };
 }
 
 class FakeNotifier implements Notifier {
@@ -243,7 +321,11 @@ class AppHarness {
     device: device,
     store: store,
     profileSource: profiles.at,
+    signers: signers,
   );
+
+  /// Logins without relays or a signer app.
+  final signers = FakeSigners();
 
   final notifier = FakeNotifier();
   late final delivery = DeliveryController(

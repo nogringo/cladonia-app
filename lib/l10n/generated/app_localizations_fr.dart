@@ -17,7 +17,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noAccountBody =>
-      'Sur cladonia.net, ouvrez Appareils dans votre compte et affichez un code d\'appairage. Scannez-le avec cette application, ou ouvrez son lien sur cet appareil.';
+      'Connectez-vous avec votre clé Nostr pour recevoir ses notifications sur cet appareil. Vous pouvez aussi l\'appairer depuis Appareils sur cladonia.net.';
 
   @override
   String get scanCode => 'Scanner un code d\'appairage';
@@ -27,6 +27,100 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get addAccount => 'Ajouter un compte';
+
+  @override
+  String get logIn => 'Se connecter';
+
+  @override
+  String get loggingIn => 'Connexion...';
+
+  @override
+  String get loginSignerApp => 'Application de signature';
+
+  @override
+  String get loginSignerAppHelp => 'Amber ou une autre application NIP-55';
+
+  @override
+  String get loginRemote => 'Signataire distant';
+
+  @override
+  String get loginRemoteHelp => 'NIP-46, avec un code ou une adresse bunker';
+
+  @override
+  String get loginKey => 'Clé privée';
+
+  @override
+  String get loginKeyLabel => 'nsec ou ncryptsec';
+
+  @override
+  String get pairFromWebsite => 'Ou appairer depuis cladonia.net';
+
+  @override
+  String get loginPasswordLabel => 'Mot de passe du ncryptsec';
+
+  @override
+  String get loginKeyNote =>
+      'La clé reste sur cet appareil, dans son stockage sécurisé.';
+
+  @override
+  String get loginBadKey => 'Ce n\'est pas une clé nsec ou ncryptsec.';
+
+  @override
+  String get loginWrongPassword => 'Mot de passe incorrect pour ce ncryptsec.';
+
+  @override
+  String get loginScanHelp =>
+      'Scannez ce code avec un signataire NIP-46 comme Amber, ou collez-y le lien.';
+
+  @override
+  String get loginCopyLink => 'Copier le lien';
+
+  @override
+  String get loginLinkCopied => 'Lien copié';
+
+  @override
+  String get loginOpenSigner => 'Ouvrir dans une application de signature';
+
+  @override
+  String get loginWaitingSigner => 'En attente de votre signataire...';
+
+  @override
+  String get loginCodeExpired => 'Aucun signataire n\'a répondu à ce code.';
+
+  @override
+  String get loginNewCode => 'Afficher un nouveau code';
+
+  @override
+  String get loginBunkerTitle => 'Ou collez une adresse bunker';
+
+  @override
+  String get loginBunkerLabel => 'Adresse bunker://';
+
+  @override
+  String get loginNotBunker => 'Ce n\'est pas une adresse bunker://.';
+
+  @override
+  String get loginApproval =>
+      'Votre signataire vous demande d\'approuver cette connexion.';
+
+  @override
+  String get loginApprovalLink => 'Ouvrir la page d\'approbation';
+
+  @override
+  String get loginSignerRefused => 'Votre signataire a refusé la connexion.';
+
+  @override
+  String loginSignerFailed(String reason) {
+    return 'Le signataire n\'a pas signé la connexion : $reason';
+  }
+
+  @override
+  String get loginReplayed =>
+      'Cette connexion a déjà servi. Connectez-vous à nouveau.';
+
+  @override
+  String get loginClock =>
+      'La connexion est datée trop loin de maintenant. Vérifiez l\'horloge de votre appareil et réessayez.';
 
   @override
   String get accountsTitle => 'Comptes';

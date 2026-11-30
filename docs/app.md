@@ -2,14 +2,14 @@
 
 Status: draft, 2026-11-30. What the app expects from the server is in [protocol.md](protocol.md).
 
-The goal: the best Nostr app to receive notifications. It shows what reaches a member key on Cladonia, and opens each event in the client the user chose. It is not a Nostr client.
+The goal: the best Nostr app to receive notifications. It shows what reaches a member key on Cladonia, opens each event in the client the user chose, and lets a key without an account join. It is not a Nostr client.
 
 Its name is "Cladonia" under the icon, and "Cladonia: Nostr Notifications" on store listings, so that searches for Nostr and notifications find it.
 
 ## 1. Principles
 
 - **Open source**, under the MIT license, in a public repository: it is what people install on their devices. Builds are reproducible where the platform allows it, starting with Android, so anyone can check that the published app comes from the published code.
-- **No Nostr key.** The app never signs anything. A device joins a key by pairing from the website ([protocol](protocol.md#2-pairing)), and direct messages show as "New private message", with no sender.
+- **Logs in like a Nostr client.** A key is added by logging in with it (a NIP-46 remote signer, nsec, ncryptsec and, on Android, a NIP-55 signer app such as Amber), or by pairing from the website ([protocol](protocol.md#2-pairing)). The app keeps what it is given in the system's secure storage: keeping keys safe is their owner's business, as in any client. The service never decrypts anything, so direct messages show as "New private message", with no sender.
 - **Several accounts** from the first version: each notification says which key it concerns.
 - **Nothing readable on the way**: every payload is encrypted for the device and padded to one size ([protocol](protocol.md#5-payloads)).
 
@@ -33,7 +33,9 @@ Flutter: one code for the five platforms, compiled to native code. Native code o
 
 ## 4. First version
 
-1. **Pairing**: scan the QR code the website shows, or open its `cladonia://` link on the same device. Each account is added the same way, and shows with the name and picture of its kind 0.
+1. **Accounts**:
+   - Adding one: log in with the key, and the app pairs at once ([protocol](protocol.md#9-logging-in-and-joining)); or scan the QR code the website shows, or open its `cladonia://` link on the same device. Each account shows with the name and picture of its kind 0.
+   - Joining: a key without an account sees the invitations it received, to accept or decline, and the access request form with the state of its request. It is notified when an account invites it, when its account opens, and when its request is refused ([protocol](protocol.md#9-logging-in-and-joining)).
 2. **Notifications**: "Alice replied: ...", "Alice zapped 1,000 sats: ...", "New private message". They are grouped by account, then by thread or conversation: the events of one thread, or the private messages of one conversation, make one notification that counts and lists them. The sender's profile picture shows with each, unless pictures are turned off on the device, which then loads none. Every notification but a direct message offers two actions: mute this account, mute this thread ([protocol](protocol.md#4-settings-and-mutes)).
 3. **Opening**: a tap opens the event in the chosen client, through a `nostr:` link (NIP-21).
    - On Android, the system lists the apps that open `nostr:` links, and the choice is remembered.

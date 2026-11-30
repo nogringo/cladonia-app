@@ -1,7 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../login/key_dialog.dart';
+import '../login/remote_signer_dialog.dart';
+import '../login/signer_app_login.dart';
 import 'pairing_dialog.dart';
 import 'qr_scanner.dart';
 
@@ -21,53 +25,101 @@ Future<void> scanToPair(
   await showPairingDialog(context, accounts, link: link);
 }
 
-/// Offers to scan a code or to paste a link, only the link without a camera.
+enum _Way { signerApp, remoteSigner, privateKey, scan, paste }
+
+/// Offers the ways to log in, then those to pair from the website.
 Future<void> addAccount(
   BuildContext context,
   AccountsController accounts,
 ) async {
-  if (!canScanQrCodes) {
-    await showPairingDialog(context, accounts);
-    return;
-  }
+  final signerApp = await accounts.signers.hasSignerApp();
+  if (!context.mounted) return;
   final l10n = AppLocalizations.of(context);
-  final scan = await showModalBottomSheet<bool>(
+  final way = await showModalBottomSheet<_Way>(
     context: context,
     showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Semantics(
-              header: true,
-              child: Text(
-                l10n.addAccount,
-                style: Theme.of(context).textTheme.titleMedium,
+    isScrollControlled: true,
+    builder: (context) {
+      final theme = Theme.of(context);
+      Widget option(_Way way, IconData icon, String title, [String? help]) =>
+          ListTile(
+            leading: Icon(icon),
+            title: Text(title),
+            subtitle: help == null ? null : Text(help),
+            onTap: () => Navigator.of(context).pop(way),
+          );
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.addAccount,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
               ),
-            ),
+              if (signerApp)
+                option(
+                  _Way.signerApp,
+                  Icons.security,
+                  l10n.loginSignerApp,
+                  l10n.loginSignerAppHelp,
+                ),
+              option(
+                _Way.remoteSigner,
+                Icons.phonelink_lock,
+                l10n.loginRemote,
+                l10n.loginRemoteHelp,
+              ),
+              option(
+                _Way.privateKey,
+                Icons.key,
+                l10n.loginKey,
+                l10n.loginKeyLabel,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.pairFromWebsite,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              if (canScanQrCodes)
+                option(_Way.scan, Icons.qr_code_scanner, l10n.scanCode),
+              option(_Way.paste, Icons.content_paste, l10n.pasteLink),
+              const SizedBox(height: 8),
+            ],
           ),
-          ListTile(
-            leading: const Icon(Icons.qr_code_scanner),
-            title: Text(l10n.scanCode),
-            onTap: () => Navigator.of(context).pop(true),
-          ),
-          ListTile(
-            leading: const Icon(Icons.content_paste),
-            title: Text(l10n.pasteLink),
-            onTap: () => Navigator.of(context).pop(false),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
-  if (scan == null || !context.mounted) return;
-  if (scan) {
-    await scanToPair(context, accounts);
-  } else {
-    await showPairingDialog(context, accounts);
+  if (way == null || !context.mounted) return;
+  switch (way) {
+    case _Way.signerApp:
+      await logInWithSignerApp(context, accounts);
+    case _Way.remoteSigner:
+      await showRemoteSignerLogin(
+        context,
+        accounts,
+        onPhone: defaultTargetPlatform == TargetPlatform.android,
+      );
+    case _Way.privateKey:
+      await showKeyLogin(context, accounts);
+    case _Way.scan:
+      await scanToPair(context, accounts);
+    case _Way.paste:
+      await showPairingDialog(context, accounts);
   }
 }

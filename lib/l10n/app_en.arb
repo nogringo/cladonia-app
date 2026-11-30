@@ -8,9 +8,9 @@
   "@noAccountTitle": {
     "description": "Heading of the home screen while no Nostr key is paired with this device."
   },
-  "noAccountBody": "On cladonia.net, open Devices in your account and show a pairing code. Scan it with this app, or open its link on this device.",
+  "noAccountBody": "Log in with your Nostr key to receive its notifications on this device. You can also pair it from Devices on cladonia.net.",
   "@noAccountBody": {
-    "description": "Explains how to pair a first key. 'Devices' is the name of the page on cladonia.net, as the website shows it in this language."
+    "description": "Explains how to add a first key. 'Devices' is the name of the page on cladonia.net, as the website shows it in this language."
   },
   "scanCode": "Scan a pairing code",
   "@scanCode": {
@@ -23,6 +23,127 @@
   "addAccount": "Add an account",
   "@addAccount": {
     "description": "Title of the pairing dialog, and label of the button that adds another key to this device."
+  },
+  "logIn": "Log in",
+  "@logIn": {
+    "description": "Button that opens the ways to log in with a Nostr key, on the home screen without an account, and that confirms a private key."
+  },
+  "loggingIn": "Logging in...",
+  "@loggingIn": {
+    "description": "Shown while the app opens a session with the key and pairs it."
+  },
+  "loginSignerApp": "Signer app",
+  "@loginSignerApp": {
+    "description": "Way to log in through a NIP-55 signer app installed on the phone (Android)."
+  },
+  "loginSignerAppHelp": "Amber or another NIP-55 app",
+  "@loginSignerAppHelp": {
+    "description": "Under the signer app choice."
+  },
+  "loginRemote": "Remote signer",
+  "@loginRemote": {
+    "description": "Way to log in through a NIP-46 remote signer, and title of its dialog."
+  },
+  "loginRemoteHelp": "NIP-46, with a code or a bunker address",
+  "@loginRemoteHelp": {
+    "description": "Under the remote signer choice."
+  },
+  "loginKey": "Private key",
+  "@loginKey": {
+    "description": "Way to log in by pasting an nsec or an ncryptsec, and title of its dialog."
+  },
+  "loginKeyLabel": "nsec or ncryptsec",
+  "@loginKeyLabel": {
+    "description": "Label of the private key field, and text under its choice."
+  },
+  "pairFromWebsite": "Or pair from cladonia.net",
+  "@pairFromWebsite": {
+    "description": "Heading of the choices that pair with a code shown on the website, below the ways to log in."
+  },
+  "loginPasswordLabel": "Password of the ncryptsec",
+  "@loginPasswordLabel": {
+    "description": "Label of the password field, shown once an ncryptsec is pasted."
+  },
+  "loginKeyNote": "The key stays on this device, in its secure storage.",
+  "@loginKeyNote": {
+    "description": "Under the private key field."
+  },
+  "loginBadKey": "This is not an nsec or an ncryptsec key.",
+  "@loginBadKey": {
+    "description": "Error under the private key field."
+  },
+  "loginWrongPassword": "Wrong password for this ncryptsec.",
+  "@loginWrongPassword": {
+    "description": "Error under the password field."
+  },
+  "loginScanHelp": "Scan this code with a NIP-46 signer such as Amber, or paste the link into it.",
+  "@loginScanHelp": {
+    "description": "Under the nostrconnect QR code of the remote signer dialog."
+  },
+  "loginCopyLink": "Copy the link",
+  "@loginCopyLink": {
+    "description": "Button that copies the nostrconnect link."
+  },
+  "loginLinkCopied": "Link copied",
+  "@loginLinkCopied": {
+    "description": "The copy button once the link is in the clipboard."
+  },
+  "loginOpenSigner": "Open in a signer app",
+  "@loginOpenSigner": {
+    "description": "Button that hands the nostrconnect link to a signer app on this phone (Android)."
+  },
+  "loginWaitingSigner": "Waiting for your signer...",
+  "@loginWaitingSigner": {
+    "description": "Shown while the nostrconnect code waits for a remote signer."
+  },
+  "loginCodeExpired": "No signer answered this code.",
+  "@loginCodeExpired": {
+    "description": "Shown when the nostrconnect code timed out."
+  },
+  "loginNewCode": "Show a new code",
+  "@loginNewCode": {
+    "description": "Button that replaces a nostrconnect code that timed out or was used."
+  },
+  "loginBunkerTitle": "Or paste a bunker address",
+  "@loginBunkerTitle": {
+    "description": "Heading of the bunker field, below the nostrconnect code."
+  },
+  "loginBunkerLabel": "bunker:// address",
+  "@loginBunkerLabel": {
+    "description": "Label of the bunker field."
+  },
+  "loginNotBunker": "This is not a bunker:// address.",
+  "@loginNotBunker": {
+    "description": "Error under the bunker field."
+  },
+  "loginApproval": "Your signer asks you to approve this login.",
+  "@loginApproval": {
+    "description": "Shown when the remote signer sends an approval page."
+  },
+  "loginApprovalLink": "Open the approval page",
+  "@loginApprovalLink": {
+    "description": "Button that opens the remote signer's approval page."
+  },
+  "loginSignerRefused": "Your signer refused the login.",
+  "@loginSignerRefused": {
+    "description": "Error when the signer said no."
+  },
+  "loginSignerFailed": "The signer did not sign the login: {reason}",
+  "@loginSignerFailed": {
+    "description": "Error when the signer gave no usable answer. The reason is in English.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "loginReplayed": "This login was already used. Log in again.",
+  "@loginReplayed": {
+    "description": "Error when the server saw the login event before."
+  },
+  "loginClock": "The login is dated too far from now. Check the clock of your device and try again.",
+  "@loginClock": {
+    "description": "Error when the server refused the login's date."
   },
   "accountsTitle": "Accounts",
   "@accountsTitle": {

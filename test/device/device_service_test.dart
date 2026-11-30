@@ -5,13 +5,16 @@ import 'dart:math';
 import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';
+import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/pairing_link.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:cladonia/protocol/web_push.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../support/fake_server.dart';
 
@@ -367,6 +370,142 @@ void main() {
     expect(
       () => service.open(decodeBase64Url('AAAA')),
       throwsA(isA<DecryptionException>()),
+    );
+  });
+
+  group('logging in', () {
+    final secret = '01' * 32;
+    final signer = Bip340Signer(secret);
+    final pubkey = signer.publicKey;
+    final login = PrivateKeyLogin(pubkey: pubkey, privateKey: secret);
+    final origin = Uri.parse('https://cladonia.net');
+
+    void answerLogin({int codeStatus = 200}) {
+      server.on(
+        'POST /api/session',
+        (_) => http.Response(
+          '{"pubkey":"$pubkey"}',
+          200,
+          headers: {'set-cookie': 'cladonia_session=t0ken; Path=/api'},
+        ),
+      );
+      server.on(
+        'POST /api/devices/pairing',
+        (_) => codeStatus == 200
+            ? json({'code': 'Zm9vYmFyYmF6cXV4cXV1eA'})
+            : json({'error': 'no account'}, status: codeStatus),
+      );
+      server.on(
+        'POST /api/device/pair',
+        (_) => json({'device_id': 7, 'credential': 'secret', 'pubkey': pubkey}),
+      );
+      server.on('DELETE /api/session', (_) => empty());
+      server.on('DELETE /api/device/keys/$pubkey', (_) => empty());
+    }
+
+    http.Request request(String route) => server.requests.singleWhere(
+      (request) => '${request.method} ${request.url.path}' == route,
+    );
+
+    test('opens a session, pairs the key and keeps the login', () async {
+      answerLogin();
+
+      await service.logIn(origin, login, signer);
+
+      expect(
+        request('POST /api/session').headers['authorization'],
+        startsWith('Nostr '),
+      );
+      expect(
+        request('POST /api/devices/pairing').headers['cookie'],
+        'cladonia_session=t0ken',
+      );
+      expect(
+        server.bodyOf(request('POST /api/device/pair'))['code'],
+        'Zm9vYmFyYmF6cXV4cXV1eA',
+      );
+      expect((await service.pairing())!.keys, [pubkey]);
+      final stored = (await service.logins())[pubkey]!;
+      expect(stored.session, 't0ken');
+      expect((stored.login as PrivateKeyLogin).privateKey, secret);
+    });
+
+    test(
+      'a key without an account closes its session and keeps nothing',
+      () async {
+        answerLogin(codeStatus: 403);
+
+        await expectLater(
+          service.logIn(origin, login, signer),
+          throwsA(
+            isA<ApiException>().having((e) => e.statusCode, 'status', 403),
+          ),
+        );
+
+        expect(
+          request('DELETE /api/session').headers['cookie'],
+          'cladonia_session=t0ken',
+        );
+        expect(await service.pairing(), isNull);
+        expect(await service.logins(), isEmpty);
+      },
+    );
+
+    test('a device paired elsewhere does not log in', () async {
+      answerLogin();
+      await secrets.write(
+        'pairing',
+        jsonEncode({
+          'origin': 'https://other.example',
+          'device_id': 1,
+          'credential': 'c',
+          'keys': [_alice],
+        }),
+      );
+
+      await expectLater(
+        service.logIn(origin, login, signer),
+        throwsA(isA<OtherServerException>()),
+      );
+      expect(server.requests, isEmpty);
+    });
+
+    test('removing the key closes its session and forgets its login', () async {
+      answerLogin();
+      final paired = [_alice, pubkey];
+      server.on(
+        'POST /api/device/pair',
+        (_) => json({
+          'device_id': 7,
+          'credential': 'secret',
+          'pubkey': paired.removeAt(0),
+        }),
+      );
+      await pair(_link());
+      await service.logIn(origin, login, signer);
+
+      await service.removeKey(pubkey);
+
+      expect(
+        request('DELETE /api/session').headers['cookie'],
+        'cladonia_session=t0ken',
+      );
+      expect(await service.logins(), isEmpty);
+      expect((await service.pairing())!.keys, [_alice]);
+    });
+
+    test(
+      'a key removed elsewhere loses its login at the next refresh',
+      () async {
+        answerLogin();
+        await service.logIn(origin, login, signer);
+        answerDevice();
+
+        await service.refresh();
+
+        expect((await service.pairing())!.keys, [_alice]);
+        expect(await service.logins(), isEmpty);
+      },
     );
   });
 }

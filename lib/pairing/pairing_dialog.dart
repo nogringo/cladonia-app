@@ -94,7 +94,7 @@ class _PairingDialogState extends State<_PairingDialog> {
       if (!mounted) return;
       setState(() {
         _connecting = false;
-        _error = _describe(l10n, error);
+        _error = describePairingError(l10n, error);
       });
     }
   }
@@ -170,19 +170,20 @@ class _PairingDialogState extends State<_PairingDialog> {
   }
 }
 
-String _describe(AppLocalizations l10n, Exception error) => switch (error) {
-  OtherServerException(:final current) => l10n.pairErrorOtherServer(
-    current.host,
-  ),
-  ApiException(statusCode: 404) => l10n.pairErrorExpired,
-  ApiException(statusCode: 403) => l10n.pairErrorNoAccount,
-  ApiException(statusCode: 409, :final message)
-      when message.contains('too many keys') =>
-    l10n.pairErrorTooManyKeys,
-  ApiException(statusCode: 409) => l10n.pairErrorTooManyDevices,
-  ApiException(:final message) => l10n.pairErrorRefused(message),
-  SocketException() ||
-  http.ClientException() ||
-  TimeoutException() => l10n.pairErrorNetwork,
-  _ => l10n.pairErrorRefused(error.toString()),
-};
+String describePairingError(AppLocalizations l10n, Exception error) =>
+    switch (error) {
+      OtherServerException(:final current) => l10n.pairErrorOtherServer(
+        current.host,
+      ),
+      ApiException(statusCode: 404) => l10n.pairErrorExpired,
+      ApiException(statusCode: 403) => l10n.pairErrorNoAccount,
+      ApiException(statusCode: 409, :final message)
+          when message.contains('too many keys') =>
+        l10n.pairErrorTooManyKeys,
+      ApiException(statusCode: 409) => l10n.pairErrorTooManyDevices,
+      ApiException(:final message) => l10n.pairErrorRefused(message),
+      SocketException() ||
+      http.ClientException() ||
+      TimeoutException() => l10n.pairErrorNetwork,
+      _ => l10n.pairErrorRefused(error.toString()),
+    };

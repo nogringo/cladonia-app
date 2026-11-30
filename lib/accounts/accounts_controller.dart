@@ -4,12 +4,14 @@ import 'package:flutter/foundation.dart';
 
 import '../device/device_service.dart';
 import '../device/device_store.dart';
+import '../login/signers.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_source.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/pairing_link.dart';
 import '../protocol/payload.dart';
+import '../protocol/server.dart';
 import '../settings/mutes.dart';
 
 /// The keys paired with this device, and their profiles.
@@ -18,7 +20,11 @@ class AccountsController extends ChangeNotifier {
     required this._device,
     required this._store,
     required this._profileSource,
+    required this.signers,
   });
+
+  /// Where logins come from.
+  final Signers signers;
 
   final DeviceService _device;
   final DeviceStore _store;
@@ -34,6 +40,9 @@ class AccountsController extends ChangeNotifier {
 
   /// The server this device is registered with.
   Uri? get origin => _pairing?.origin;
+
+  /// Where a login goes.
+  Uri get loginOrigin => origin ?? defaultOrigin;
 
   /// In hex, in the order they were paired.
   List<String> get keys => _pairing?.keys ?? const [];
@@ -86,6 +95,18 @@ class AccountsController extends ChangeNotifier {
 
   Future<void> pair(PairingLink link) async {
     await _device.pair(link);
+    _pairing = await _device.pairing();
+    notifyListeners();
+    unawaited(_refreshProfiles());
+  }
+
+  /// Logs in with [login] and pairs its key, then disposes its signer.
+  Future<void> logIn(SignerLogin login) async {
+    try {
+      await _device.logIn(loginOrigin, login.login, login.signer);
+    } finally {
+      unawaited(login.signer.dispose());
+    }
     _pairing = await _device.pairing();
     notifyListeners();
     unawaited(_refreshProfiles());
