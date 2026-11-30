@@ -1,0 +1,240 @@
+import 'dart:math';
+
+import 'package:cladonia/protocol/api.dart';
+import 'package:cladonia/protocol/base64url.dart';
+import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/payload.dart';
+import 'package:cladonia/protocol/web_push.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_server.dart';
+
+final _origin = Uri.parse('https://cladonia.net');
+final _key = 'ab' * 32;
+
+void main() {
+  late FakeServer server;
+
+  setUp(() => server = FakeServer());
+
+  CladoniaApi api({String? credential}) =>
+      CladoniaApi(_origin, client: server.client, credential: credential);
+
+  test('pairing sends the code and the registration', () async {
+    final keys = DeviceKeys.generate(Random(3));
+    server.on(
+      'POST /api/device/pair',
+      (_) => json({'device_id': 7, 'credential': 'secret', 'pubkey': _key}),
+    );
+
+    final paired = await api().pair(
+      'the-code',
+      Registration(
+        platform: DevicePlatform.macos,
+        name: 'Mac',
+        channel: Channel.connection,
+        keys: keys,
+      ),
+    );
+
+    expect(paired.deviceId, 7);
+    expect(paired.credential, 'secret');
+    expect(paired.pubkey, _key);
+    final request = server.requests.single;
+    expect(request.url.toString(), 'https://cladonia.net/api/device/pair');
+    expect(request.headers['authorization'], isNull);
+    expect(request.headers['content-type'], startsWith('application/json'));
+    expect(server.bodyOf(request), {
+      'code': 'the-code',
+      'platform': 'macos',
+      'name': 'Mac',
+      'channel': 'connection',
+      'public_key': encodeBase64Url(keys.publicKey),
+      'auth_secret': encodeBase64Url(keys.authSecret),
+    });
+  });
+
+  test('the credential goes in the Authorization header', () async {
+    server.on(
+      'GET /api/device',
+      (_) => json({
+        'id': 7,
+        'name': 'Mac',
+        'platform': 'macos',
+        'channel': 'connection',
+        'endpoint': null,
+        'keys': [_key],
+      }),
+    );
+
+    final device = await api(credential: 'secret').device();
+
+    expect(device.keys, [_key]);
+    expect(device.channel, Channel.connection);
+    expect(server.requests.single.headers['authorization'], 'Bearer secret');
+  });
+
+  test('errors carry the server reason', () async {
+    server.on(
+      'POST /api/device/pair',
+      (_) => json({
+        'error': 'this pairing code is unknown, used or expired',
+      }, status: 404),
+    );
+
+    await expectLater(
+      api().pair(
+        'old',
+        Registration(
+          platform: DevicePlatform.android,
+          name: 'Phone',
+          channel: Channel.unifiedpush,
+          endpoint: 'https://push.example/abc',
+          keys: DeviceKeys.generate(Random(4)),
+        ),
+      ),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.statusCode, 'status', 404)
+            .having((error) => error.message, 'message', contains('expired')),
+      ),
+    );
+    expect(server.bodyOf(server.requests.single)['endpoint'], isNotNull);
+  });
+
+  test('history pages and skips what it cannot read', () async {
+    server.on(
+      'GET /api/device/notifications',
+      (_) => json({
+        'notifications': [
+          {
+            'id': 12,
+            'created_at': 1764500000,
+            'body': {
+              'v': 1,
+              'keys': [_key],
+              'type': 'mention',
+              'at': 1764500000,
+              'content': 'hi',
+            },
+          },
+          {'id': 11, 'created_at': 1764400000, 'body': 'broken'},
+        ],
+      }),
+    );
+
+    final history = await api(credential: 'secret')
+        .history(before: 20, limit: 50);
+
+    expect(history.single.id, 12);
+    expect(history.single.payload.type, PayloadType.mention);
+    expect(server.requests.single.url.queryParameters, {
+      'before': '20',
+      'limit': '50',
+    });
+  });
+
+  test('settings round trip', () async {
+    server.on(
+      'PUT /api/device/keys/$_key/settings',
+      (request) => json(server.bodyOf(request)),
+    );
+    const settings = KeySettings(
+      replies: true,
+      mentions: true,
+      reactions: false,
+      reposts: false,
+      zaps: true,
+      directMessages: true,
+      senders: Senders.trusted,
+      maxPTags: 20,
+    );
+
+    final saved = await api(credential: 'secret')
+        .saveSettings(_key, settings.copyWith(reactions: true));
+
+    expect(saved.reactions, isTrue);
+    expect(saved.senders, Senders.trusted);
+    expect(server.bodyOf(server.requests.single), {
+      'replies': true,
+      'mentions': true,
+      'reactions': true,
+      'reposts': false,
+      'zaps': true,
+      'direct_messages': true,
+      'senders': 'trusted',
+      'max_p_tags': 20,
+    });
+  });
+
+  test('mutes name their kind and target', () async {
+    final thread = '01' * 32;
+    server
+      ..on('POST /api/device/keys/$_key/mutes', (_) => empty())
+      ..on('DELETE /api/device/keys/$_key/mutes/thread/$thread', (_) => empty())
+      ..on(
+        'GET /api/device/keys/$_key/mutes',
+        (_) => json({
+          'mutes': [
+            {'kind': 'thread', 'target': thread, 'created_at': 1764500000},
+          ],
+        }),
+      );
+    final device = api(credential: 'secret');
+
+    await device.mute(_key, MuteKind.thread, thread);
+    final mutes = await device.mutes(_key);
+    await device.unmute(_key, MuteKind.thread, thread);
+
+    expect(server.bodyOf(server.requests.first), {
+      'kind': 'thread',
+      'target': thread,
+    });
+    expect(mutes.single.kind, MuteKind.thread);
+    expect(mutes.single.target, thread);
+    expect(server.requests.last.method, 'DELETE');
+  });
+
+  test('a test notification within a minute is refused', () async {
+    server.on(
+      'POST /api/device/test',
+      (_) => json({'error': 'one test notification per minute'}, status: 429),
+    );
+
+    await expectLater(
+      api(credential: 'secret').requestTest(),
+      throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 429)),
+    );
+  });
+
+  test('the devices of a key', () async {
+    server.on(
+      'GET /api/device/keys/$_key/devices',
+      (_) => json({
+        'devices': [
+          {
+            'id': 7,
+            'name': 'Mac',
+            'platform': 'macos',
+            'channel': 'connection',
+            'paired_at': 1764500000,
+            'seen_at': 1764500100,
+          },
+          {
+            'id': 8,
+            'name': 'iPhone',
+            'platform': 'ios',
+            'channel': 'apns',
+            'paired_at': 1764500000,
+            'seen_at': 1764500100,
+          },
+        ],
+      }),
+    );
+
+    final devices = await api(credential: 'secret').devices(_key);
+
+    expect(devices.map((device) => device.name), ['Mac', 'iPhone']);
+    expect(devices.last.channel, Channel.unknown);
+  });
+}

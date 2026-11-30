@@ -1,0 +1,191 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:cladonia/device/device_service.dart';
+import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/protocol/api.dart';
+import 'package:cladonia/protocol/base64url.dart';
+import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/pairing_link.dart';
+import 'package:cladonia/protocol/payload.dart';
+import 'package:cladonia/protocol/web_push.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/fake_server.dart';
+
+final _alice = 'aa' * 32;
+final _bob = 'bb' * 32;
+
+PairingLink _link({String origin = 'https://cladonia.net'}) =>
+    PairingLink(code: 'Zm9vYmFyYmF6cXV4cXV1eA', origin: Uri.parse(origin));
+
+void main() {
+  late FakeServer server;
+  late MemorySecretStore secrets;
+  late DeviceService service;
+
+  setUp(() {
+    server = FakeServer();
+    secrets = MemorySecretStore();
+    service = DeviceService(
+      DeviceStore(secrets, random: Random(5)),
+      client: server.client,
+    );
+  });
+
+  Future<String> pair(PairingLink link) => service.pair(
+    link,
+    platform: DevicePlatform.macos,
+    name: 'Mac',
+    channel: Channel.connection,
+  );
+
+  void answerPairing(String pubkey, {String? credential}) => server.on(
+    'POST /api/device/pair',
+    (_) => json({'device_id': 7, 'credential': credential, 'pubkey': pubkey}),
+  );
+
+  test('a first pairing registers a new device', () async {
+    answerPairing(_alice, credential: 'secret');
+
+    expect(await pair(_link()), _alice);
+
+    final pairing = (await service.pairing())!;
+    expect(pairing.origin, Uri.parse('https://cladonia.net'));
+    expect(pairing.deviceId, 7);
+    expect(pairing.credential, 'secret');
+    expect(pairing.keys, [_alice]);
+    expect(server.requests.single.headers['authorization'], isNull);
+  });
+
+  test('a second key joins the same device', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    answerPairing(_bob);
+
+    await pair(_link());
+
+    expect(server.requests.last.headers['authorization'], 'Bearer secret');
+    expect(
+      server.bodyOf(server.requests.last)['public_key'],
+      server.bodyOf(server.requests.first)['public_key'],
+      reason: 'the device keeps its keys',
+    );
+    final pairing = (await service.pairing())!;
+    expect(pairing.credential, 'secret');
+    expect(pairing.keys, [_alice, _bob]);
+  });
+
+  test('a device the server forgot pairs again as a new one', () async {
+    answerPairing(_alice, credential: 'old');
+    await pair(_link());
+    server.on('POST /api/device/pair', (request) {
+      if (request.headers['authorization'] != null) {
+        return json({'error': 'unknown device credential'}, status: 401);
+      }
+      return json({'device_id': 9, 'credential': 'new', 'pubkey': _bob});
+    });
+
+    await pair(_link());
+
+    final pairing = (await service.pairing())!;
+    expect(pairing.deviceId, 9);
+    expect(pairing.credential, 'new');
+    expect(pairing.keys, [_bob]);
+  });
+
+  test('a link from another server is refused', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+
+    await expectLater(
+      pair(_link(origin: 'https://other.example')),
+      throwsA(isA<OtherServerException>()),
+    );
+    expect(server.requests, hasLength(1));
+  });
+
+  test('a refused code leaves the device as it was', () async {
+    server.on(
+      'POST /api/device/pair',
+      (_) => json({'error': 'expired'}, status: 404),
+    );
+
+    await expectLater(pair(_link()), throwsA(isA<ApiException>()));
+    expect(await service.pairing(), isNull);
+  });
+
+  test('refresh follows the keys the server has', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    answerPairing(_bob);
+    await pair(_link());
+    server.on(
+      'GET /api/device',
+      (_) => json({
+        'id': 7,
+        'name': 'Mac',
+        'platform': 'macos',
+        'channel': 'connection',
+        'keys': [_bob],
+      }),
+    );
+
+    expect((await service.refresh())!.keys, [_bob]);
+  });
+
+  test('refresh unpairs a device the server forgot', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on(
+      'GET /api/device',
+      (_) => json({'error': 'unknown device credential'}, status: 401),
+    );
+
+    expect(await service.refresh(), isNull);
+    expect(await service.pairing(), isNull);
+  });
+
+  test('removing the last key unpairs the device', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    answerPairing(_bob);
+    await pair(_link());
+    server
+      ..on('DELETE /api/device/keys/$_alice', (_) => empty())
+      ..on('DELETE /api/device/keys/$_bob', (_) => json({}, status: 404));
+
+    expect((await service.removeKey(_alice))!.keys, [_bob]);
+    expect(await service.removeKey(_bob), isNull);
+    expect(await service.pairing(), isNull);
+  });
+
+  test('keys are kept between launches', () async {
+    final first = await DeviceStore(secrets).keys();
+    final second = await DeviceStore(secrets).keys();
+    expect(second.publicKey, first.publicKey);
+  });
+
+  test('a payload from the server opens with the stored keys', () async {
+    final fixture = jsonDecode(
+      File('test/fixtures/server_payloads.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    secrets.values['device_keys'] = jsonEncode({
+      'private_key': fixture['device_private'],
+      'auth_secret': fixture['auth_secret'],
+    });
+    final message = decodeBase64Url(
+      fixture['payloads']['reply']['message'] as String,
+    );
+
+    final payload = await service.open(message);
+
+    expect(payload.type, PayloadType.reply);
+    expect(payload.name, 'Alice');
+    expect(
+      () => service.open(decodeBase64Url('AAAA')),
+      throwsA(isA<DecryptionException>()),
+    );
+  });
+}

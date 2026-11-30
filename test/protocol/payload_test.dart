@@ -1,0 +1,98 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:cladonia/protocol/payload.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, dynamic> _serverJson(String name) {
+  final fixture = jsonDecode(
+    File('test/fixtures/server_payloads.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
+  final payload = fixture['payloads'][name] as Map<String, dynamic>;
+  return jsonDecode(payload['json'] as String) as Map<String, dynamic>;
+}
+
+void main() {
+  test('a reply from the server', () {
+    final payload = Payload.fromJson(_serverJson('reply'));
+    expect(payload.version, 1);
+    expect(payload.type, PayloadType.reply);
+    expect(payload.keys, ['ab' * 32, 'cd' * 32]);
+    expect(payload.at, DateTime.utc(2025, 11, 30, 10, 53, 20));
+    expect(payload.id, '01' * 32);
+    expect(payload.thread, '02' * 32);
+    expect(payload.author, '03' * 32);
+    expect(payload.name, 'Alice');
+    expect(payload.picture, 'https://example.com/alice.png');
+    expect(payload.content, 'Héllo 👋 from the other side');
+    expect(payload.link, 'nostr:nevent1example');
+    expect(payload.amountMsat, isNull);
+  });
+
+  test('a direct message names no sender', () {
+    final payload = Payload.fromJson(_serverJson('dm'));
+    expect(payload.type, PayloadType.dm);
+    expect(payload.id, '04' * 32);
+    expect(payload.author, isNull);
+    expect(payload.name, isNull);
+    expect(payload.content, isNull);
+  });
+
+  test('zaps and summaries carry their numbers', () {
+    final zap = Payload.fromJson({
+      'v': 1,
+      'keys': ['ab' * 32],
+      'type': 'zap',
+      'at': 0,
+      'amount_msat': 21000,
+    });
+    expect(zap.amountMsat, 21000);
+    final summary = Payload.fromJson({
+      'v': 1,
+      'keys': ['ab' * 32],
+      'type': 'summary',
+      'at': 0,
+      'count': 12,
+    });
+    expect(summary.count, 12);
+  });
+
+  test('a later version keeps what the app understands', () {
+    final payload = Payload.fromJson({
+      'v': 2,
+      'keys': ['ab' * 32],
+      'type': 'quote',
+      'at': 0,
+      'content': 'hi',
+      'new_field': true,
+    });
+    expect(payload.type, PayloadType.unknown);
+    expect(payload.content, 'hi');
+  });
+
+  test('a payload without its required fields is refused', () {
+    expect(
+      () => Payload.fromJson({'v': 1, 'type': 'reply', 'at': 0}),
+      throwsFormatException,
+    );
+    expect(
+      () => Payload.fromJson({
+        'v': 1,
+        'keys': [1],
+        'type': 'reply',
+        'at': 0,
+      }),
+      throwsFormatException,
+    );
+    expect(
+      () => Payload.fromJson({
+        'v': 1,
+        'keys': <String>[],
+        'type': 'reply',
+        'at': 0,
+        'content': 3,
+      }),
+      throwsFormatException,
+    );
+  });
+}

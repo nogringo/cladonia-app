@@ -1,0 +1,177 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'models.dart';
+
+class ApiException implements Exception {
+  const ApiException(this.statusCode, this.message);
+
+  final int statusCode;
+
+  /// The server's reason, in English.
+  final String message;
+
+  @override
+  String toString() => 'ApiException($statusCode): $message';
+}
+
+/// The routes of a device (docs/protocol.md, sections 2 to 4 and 7). Every
+/// route but pairing needs the device credential.
+class CladoniaApi {
+  CladoniaApi(this.origin, {required this._client, this.credential});
+
+  final Uri origin;
+  final String? credential;
+  final http.Client _client;
+
+  static const timeout = Duration(seconds: 15);
+
+  /// Pairs the key of [code] with this device: a new one without a
+  /// credential, the registered one with it.
+  Future<Paired> pair(String code, Registration registration) async =>
+      Paired.fromJson(
+        _object(
+          await _send(
+            'POST',
+            '/device/pair',
+            body: {'code': code, ...registration.toJson()},
+          ),
+        ),
+      );
+
+  Future<DeviceInfo> device() async =>
+      DeviceInfo.fromJson(_object(await _send('GET', '/device')));
+
+  /// Replaces the registration, such as after the distributor gave a new
+  /// endpoint.
+  Future<void> register(Registration registration) =>
+      _send('PUT', '/device', body: registration.toJson());
+
+  /// Removes this device and all its pairings.
+  Future<void> deleteDevice() => _send('DELETE', '/device');
+
+  /// Throws [ApiException] 429 within a minute of the last test.
+  Future<void> requestTest() => _send('POST', '/device/test');
+
+  /// Newest first; [before] is the smallest id of the previous page.
+  Future<List<HistoryEntry>> history({int? before, int? limit}) async {
+    final json = _object(
+      await _send(
+        'GET',
+        '/device/notifications',
+        query: {'before': ?before?.toString(), 'limit': ?limit?.toString()},
+      ),
+    );
+    return [
+      for (final entry in _list(json, 'notifications'))
+        ?_tryParse(() => HistoryEntry.fromJson(_object(entry))),
+    ];
+  }
+
+  /// Removes [pubkey] from this device.
+  Future<void> removeKey(String pubkey) =>
+      _send('DELETE', '/device/keys/$pubkey');
+
+  Future<KeySettings> settings(String pubkey) async => KeySettings.fromJson(
+    _object(await _send('GET', '/device/keys/$pubkey/settings')),
+  );
+
+  Future<KeySettings> saveSettings(String pubkey, KeySettings settings) async =>
+      KeySettings.fromJson(
+        _object(
+          await _send(
+            'PUT',
+            '/device/keys/$pubkey/settings',
+            body: settings.toJson(),
+          ),
+        ),
+      );
+
+  Future<List<Mute>> mutes(String pubkey) async {
+    final json = _object(await _send('GET', '/device/keys/$pubkey/mutes'));
+    return [
+      for (final mute in _list(json, 'mutes')) Mute.fromJson(_object(mute)),
+    ];
+  }
+
+  Future<void> mute(String pubkey, MuteKind kind, String target) => _send(
+    'POST',
+    '/device/keys/$pubkey/mutes',
+    body: {'kind': kind.name, 'target': target},
+  );
+
+  Future<void> unmute(String pubkey, MuteKind kind, String target) =>
+      _send('DELETE', '/device/keys/$pubkey/mutes/${kind.name}/$target');
+
+  /// The devices of one of this device's keys.
+  Future<List<DeviceSummary>> devices(String pubkey) async {
+    final json = _object(await _send('GET', '/device/keys/$pubkey/devices'));
+    return [
+      for (final device in _list(json, 'devices'))
+        DeviceSummary.fromJson(_object(device)),
+    ];
+  }
+
+  Future<void> removeDevice(String pubkey, int id) =>
+      _send('DELETE', '/device/keys/$pubkey/devices/$id');
+
+  Future<Object?> _send(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? query,
+  }) async {
+    final uri = origin.replace(
+      path: '/api$path',
+      queryParameters: query == null || query.isEmpty ? null : query,
+    );
+    final request = http.Request(method, uri)
+      ..headers['accept'] = 'application/json';
+    if (credential case final credential?) {
+      request.headers['authorization'] = 'Bearer $credential';
+    }
+    if (body != null) {
+      request.headers['content-type'] = 'application/json';
+      request.body = jsonEncode(body);
+    }
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(timeout),
+    ).timeout(timeout);
+    final text = utf8.decode(response.bodyBytes, allowMalformed: true);
+    if (response.statusCode >= 400) {
+      throw ApiException(response.statusCode, _reason(text, response));
+    }
+    return text.isEmpty ? null : jsonDecode(text);
+  }
+}
+
+String _reason(String text, http.Response response) {
+  try {
+    if (jsonDecode(text) case {'error': String error}) return error;
+  } on FormatException {
+    // Not JSON, such as a proxy's error page.
+  }
+  return response.reasonPhrase ?? 'HTTP ${response.statusCode}';
+}
+
+Map<String, Object?> _object(Object? json) => switch (json) {
+  Map<String, Object?> object => object,
+  _ => throw const FormatException('expected a JSON object'),
+};
+
+List<Object?> _list(Map<String, Object?> json, String key) =>
+    switch (json[key]) {
+      List<Object?> list => list,
+      _ => throw FormatException('expected a list in $key'),
+    };
+
+/// An entry from a later server version is skipped rather than failing the
+/// whole page.
+T? _tryParse<T>(T Function() parse) {
+  try {
+    return parse();
+  } on FormatException {
+    return null;
+  }
+}
