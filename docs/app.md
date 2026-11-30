@@ -1,0 +1,68 @@
+# Cladonia notification app
+
+Status: draft, 2026-11-30. What the app expects from the server is in [protocol.md](protocol.md).
+
+The goal: the best Nostr app to receive notifications. It shows what reaches a member key on Cladonia, and opens each event in the client the user chose. It is not a Nostr client.
+
+Its name is "Cladonia" under the icon, and "Cladonia: Nostr Notifications" on store listings, so that searches for Nostr and notifications find it.
+
+## 1. Principles
+
+- **Open source**, under the MIT license, in a public repository: it is what people install on their devices. Builds are reproducible where the platform allows it, starting with Android, so anyone can check that the published app comes from the published code.
+- **No Nostr key.** The app never signs anything. A device joins a key by pairing from the website ([protocol](protocol.md#2-pairing)), and direct messages show as "New private message", with no sender.
+- **Several accounts** from the first version: each notification says which key it concerns.
+- **Nothing readable on the way**: every payload is encrypted for the device and padded to one size ([protocol](protocol.md#5-payloads)).
+
+## 2. Platforms
+
+| Platform | Delivery ([protocol](protocol.md#6-delivery)) | Distribution | When |
+|---|---|---|---|
+| Android | UnifiedPush; without a distributor, the Cladonia connection in a foreground service | Zapstore, then Play Store (an FCM build) and F-Droid | First version |
+| macOS | Cladonia connection | Download from cladonia.net, signed with Developer ID and notarized, updated with Sparkle; Mac App Store later | First version |
+| iOS | APNs, decrypted by a notification service extension | App Store | Later |
+| Windows | Cladonia connection | GitHub releases and cladonia.net, details to settle | Later |
+| Linux | Cladonia connection | GitHub releases and cladonia.net, details to settle | Later |
+
+Zapstore releases are signed with the maintainer's personal Nostr key: Zapstore shows users who among the people they follow trusts the publisher, and a key with a social graph makes that trust meaningful. The key signs from a remote signer at release time, never from CI. Changing it later would start a new Zapstore listing, so it stays.
+
+A computer has no battery to spare, and Linux has no push service at all, so on a computer the app keeps its own connection with Cladonia while it runs, like Signal Desktop. On Android, that connection needs a foreground service with a permanent notification, which is why UnifiedPush comes first there.
+
+## 3. Stack
+
+Flutter: one code for the five platforms, compiled to native code. Native code only where a platform requires it: the iOS notification service extension in Swift, and the Android parts the plugins do not cover, in Kotlin. Mobile push goes through maintained plugins (UnifiedPush's own, and Firebase's for the Play Store build). RFC 8291 decryption is written once in Dart, and once more in Swift for the iOS extension.
+
+## 4. First version
+
+1. **Pairing**: scan the QR code the website shows, or open its `cladonia://` link on the same device. Each account is added the same way, and shows with the name and picture of its kind 0.
+2. **Notifications**: "Alice replied: ...", "Alice zapped 1,000 sats: ...", "New private message". They are grouped by account, then by thread or conversation. Image previews can be turned off. Every notification but a direct message offers two actions: mute this account, mute this thread ([protocol](protocol.md#4-settings-and-mutes)).
+3. **Opening**: a tap opens the event in the chosen client, through a `nostr:` link (NIP-21).
+   - On Android, the system lists the apps that open `nostr:` links, and the choice is remembered.
+   - Elsewhere, the app holds a list of known clients with the link format of each on each platform, kept in the repository so that anyone can add one, plus a custom format and a web viewer (njump.me by default). On iOS, several apps may claim `nostr:` and the system does not say which one opens, hence the list.
+   - A direct message opens the client's messages screen when its format has one, and the client itself otherwise. No link format names a conversation, and a gift wrap id means nothing to another client.
+4. **Settings** of each account: types, senders, mutes and crowded threads ([protocol](protocol.md#4-settings-and-mutes)), shared by every device of the key. The client choice belongs to the device.
+5. **History**: the last 7 days from the server ([protocol](protocol.md#7-history)), merged with what the device received. After a time offline, what was missed shows as one notification ("12 new notifications") instead of twelve.
+6. **Health**: when the last notification arrived, the channel in use (the UnifiedPush distributor, or the Cladonia connection), and a button that sends a test notification. A warning shows when delivery is at risk: Android battery optimization on, or no distributor installed.
+7. **Devices**: the devices of each key, with an action to remove one.
+8. **Computers**: an icon in the menu bar or the system tray with the unread count, launch at login, and no window needed.
+9. **Languages**: English and French, like the website.
+
+Later: notifications for followed accounts and threads, once the server watches other relays for them, then hashtags and keywords; on Android, Pokey's `com.shared.NOSTR` broadcast, so that apps listening to it work with this one too.
+
+## 5. Against Pokey
+
+Pokey (KoalaSat, Android, MIT) is the reference among Nostr notification apps: a background service connected to the user's inbox relays, Amber, AUTH, Tor, several accounts, detailed settings, mutes, subscriptions to an account, a thread, a hashtag or a search term, and a broadcast to other apps. Its latest version is v0.2.5-beta, from July 2025.
+
+| | Pokey | Cladonia |
+|---|---|---|
+| Platforms | Android | Android and macOS, then iOS, Windows and Linux |
+| Mobile battery | A connection always open, with a permanent notification | Push through UnifiedPush; a connection only without a distributor |
+| Sources | Every inbox relay of the user | Cladonia only; the website checks that the key's relay lists name it |
+| Settings | On each device | On the server, shared by every device of the key |
+| Filters | Mutes, crowded threads | Mutes, crowded threads, web of trust |
+| What a push service sees | Nothing: no push service | An encrypted payload of fixed size |
+| History | Not yet | 7 days, from the server |
+| Actions in a notification | Mute an account | Mute an account or a thread |
+| Followed accounts and threads | Yes | Right after the first version |
+| Hashtags and search terms | Yes | Later |
+| Private mute list | Applied | Not applied: Cladonia cannot read it |
+| Tor | Built in | No |

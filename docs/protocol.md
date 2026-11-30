@@ -1,0 +1,163 @@
+# What the app expects from the server
+
+Status: 2026-11-30, payload version 1. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
+
+## 1. What sends a notification
+
+An event notifies a key when the key has an open account on Cladonia and at least one device, the event is stored for the first time on any path but `/private`, it names the key in a `p` tag, the key is not its author and the write did not come on a connection authenticated as that key, the key may read it, it is of a type the key turned on and passes the key's filters (section 4), and it is dated at most one hour before it arrived (gift wraps are exempt, since NIP-59 dates them up to two days back).
+
+| Type | Events | Default |
+|---|---|---|
+| `reply` | Kinds 1 and 1111 whose parent has the key as author | On |
+| `mention` | The other kinds 1 and 1111 | On |
+| `reaction` | Kind 7 | Off |
+| `repost` | Kinds 6 and 16 | Off |
+| `zap` | Kind 9735: sender and message from the zap request, amount from `bolt11` | On |
+| `dm` | Kinds 1059 and 4 | On |
+
+Two more types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), and `test`, sent when the device asks for one. The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
+
+## 2. Pairing
+
+The app holds no Nostr key and never signs. A key logged in on the website asks for a pairing code, which the website shows as a QR code and as a link:
+
+```
+cladonia://pair?code=<code>&api=<origin>
+```
+
+- `code`: 16 random bytes in unpadded base64url, single use, valid 10 minutes.
+- `api`: the website's origin, URL-encoded (`https%3A%2F%2Fcladonia.net`). The API lives under `<origin>/api`.
+
+The app pairs with `POST <origin>/api/device/pair`:
+
+```json
+{
+  "code": "...",
+  "platform": "android",
+  "name": "Pixel 9",
+  "channel": "unifiedpush",
+  "endpoint": "https://push.example/abc",
+  "public_key": "...",
+  "auth_secret": "..."
+}
+```
+
+- `platform`: `android`, `ios`, `macos`, `windows` or `linux`.
+- `name`: 1 to 64 characters, shown in the device lists.
+- `channel`: `unifiedpush` or `connection` (section 6). `endpoint` is only for `unifiedpush`, may be left out until the distributor gives one, and must be a public HTTPS URL of at most 2,048 bytes.
+- `public_key`: the device's P-256 public key, uncompressed (65 bytes starting with `0x04`), in unpadded base64url.
+- `auth_secret`: 16 random bytes, in unpadded base64url.
+
+A device that already has a credential sends it in `Authorization: Bearer <credential>`: the key is added to that device, and the registration replaces the stored one. The answer:
+
+```json
+{ "device_id": 12, "credential": "...", "pubkey": "<hex>" }
+```
+
+`credential` is 32 random bytes in unpadded base64url, given only to a new device (it is `null` otherwise). The server keeps only its SHA-256, so the app must store it safely: losing it means pairing again.
+
+| Status | Meaning |
+|---|---|
+| `400` | The registration is invalid |
+| `401` | The credential sent is unknown |
+| `403` | The key has no account, or its account is closed |
+| `404` | The code is unknown, used or expired |
+| `409` | The device already has 10 keys, or the key already has 10 devices |
+
+Errors carry a JSON body `{ "error": "..." }`.
+
+## 3. Routes of a device
+
+Every route below takes `Authorization: Bearer <credential>`. The credential opens nothing else on Cladonia: it cannot list or delete data, so a lost device cannot cost a key its data. `{pubkey}` is one of the device's keys, in hex or as an npub; another key gets `404`.
+
+| Route | Answer |
+|---|---|
+| `GET /api/device` | `{ id, name, platform, channel, endpoint, keys }`, `keys` in hex |
+| `PUT /api/device` | Replaces the registration (the body of pairing without `code`): `204` |
+| `DELETE /api/device` | Removes the device and all its pairings: `204` |
+| `POST /api/device/test` | Asks for a test notification through the device's channel: `202`, or `429` within a minute of the last one |
+| `GET /api/device/notifications?before=&limit=` | The history (section 7) |
+| `DELETE /api/device/keys/{pubkey}` | Removes the key from this device: `204` |
+| `GET /api/device/keys/{pubkey}/settings` | The key's settings (section 4) |
+| `PUT /api/device/keys/{pubkey}/settings` | New settings, answered with what was stored |
+| `GET /api/device/keys/{pubkey}/mutes` | `{ mutes: [{ kind, target, created_at }] }` |
+| `POST /api/device/keys/{pubkey}/mutes` | `{ kind, target }`: `204`, or `409` past 1,000 mutes |
+| `DELETE /api/device/keys/{pubkey}/mutes/{kind}/{target}` | `204` |
+| `GET /api/device/keys/{pubkey}/devices` | `{ devices: [{ id, name, platform, channel, paired_at, seen_at }] }` |
+| `DELETE /api/device/keys/{pubkey}/devices/{id}` | Removes one of the key's devices: `204` |
+
+Times are Unix seconds. A device that has not reached the service for 30 days (no delivery accepted, no connection, no request) is removed, and so is a device whose last key goes.
+
+## 4. Settings and mutes
+
+Settings belong to the key and apply to all its devices:
+
+```json
+{
+  "replies": true,
+  "mentions": true,
+  "reactions": false,
+  "reposts": false,
+  "zaps": true,
+  "direct_messages": true,
+  "senders": "trusted",
+  "max_p_tags": 20
+}
+```
+
+- `senders`: `everyone`, `trusted` (the keys the key follows and the keys they follow) or `follows`. While the key's follow list is empty or unknown, everyone passes. Gift wraps always pass, since their sender is hidden. The sender of a zap is the author of its zap request.
+- `max_p_tags`: from 1 to 10,000. An event that tags more keys notifies only as a reply.
+
+Mutes come from two places: the public part of the key's kind 10000 (accounts, threads, hashtags and words), which the server reads by itself, and the mutes made from the app. A mute made from the app has a `kind`, `account` or `thread`, and a `target`: a public key or an event id, 32 bytes in hex. A muted thread covers every event whose root (the NIP-10 `root` marker, or the NIP-22 `E` tag) is that event. These mutes stay on Cladonia, for notifications only. The private part of a kind 10000 is encrypted to its key, so Cladonia cannot apply it.
+
+## 5. Payloads
+
+Every payload is JSON, encrypted for the device with RFC 8291 (`aes128gcm`), whatever the channel:
+
+- one record, with a record size of 4,096 in the header;
+- the header: a 16-byte salt, the record size (4 bytes, big-endian), the key id length (1 byte, 65) and the sender's ephemeral P-256 public key (65 bytes);
+- then the ciphertext: the JSON, the delimiter `0x02`, and zeros up to 2,048 bytes, followed by the 16-byte GCM tag.
+
+So every message has the same size, 2,150 bytes, and its size does not tell a direct message from a reply.
+
+```json
+{
+  "v": 1,
+  "keys": ["<hex>"],
+  "type": "reply",
+  "at": 1764500000,
+  "id": "<event id>",
+  "thread": "<root event id>",
+  "author": "<hex>",
+  "name": "Alice",
+  "picture": "https://...",
+  "content": "The start of the note...",
+  "amount_msat": 21000,
+  "link": "nostr:nevent1...",
+  "count": 12
+}
+```
+
+- `v`: the format version, 1 today. An app that meets a higher version shows what it understands.
+- `keys`: the device's keys this event notifies. A device paired with several of them gets one payload naming them all, with the highest-ranked type among them (`dm`, then `reply`, `zap`, `mention`, `repost`, `reaction`).
+- `at`: when the event arrived, in Unix seconds.
+- Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. When the JSON would not fit, the content is cut first, then the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
+- A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more.
+
+## 6. Delivery
+
+- **UnifiedPush** (Android): the service sends a `POST` (RFC 8030) to the device's endpoint, with a `TTL` of one day, and `Urgency: high` for replies and direct messages. A `404` or `410` drops the endpoint: the app registers a new one with `PUT /api/device` when it next starts.
+- **Connection** (computers, and Android without a distributor): a websocket to `wss://push.cladonia.net`, with `Authorization: Bearer <credential>`. Each binary message is one encrypted payload. The service pings every 30 seconds and closes a connection silent for 90 seconds, so the app answers pings. A device that is not connected gets nothing at that moment, and finds it in its history.
+- **Bursts**: a device gets at most 20 notifications per key per minute. Beyond that, the service sends one `summary` per minute with the `count` held back.
+
+## 7. History
+
+`GET /api/device/notifications` returns, newest first, the notifications of the device's keys from the last 7 days that passed their settings (at most 500 per key):
+
+```json
+{ "notifications": [{ "id": 381, "created_at": 1764500000, "body": { "v": 1, "...": "..." } }] }
+```
+
+- `body` is the payload of section 5, in clear (it comes over HTTPS).
+- `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
+- An entry is served only while its event is still stored, so a deleted event leaves the history too.

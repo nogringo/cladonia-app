@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "appTitle": "Cladonia",
+  "@appTitle": {
+    "description": "Name of the app, in the window title, the task switcher and the home screen's app bar. Not translated."
+  },
+  "noAccountTitle": "No account yet",
+  "@noAccountTitle": {
+    "description": "Heading of the home screen while no Nostr key is paired with this device."
+  },
+  "noAccountBody": "On cladonia.net, open Devices in your account and show a pairing code. Scan it with this app, or open its link on this device.",
+  "@noAccountBody": {
+    "description": "Explains how to pair a first key. 'Devices' is the name of the page on cladonia.net, as the website shows it in this language."
+  }
+}

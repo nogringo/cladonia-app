@@ -1,0 +1,12 @@
+# Run tool/app_icons.sh rather than the generator directly: it renders the SVGs and fixes its output.
+flutter_launcher_icons:
+  image_path: "assets/icon/icon-rounded.png"
+  android: true
+  adaptive_icon_background: "#eef0ea"
+  adaptive_icon_foreground: "assets/icon/foreground.png"
+  adaptive_icon_foreground_inset: 0
+  adaptive_icon_monochrome: "assets/icon/monochrome.png"
+  ios: false
+  macos:
+    generate: true
+    image_path: "assets/icon/icon-macos.png"
