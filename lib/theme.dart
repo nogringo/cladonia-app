@@ -118,6 +118,7 @@ ThemeData cladoniaTheme(Brightness brightness) {
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
       scrolledUnderElevation: 0,
+      actionsPadding: const EdgeInsetsDirectional.only(end: 8),
     ),
   );
 }
