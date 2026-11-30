@@ -343,7 +343,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendersNote =>
-      'Until Cladonia knows your follow list, everyone can. Private messages that hide their sender always notify you.';
+      'Private messages that hide their sender get through whatever you choose. To stop them, turn off Private messages above.';
 
   @override
   String get crowdedTitle => 'Crowded threads';

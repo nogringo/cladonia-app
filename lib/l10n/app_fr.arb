@@ -90,7 +90,7 @@
   "sendersEveryone": "Tout le monde",
   "sendersTrusted": "Les personnes que vous suivez et celles qu'elles suivent",
   "sendersFollows": "Les personnes que vous suivez",
-  "sendersNote": "Tant que Cladonia ne connaît pas vos abonnements, tout le monde le peut. Les messages privés qui cachent leur expéditeur vous notifient toujours.",
+  "sendersNote": "Les messages privés qui cachent leur expéditeur passent quel que soit ce choix. Pour ne plus en recevoir, désactivez Messages privés plus haut.",
   "crowdedTitle": "Fils bondés",
   "crowdedLimit": "{count, plural, =1{Jusqu'à 1 compte mentionné} other{Jusqu'à {count} comptes mentionnés}}",
   "crowdedLimitNote": "Au-delà, un événement ne vous notifie que s'il vous répond.",

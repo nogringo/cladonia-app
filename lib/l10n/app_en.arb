@@ -467,9 +467,9 @@
   "@sendersFollows": {
     "description": "Choice: only the keys the account follows."
   },
-  "sendersNote": "Until Cladonia knows your follow list, everyone can. Private messages that hide their sender always notify you.",
+  "sendersNote": "Private messages that hide their sender get through whatever you choose. To stop them, turn off Private messages above.",
   "@sendersNote": {
-    "description": "Below the choice of senders: the two cases where it does not apply."
+    "description": "Below the choice of senders: gift wraps pass whatever the choice, since their sender is hidden, and the Private messages switch (typeDirectMessages) is the way to stop them."
   },
   "crowdedTitle": "Crowded threads",
   "@crowdedTitle": {

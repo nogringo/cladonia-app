@@ -638,10 +638,10 @@ abstract class AppLocalizations {
   /// **'People you follow'**
   String get sendersFollows;
 
-  /// Below the choice of senders: the two cases where it does not apply.
+  /// Below the choice of senders: gift wraps pass whatever the choice, since their sender is hidden, and the Private messages switch (typeDirectMessages) is the way to stop them.
   ///
   /// In en, this message translates to:
-  /// **'Until Cladonia knows your follow list, everyone can. Private messages that hide their sender always notify you.'**
+  /// **'Private messages that hide their sender get through whatever you choose. To stop them, turn off Private messages above.'**
   String get sendersNote;
 
   /// Heading of the limit on tagged accounts, and title of the dialog that changes it.

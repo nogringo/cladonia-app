@@ -346,7 +346,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sendersNote =>
-      'Tant que Cladonia ne connaît pas vos abonnements, tout le monde le peut. Les messages privés qui cachent leur expéditeur vous notifient toujours.';
+      'Les messages privés qui cachent leur expéditeur passent quel que soit ce choix. Pour ne plus en recevoir, désactivez Messages privés plus haut.';
 
   @override
   String get crowdedTitle => 'Fils bondés';
