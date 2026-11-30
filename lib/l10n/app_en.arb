@@ -657,5 +657,77 @@
         "example": "3"
       }
     }
+  },
+  "openInTitle": "Open in",
+  "@openInTitle": {
+    "description": "Title of the screen, and tooltip of its button on the home screen (computers): the client where notifications open."
+  },
+  "openInNote": "Notifications open in the client you choose here. A private message opens the client's messages, or the client itself when they have no link.",
+  "@openInNote": {
+    "description": "At the top of the Open in screen."
+  },
+  "openInSystemApp": "Opens nostr: links on this device",
+  "@openInSystemApp": {
+    "description": "Below the name of the app the system opens nostr: links with."
+  },
+  "openInApp": "App",
+  "@openInApp": {
+    "description": "Below a client's name: it opens in its own app on this device."
+  },
+  "openInAppOrWeb": "App, or {host}",
+  "@openInAppOrWeb": {
+    "description": "Below a client's name: its own app on this device, or its website when the app is missing.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "primal.net"
+      }
+    }
+  },
+  "openInCustom": "Custom link",
+  "@openInCustom": {
+    "description": "Option, and title of its dialog: links in a format the user types."
+  },
+  "openInCustomNote": "Your own link format",
+  "@openInCustomNote": {
+    "description": "Below the custom option, before a format is set."
+  },
+  "openInCustomEdit": "Edit the custom link",
+  "@openInCustomEdit": {
+    "description": "Tooltip of the button that edits the custom link formats."
+  },
+  "openInCustomEvent": "Link to an event",
+  "@openInCustomEvent": {
+    "description": "Field of the custom link dialog: the format of a link to one event."
+  },
+  "openInCustomFormat": "{nevent}, {note} or {hex} stands for the event.",
+  "@openInCustomFormat": {
+    "description": "Help below the event link field, and its error when the format holds none of them. The placeholders are the literal codes {nevent}, {note} and {hex}.",
+    "placeholders": {
+      "nevent": {
+        "type": "String",
+        "example": "{nevent}"
+      },
+      "note": {
+        "type": "String",
+        "example": "{note}"
+      },
+      "hex": {
+        "type": "String",
+        "example": "{hex}"
+      }
+    }
+  },
+  "openInCustomMessages": "Link to private messages (optional)",
+  "@openInCustomMessages": {
+    "description": "Field of the custom link dialog: where a private message notification opens."
+  },
+  "openInCustomNotLink": "This is not a link.",
+  "@openInCustomNotLink": {
+    "description": "Error below the private messages link field."
+  },
+  "openInFallback": "An event the client cannot open opens on njump.me.",
+  "@openInFallback": {
+    "description": "At the bottom of the Open in screen: the web viewer used when the chosen client fails."
   }
 }

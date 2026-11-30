@@ -129,5 +129,18 @@
   "menuQuit": "Quitter Cladonia",
   "openAtLogin": "Ouvrir à l'ouverture de session",
   "openAtLoginNote": "Les notifications n'arrivent que tant que Cladonia tourne. Fermer sa fenêtre le garde dans la barre des menus.",
-  "unreadLabel": "{count, plural, =0{Cladonia} =1{Cladonia : 1 notification non lue} other{Cladonia : {count} notifications non lues}}"
+  "unreadLabel": "{count, plural, =0{Cladonia} =1{Cladonia : 1 notification non lue} other{Cladonia : {count} notifications non lues}}",
+  "openInTitle": "Ouvrir dans",
+  "openInNote": "Les notifications s'ouvrent dans le client choisi ici. Un message privé ouvre la messagerie du client, ou le client lui-même quand elle n'a pas de lien.",
+  "openInSystemApp": "Ouvre les liens nostr: sur cet appareil",
+  "openInApp": "Application",
+  "openInAppOrWeb": "Application, ou {host}",
+  "openInCustom": "Lien personnalisé",
+  "openInCustomNote": "Votre propre format de lien",
+  "openInCustomEdit": "Modifier le lien personnalisé",
+  "openInCustomEvent": "Lien vers un événement",
+  "openInCustomFormat": "{nevent}, {note} ou {hex} y désigne l'événement.",
+  "openInCustomMessages": "Lien vers les messages privés (facultatif)",
+  "openInCustomNotLink": "Ce n'est pas un lien.",
+  "openInFallback": "Un événement que le client ne peut pas ouvrir s'ouvre sur njump.me."
 }

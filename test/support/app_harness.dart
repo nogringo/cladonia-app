@@ -15,6 +15,8 @@ import 'package:cladonia/history/history_cache.dart';
 import 'package:cladonia/history/history_controller.dart';
 import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
+import 'package:cladonia/opening/clients.dart';
+import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/profiles/profile_source.dart';
 import 'package:cladonia/protocol/models.dart';
@@ -136,6 +138,74 @@ class FakeBackground implements AndroidBackground {
   Future<String?> appName(String package) async => appNames[package];
 }
 
+class FakeNostrApp implements NostrApp {
+  FakeNostrApp([this.installed]);
+
+  /// The name of the app that claims `nostr:` links.
+  String? installed;
+  int opened = 0;
+
+  @override
+  Future<String?> name() async => installed;
+
+  @override
+  Future<bool> open() async {
+    if (installed == null) return false;
+    opened++;
+    return true;
+  }
+}
+
+/// Records what the app asks the system to open. Links in [refused] find no
+/// app.
+class FakeLauncher {
+  final launched = <Uri>[];
+  final refused = <String>{};
+
+  Future<bool> call(Uri uri) async {
+    if (refused.contains(uri.scheme) || refused.contains(uri.host)) {
+      return false;
+    }
+    launched.add(uri);
+    return true;
+  }
+}
+
+const testClients = [
+  KnownClient(
+    id: 'njump',
+    name: 'njump',
+    links: {'web': ClientLinks(event: 'https://njump.me/{nevent}')},
+  ),
+  KnownClient(
+    id: 'web',
+    name: 'Web client',
+    links: {
+      'web': ClientLinks(
+        event: 'https://web.example/e/{note}',
+        messages: 'https://web.example/messages',
+        home: 'https://web.example/',
+      ),
+    },
+  ),
+  KnownClient(
+    id: 'native',
+    name: 'Native client',
+    links: {
+      'macos': ClientLinks(event: 'native:nostr:{nevent}', home: 'native:'),
+      'web': ClientLinks(
+        event: 'https://native.example/{hex}',
+        home: 'https://native.example/',
+      ),
+    },
+  ),
+  KnownClient(
+    id: 'phone',
+    name: 'Phone only',
+    links: {'android': ClientLinks(event: 'phone:{nevent}')},
+  ),
+];
+
 /// The whole app on a fake server, with a stream of incoming links. Delivery
 /// is not started: its connection has tests of its own.
 class AppHarness {
@@ -172,6 +242,18 @@ class AppHarness {
     distributor: distributor,
   );
 
+  final nostrApp = FakeNostrApp();
+  final launcher = FakeLauncher();
+  late final opener = EventOpener(
+    store: store,
+    clients: testClients,
+    platform: background == null
+        ? DevicePlatform.macos
+        : DevicePlatform.android,
+    nostrApp: nostrApp,
+    launch: launcher.call,
+  );
+
   final cache = MemoryHistoryCache();
   late final history = HistoryController(
     accounts: accounts,
@@ -188,11 +270,13 @@ class AppHarness {
     }
     await history.start();
     await accounts.load();
+    await opener.load();
     await tester.pumpWidget(
       CladoniaApp(
         accounts: accounts,
         delivery: delivery,
         history: history,
+        opener: opener,
         loginItem: loginItem,
         links: links.stream,
       ),

@@ -28,6 +28,33 @@ Texts live in `lib/l10n/app_en.arb` and `app_fr.arb`; `flutter pub get` generate
 
 The launcher icons come from the SVGs in `assets/icon`, drawn from the website's mark. After changing one, run `tool/app_icons.sh` (it needs `rsvg-convert`, from `brew install librsvg`).
 
+## Nostr clients
+
+On a computer, notifications open in a client chosen from [assets/clients.json](assets/clients.json) (on Android, the system asks which app opens `nostr:` links). To add a client, add an entry there:
+
+```json
+{
+  "id": "example",
+  "name": "Example",
+  "links": {
+    "web": {
+      "event": "https://example.com/e/{nevent}",
+      "messages": "https://example.com/messages",
+      "home": "https://example.com/"
+    },
+    "macos": {
+      "event": "example:nostr:{nevent}",
+      "home": "example:"
+    }
+  }
+}
+```
+
+- `links` holds `web`, which works everywhere, and the platforms where the client has its own app: `android`, `ios`, `macos`, `windows`, `linux`. The app tries the platform's links first, then the web's.
+- `event` holds `{nevent}`, `{note}` or `{hex}` (the event id in hex), whichever the client reads. The `nevent` carries the relay where the event was written.
+- `messages` (optional) opens the client's private messages, and `home` (optional) the client itself, for a private message when there is no `messages`.
+- Give the source of each link format (a route in the client's code, or its documentation) in the pull request. `flutter test` checks the file's shape.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The Atkinson Hyperlegible Next and Mono fonts are under the SIL Open Font License, see [assets/fonts/OFL.txt](assets/fonts/OFL.txt).

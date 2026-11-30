@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
 import '../profiles/profile.dart';
 import '../settings/account_settings_screen.dart';
@@ -10,9 +11,14 @@ import 'avatar.dart';
 
 /// The keys paired with this device.
 class AccountsScreen extends StatelessWidget {
-  const AccountsScreen({super.key, required this.accounts});
+  const AccountsScreen({
+    super.key,
+    required this.accounts,
+    required this.opener,
+  });
 
   final AccountsController accounts;
+  final EventOpener opener;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +42,7 @@ class AccountsScreen extends StatelessWidget {
             for (final pubkey in accounts.keys)
               _AccountTile(
                 accounts: accounts,
+                opener: opener,
                 pubkey: pubkey,
                 profile: accounts.profileOf(pubkey),
               ),
@@ -51,11 +58,13 @@ enum _AccountAction { remove }
 class _AccountTile extends StatelessWidget {
   const _AccountTile({
     required this.accounts,
+    required this.opener,
     required this.pubkey,
     required this.profile,
   });
 
   final AccountsController accounts;
+  final EventOpener opener;
   final String pubkey;
   final Profile? profile;
 
@@ -118,8 +127,11 @@ class _AccountTile extends StatelessWidget {
             ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              AccountSettingsScreen(accounts: accounts, pubkey: pubkey),
+          builder: (_) => AccountSettingsScreen(
+            accounts: accounts,
+            opener: opener,
+            pubkey: pubkey,
+          ),
         ),
       ),
       trailing: PopupMenuButton<_AccountAction>(

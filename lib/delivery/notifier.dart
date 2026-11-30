@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/models.dart';
@@ -196,19 +195,3 @@ String _actionId(MuteKind kind) => 'mute_${kind.name}';
 
 String? _categoryOf(List<MuteKind> kinds) =>
     kinds.isEmpty ? null : 'mute_${kinds.map((kind) => kind.name).join('_')}';
-
-/// Opens an event in the app that handles `nostr:` links, or on njump.me when
-/// none does.
-Future<void> openEventLink(String? link) async {
-  final uri = link == null ? null : Uri.tryParse(link);
-  if (uri == null || uri.scheme != 'nostr') return;
-  try {
-    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-  } on Exception {
-    // No app claims the scheme on this platform.
-  }
-  await launchUrl(
-    Uri.https('njump.me', '/${uri.path}'),
-    mode: LaunchMode.externalApplication,
-  );
-}

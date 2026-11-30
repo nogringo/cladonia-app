@@ -497,4 +497,49 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get openInTitle => 'Open in';
+
+  @override
+  String get openInNote =>
+      'Notifications open in the client you choose here. A private message opens the client\'s messages, or the client itself when they have no link.';
+
+  @override
+  String get openInSystemApp => 'Opens nostr: links on this device';
+
+  @override
+  String get openInApp => 'App';
+
+  @override
+  String openInAppOrWeb(String host) {
+    return 'App, or $host';
+  }
+
+  @override
+  String get openInCustom => 'Custom link';
+
+  @override
+  String get openInCustomNote => 'Your own link format';
+
+  @override
+  String get openInCustomEdit => 'Edit the custom link';
+
+  @override
+  String get openInCustomEvent => 'Link to an event';
+
+  @override
+  String openInCustomFormat(String nevent, String note, String hex) {
+    return '$nevent, $note or $hex stands for the event.';
+  }
+
+  @override
+  String get openInCustomMessages => 'Link to private messages (optional)';
+
+  @override
+  String get openInCustomNotLink => 'This is not a link.';
+
+  @override
+  String get openInFallback =>
+      'An event the client cannot open opens on njump.me.';
 }

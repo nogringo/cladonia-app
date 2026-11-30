@@ -5,11 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import '../accounts/accounts_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/notification_text.dart';
-import '../delivery/notifier.dart';
 import '../desktop/mac_shell.dart';
 import '../history/history_controller.dart';
 import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
 import '../pairing/pairing_dialog.dart';
 import '../pairing/qr_scanner.dart';
@@ -22,6 +22,7 @@ import 'accounts_screen.dart';
 import 'avatar.dart';
 import 'delivery_screen.dart';
 import 'delivery_warnings.dart';
+import 'open_in_screen.dart';
 import 'when.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -30,12 +31,14 @@ class HomeScreen extends StatelessWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    required this.opener,
     this.loginItem,
   });
 
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+  final EventOpener opener;
 
   /// Set on a computer.
   final LoginItem? loginItem;
@@ -57,7 +60,18 @@ class HomeScreen extends StatelessWidget {
                   tooltip: l10n.accountsTitle,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => AccountsScreen(accounts: accounts),
+                      builder: (_) =>
+                          AccountsScreen(accounts: accounts, opener: opener),
+                    ),
+                  ),
+                ),
+              if (hasKeys && opener.choosable)
+                IconButton(
+                  icon: const Icon(Icons.open_in_new),
+                  tooltip: l10n.openInTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => OpenInScreen(opener: opener),
                     ),
                   ),
                 ),
@@ -83,6 +97,7 @@ class HomeScreen extends StatelessWidget {
               accounts: accounts,
               delivery: delivery,
               history: history,
+              opener: opener,
             ),
           },
         );
@@ -96,16 +111,18 @@ class _Notifications extends StatelessWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    required this.opener,
   });
 
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+  final EventOpener opener;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: history,
+      listenable: Listenable.merge([history, opener]),
       builder: (context, _) {
         final items = history.items;
         final warning = DeliveryWarnings(delivery: delivery);
@@ -125,7 +142,11 @@ class _Notifications extends StatelessWidget {
                   HistoryStatus.ready => const _HistoryMessage.empty(),
                 },
               for (final item in items)
-                _NotificationTile(item: item, accounts: accounts),
+                _NotificationTile(
+                  item: item,
+                  accounts: accounts,
+                  opener: opener,
+                ),
               if (items.isNotEmpty && history.hasMore)
                 Padding(
                   padding: const EdgeInsets.all(8),
@@ -189,10 +210,15 @@ class _HistoryMessage extends StatelessWidget {
 }
 
 class _NotificationTile extends StatefulWidget {
-  const _NotificationTile({required this.item, required this.accounts});
+  const _NotificationTile({
+    required this.item,
+    required this.accounts,
+    required this.opener,
+  });
 
   final HistoryItem item;
   final AccountsController accounts;
+  final EventOpener opener;
 
   @override
   State<_NotificationTile> createState() => _NotificationTileState();
@@ -292,7 +318,10 @@ class _NotificationTileState extends State<_NotificationTile> {
     final payload = _payload;
     final text = describe(payload, l10n, accountLabel: accounts.label);
     final body = text.body;
-    final link = payload.link;
+    final opener = widget.opener;
+    final opens = payload.type == PayloadType.dm
+        ? opener.opensMessages
+        : payload.link != null;
     final mutes = mutesOffered(payload);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -323,7 +352,7 @@ class _NotificationTileState extends State<_NotificationTile> {
               ],
             ),
       trailing: Text(formatWhen(context, payload.at), style: muted),
-      onTap: link == null ? null : () => unawaited(openEventLink(link)),
+      onTap: opens ? () => unawaited(opener.open(payload)) : null,
       onLongPress: mutes.isEmpty ? null : () => unawaited(_menu(mutes)),
     );
     if (mutes.isEmpty) return tile;

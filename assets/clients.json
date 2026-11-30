@@ -1,0 +1,141 @@
+[
+  {
+    "id": "njump",
+    "name": "njump",
+    "links": {
+      "web": {
+        "event": "https://njump.me/{nevent}"
+      }
+    }
+  },
+  {
+    "id": "coracle",
+    "name": "Coracle",
+    "links": {
+      "web": {
+        "event": "https://coracle.social/notes/{nevent}",
+        "messages": "https://coracle.social/channels",
+        "home": "https://coracle.social/"
+      }
+    }
+  },
+  {
+    "id": "damus",
+    "name": "Damus",
+    "links": {
+      "macos": {
+        "event": "damus:nostr:{nevent}",
+        "home": "damus:"
+      }
+    }
+  },
+  {
+    "id": "ditto",
+    "name": "Ditto",
+    "links": {
+      "web": {
+        "event": "https://ditto.pub/{nevent}",
+        "home": "https://ditto.pub/"
+      }
+    }
+  },
+  {
+    "id": "flotilla",
+    "name": "Flotilla",
+    "links": {
+      "web": {
+        "event": "https://app.flotilla.social/notes/{nevent}",
+        "messages": "https://app.flotilla.social/chat",
+        "home": "https://app.flotilla.social/"
+      }
+    }
+  },
+  {
+    "id": "iris",
+    "name": "Iris",
+    "links": {
+      "web": {
+        "event": "https://social.iris.to/{nevent}",
+        "home": "https://social.iris.to/"
+      }
+    }
+  },
+  {
+    "id": "jumble",
+    "name": "Jumble",
+    "links": {
+      "web": {
+        "event": "https://jumble.social/notes/{nevent}",
+        "home": "https://jumble.social/"
+      }
+    }
+  },
+  {
+    "id": "nostrudel",
+    "name": "noStrudel",
+    "links": {
+      "web": {
+        "event": "https://nostrudel.ninja/n/{nevent}",
+        "messages": "https://nostrudel.ninja/messages",
+        "home": "https://nostrudel.ninja/"
+      }
+    }
+  },
+  {
+    "id": "nostter",
+    "name": "Nostter",
+    "links": {
+      "web": {
+        "event": "https://nostter.app/{nevent}",
+        "home": "https://nostter.app/"
+      }
+    }
+  },
+  {
+    "id": "nostur",
+    "name": "Nostur",
+    "links": {
+      "macos": {
+        "event": "nostur:nostr:{note}",
+        "home": "nostur:"
+      }
+    }
+  },
+  {
+    "id": "primal",
+    "name": "Primal",
+    "links": {
+      "macos": {
+        "event": "primal://e/{note}",
+        "messages": "primal://dms"
+      },
+      "web": {
+        "event": "https://primal.net/e/{note}",
+        "messages": "https://primal.net/dms",
+        "home": "https://primal.net/"
+      }
+    }
+  },
+  {
+    "id": "snort",
+    "name": "Snort",
+    "links": {
+      "web": {
+        "event": "https://snort.social/e/{nevent}",
+        "messages": "https://snort.social/messages",
+        "home": "https://snort.social/"
+      }
+    }
+  },
+  {
+    "id": "yakihonne",
+    "name": "YakiHonne",
+    "links": {
+      "web": {
+        "event": "https://yakihonne.com/note/{nevent}",
+        "messages": "https://yakihonne.com/messages",
+        "home": "https://yakihonne.com/"
+      }
+    }
+  }
+]

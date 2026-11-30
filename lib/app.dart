@@ -7,6 +7,7 @@ import 'delivery/delivery_controller.dart';
 import 'desktop/mac_shell.dart';
 import 'history/history_controller.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'opening/event_opener.dart';
 import 'pairing/incoming_links.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
@@ -17,6 +18,7 @@ class CladoniaApp extends StatefulWidget {
     required this.accounts,
     required this.delivery,
     required this.history,
+    required this.opener,
     this.loginItem,
     this.onLink,
     this.links,
@@ -25,6 +27,7 @@ class CladoniaApp extends StatefulWidget {
   final AccountsController accounts;
   final DeliveryController delivery;
   final HistoryController history;
+  final EventOpener opener;
 
   /// Set on a computer.
   final LoginItem? loginItem;
@@ -52,6 +55,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
       onResume: () {
         unawaited(widget.delivery.resumed());
         unawaited(widget.history.refresh());
+        unawaited(widget.opener.refreshSystemApp());
       },
     );
   }
@@ -87,6 +91,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
         accounts: widget.accounts,
         delivery: widget.delivery,
         history: widget.history,
+        opener: widget.opener,
         loginItem: widget.loginItem,
       ),
     );

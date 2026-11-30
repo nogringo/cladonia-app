@@ -142,7 +142,12 @@ final class DesktopShell: NSObject, NSMenuDelegate {
     return service.status == .enabled
   }
 
-  private func handle(_ call: FlutterMethodCall, result: FlutterResult) {
+  /// The app macOS opens `nostr:` links with.
+  private var nostrApp: URL? {
+    URL(string: "nostr:").flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) }
+  }
+
+  private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "texts":
       let texts = call.arguments as? [String: String] ?? [:]
@@ -165,6 +170,13 @@ final class DesktopShell: NSObject, NSMenuDelegate {
       result(loginItemEnabled)
     case "setLoginItem":
       result(setLoginItem(call.arguments as? Bool ?? false))
+    case "nostrApp":
+      result(nostrApp.map { FileManager.default.displayName(atPath: $0.path) })
+    case "openNostrApp":
+      guard let app = nostrApp else { return result(false) }
+      NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        DispatchQueue.main.async { result(error == nil) }
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

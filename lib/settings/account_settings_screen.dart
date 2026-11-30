@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
-import '../delivery/notifier.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../opening/event_opener.dart';
 import '../profiles/profile.dart';
 import '../protocol/models.dart';
 import '../screens/avatar.dart';
@@ -20,10 +20,12 @@ class AccountSettingsScreen extends StatefulWidget {
   const AccountSettingsScreen({
     super.key,
     required this.accounts,
+    required this.opener,
     required this.pubkey,
   });
 
   final AccountsController accounts;
+  final EventOpener opener;
   final String pubkey;
 
   @override
@@ -218,6 +220,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
           _MuteTile(
             mute: mute,
             profile: _settings.profileOf(mute.target),
+            onOpen: (link) => unawaited(widget.opener.openEvent(link)),
             onUnmute: () => unawaited(_unmute(mute)),
           ),
         _Note(l10n.mutesPublicList),
@@ -327,11 +330,15 @@ class _MuteTile extends StatelessWidget {
   const _MuteTile({
     required this.mute,
     required this.profile,
+    required this.onOpen,
     required this.onUnmute,
   });
 
   final Mute mute;
   final Profile? profile;
+
+  /// Opens a thread's root, given as a `nostr:` link.
+  final void Function(String link) onOpen;
   final VoidCallback onUnmute;
 
   @override
@@ -369,7 +376,7 @@ class _MuteTile extends StatelessWidget {
           title: Text(l10n.mutedThreadTitle),
           subtitle: Text(_short(note.encode()), style: monoSmall),
           trailing: unmute,
-          onTap: () => unawaited(openEventLink(note.uri)),
+          onTap: () => onOpen(note.uri),
         );
     }
   }

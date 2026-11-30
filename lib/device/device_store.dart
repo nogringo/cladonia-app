@@ -126,6 +126,7 @@ class DeviceStore {
   static const _receptionEntry = 'reception';
   static const _upToEntry = 'history_up_to';
   static const _arrivalEntry = 'last_arrival';
+  static const _openEntry = 'open_choice';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -185,6 +186,15 @@ class DeviceStore {
 
   Future<void> saveReception(Reception reception) =>
       _secrets.write(_receptionEntry, jsonEncode(reception.toJson()));
+
+  /// Where this device opens notifications, kept when its pairing goes.
+  Future<Map<String, Object?>?> openChoice() async {
+    final stored = await _secrets.read(_openEntry);
+    return stored == null ? null : _decode(stored);
+  }
+
+  Future<void> saveOpenChoice(Map<String, Object?> choice) =>
+      _secrets.write(_openEntry, jsonEncode(choice));
 
   /// The last profiles read for the paired keys, so that they show offline.
   Future<Map<String, Profile>> profiles() async {

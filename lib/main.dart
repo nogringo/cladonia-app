@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:dostr_core/dostr_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
@@ -21,7 +22,9 @@ import 'device/this_device.dart';
 import 'history/history_cache.dart';
 import 'history/history_controller.dart';
 import 'l10n/system_locale.dart';
+import 'opening/event_opener.dart';
 import 'profiles/profile_source.dart';
+import 'protocol/models.dart';
 import 'protocol/payload.dart';
 import 'protocol/server.dart';
 
@@ -31,7 +34,8 @@ Future<void> main(List<String> args) async {
   // UnifiedPush starts the app this way to deliver a message while it is
   // closed: no window, and no request but what the message needs.
   final background = args.contains('--unifiedpush-bg');
-  final parts = await _Parts.create(window: !background);
+  final mac = defaultTargetPlatform == TargetPlatform.macOS ? MacShell() : null;
+  final parts = await _Parts.create(window: !background, mac: mac);
   if (background) {
     await parts.accounts.load(refresh: false);
     await parts
@@ -50,7 +54,6 @@ Future<void> main(List<String> args) async {
   final service = android
       ? AndroidBackgroundChannel(systemLocalizations)
       : null;
-  final mac = defaultTargetPlatform == TargetPlatform.macOS ? MacShell() : null;
   final unread = Unread();
   final delivery = parts.delivery(
     distributor: android ? UnifiedPushDistributor() : null,
@@ -77,6 +80,7 @@ Future<void> main(List<String> args) async {
       accounts: parts.accounts,
       delivery: delivery,
       history: history,
+      opener: parts.opener!,
       loginItem: mac,
       onLink: mac == null ? null : () => unawaited(mac.showWindow()),
     ),
@@ -123,15 +127,17 @@ Future<void> connectionMain() async {
 }
 
 class _Parts {
-  _Parts(this.device, this.accounts, this.notifier);
+  _Parts(this.device, this.accounts, this.notifier, this.opener);
 
-  /// Without the app's [window], taps on notifications are left to it.
-  static Future<_Parts> create({required bool window}) async {
+  /// Without the app's [window], taps on notifications are left to it. On a
+  /// Mac, a tap with nothing to open shows the window.
+  static Future<_Parts> create({required bool window, MacShell? mac}) async {
     final store = DeviceStore(KeychainStore());
+    final thisDevice = await ThisDevice.describe();
     final device = DeviceService(
       store,
       client: http.Client(),
-      device: await ThisDevice.describe(),
+      device: thisDevice,
     );
     final relays = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
@@ -144,12 +150,15 @@ class _Parts {
         ...profileRelays,
       ]),
     );
+    final opener = window ? await _opener(store, thisDevice.platform) : null;
     final notifier = SystemNotifier(systemLocalizations());
     await notifier.initialize(
       onChoice: (choice) {
-        if (!window) return;
+        if (opener == null) return;
         if (choice.mute == null) {
-          unawaited(openEventLink(choice.payload.link));
+          unawaited(() async {
+            if (!await opener.open(choice.payload)) await mac?.showWindow();
+          }());
         } else {
           // macOS: Android runs actions in notificationActionInBackground.
           unawaited(
@@ -164,12 +173,32 @@ class _Parts {
       },
       inBackground: notificationActionInBackground,
     );
-    return _Parts(device, accounts, notifier);
+    return _Parts(device, accounts, notifier, opener);
+  }
+
+  static Future<EventOpener> _opener(
+    DeviceStore store,
+    DevicePlatform platform,
+  ) async {
+    final opener = EventOpener(
+      store: store,
+      clients: await loadClients(rootBundle),
+      platform: platform,
+      nostrApp: PlatformNostrApp(switch (platform) {
+        DevicePlatform.android => 'cladonia/background',
+        _ => 'cladonia/desktop',
+      }),
+    );
+    await opener.load();
+    return opener;
   }
 
   final DeviceService device;
   final AccountsController accounts;
   final SystemNotifier notifier;
+
+  /// Set with the app's window.
+  final EventOpener? opener;
 
   DeliveryController delivery({
     Distributor? distributor,

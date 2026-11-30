@@ -47,6 +47,7 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "appName" -> result.success(appName(call.arguments as String))
+                "openNostrApp" -> result.success(openNostrApp())
                 else -> result.notImplemented()
             }
         }
@@ -79,6 +80,32 @@ class MainActivity : FlutterActivity() {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
     } catch (_: PackageManager.NameNotFoundException) {
         null
+    }
+
+    // The app the user set for nostr: links, or a choice among those that open them. Apps
+    // are visible through the <queries> entry for nostr:.
+    private fun openNostrApp(): Boolean {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse("nostr:"))
+        val packages = packageManager.queryIntentActivities(view, 0)
+            .map { it.activityInfo.packageName }
+            .distinct()
+        // Without a default, this is the system's resolver.
+        val default = packageManager.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+        val launches = (if (default in packages) listOf(default!!) else packages)
+            .mapNotNull { packageManager.getLaunchIntentForPackage(it) }
+        val intent = when (launches.size) {
+            0 -> return false
+            1 -> launches.single()
+            else -> Intent.createChooser(launches.first(), null)
+                .putExtra(Intent.EXTRA_INITIAL_INTENTS, launches.drop(1).toTypedArray())
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 
     @Deprecated("Deprecated in Java")

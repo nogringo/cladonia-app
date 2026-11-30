@@ -877,6 +877,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{Cladonia} =1{Cladonia: 1 unread notification} other{Cladonia: {count} unread notifications}}'**
   String unreadLabel(int count);
+
+  /// Title of the screen, and tooltip of its button on the home screen (computers): the client where notifications open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in'**
+  String get openInTitle;
+
+  /// At the top of the Open in screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications open in the client you choose here. A private message opens the client\'s messages, or the client itself when they have no link.'**
+  String get openInNote;
+
+  /// Below the name of the app the system opens nostr: links with.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens nostr: links on this device'**
+  String get openInSystemApp;
+
+  /// Below a client's name: it opens in its own app on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get openInApp;
+
+  /// Below a client's name: its own app on this device, or its website when the app is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'App, or {host}'**
+  String openInAppOrWeb(String host);
+
+  /// Option, and title of its dialog: links in a format the user types.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom link'**
+  String get openInCustom;
+
+  /// Below the custom option, before a format is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own link format'**
+  String get openInCustomNote;
+
+  /// Tooltip of the button that edits the custom link formats.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the custom link'**
+  String get openInCustomEdit;
+
+  /// Field of the custom link dialog: the format of a link to one event.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to an event'**
+  String get openInCustomEvent;
+
+  /// Help below the event link field, and its error when the format holds none of them. The placeholders are the literal codes {nevent}, {note} and {hex}.
+  ///
+  /// In en, this message translates to:
+  /// **'{nevent}, {note} or {hex} stands for the event.'**
+  String openInCustomFormat(String nevent, String note, String hex);
+
+  /// Field of the custom link dialog: where a private message notification opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to private messages (optional)'**
+  String get openInCustomMessages;
+
+  /// Error below the private messages link field.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a link.'**
+  String get openInCustomNotLink;
+
+  /// At the bottom of the Open in screen: the web viewer used when the chosen client fails.
+  ///
+  /// In en, this message translates to:
+  /// **'An event the client cannot open opens on njump.me.'**
+  String get openInFallback;
 }
 
 class _AppLocalizationsDelegate

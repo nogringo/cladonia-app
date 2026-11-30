@@ -1,0 +1,267 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../device/device_store.dart';
+import '../protocol/models.dart';
+import '../protocol/payload.dart';
+import 'clients.dart';
+import 'event_ref.dart';
+
+/// Where this device opens notifications (app.md, section 4.3).
+sealed class OpenChoice {
+  const OpenChoice();
+
+  static OpenChoice? fromJson(Map<String, Object?> json) => switch (json) {
+    {'kind': 'system'} => const SystemChoice(),
+    {'kind': 'client', 'id': String id} => ClientChoice(id),
+    {'kind': 'custom', 'event': String event} => CustomChoice(
+      event: event,
+      messages: json['messages'] as String?,
+    ),
+    _ => null,
+  };
+
+  Map<String, Object?> toJson();
+}
+
+/// The app the system opens `nostr:` links with.
+final class SystemChoice extends OpenChoice {
+  const SystemChoice();
+
+  @override
+  Map<String, Object?> toJson() => {'kind': 'system'};
+
+  @override
+  bool operator ==(Object other) => other is SystemChoice;
+
+  @override
+  int get hashCode => (SystemChoice).hashCode;
+}
+
+final class ClientChoice extends OpenChoice {
+  const ClientChoice(this.id);
+
+  final String id;
+
+  @override
+  Map<String, Object?> toJson() => {'kind': 'client', 'id': id};
+
+  @override
+  bool operator ==(Object other) => other is ClientChoice && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
+
+/// Link formats the user typed.
+final class CustomChoice extends OpenChoice {
+  const CustomChoice({required this.event, this.messages});
+
+  /// Holds one of [eventPlaceholders].
+  final String event;
+  final String? messages;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'kind': 'custom',
+    'event': event,
+    'messages': ?messages,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is CustomChoice &&
+      other.event == event &&
+      other.messages == messages;
+
+  @override
+  int get hashCode => Object.hash(event, messages);
+}
+
+/// The app the system opens `nostr:` links with.
+abstract interface class NostrApp {
+  /// Null when there is none, or when the system does not say.
+  Future<String?> name();
+
+  /// On Android without a default app, lets the user pick among those that
+  /// open `nostr:` links. False when none does.
+  Future<bool> open();
+}
+
+class PlatformNostrApp implements NostrApp {
+  /// [channel] is `cladonia/desktop` on a Mac, `cladonia/background` on
+  /// Android.
+  PlatformNostrApp(String channel) : _channel = MethodChannel(channel);
+
+  final MethodChannel _channel;
+
+  @override
+  Future<String?> name() => _channel.invokeMethod<String>('nostrApp');
+
+  @override
+  Future<bool> open() async =>
+      await _channel.invokeMethod<bool>('openNostrApp') ?? false;
+}
+
+typedef Launch = Future<bool> Function(Uri uri);
+
+Future<bool> _launchExternally(Uri uri) async {
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } on PlatformException {
+    // No app claims the scheme.
+    return false;
+  }
+}
+
+/// Opens an event, or a client's private messages, where this device chose.
+/// The choice stays on the device: other devices of a key have other clients.
+class EventOpener extends ChangeNotifier {
+  EventOpener({
+    required this._store,
+    required this.clients,
+    required this.platform,
+    this.nostrApp,
+    this._launch = _launchExternally,
+  });
+
+  static const viewerId = 'njump';
+
+  final DeviceStore _store;
+  final Launch _launch;
+
+  /// Those of `assets/clients.json` that have links on [platform].
+  final List<KnownClient> clients;
+  final DevicePlatform platform;
+  final NostrApp? nostrApp;
+
+  OpenChoice? _stored;
+  String? _systemApp;
+
+  /// Android leaves the choice to the system, which remembers it.
+  bool get choosable => platform != DevicePlatform.android;
+
+  /// The name of the app the system opens `nostr:` links with, on a computer.
+  String? get systemApp => _systemApp;
+
+  /// The system's app when there is one, then the web viewer.
+  OpenChoice get choice {
+    if (!choosable) return const SystemChoice();
+    return switch (_stored) {
+      final ClientChoice stored when _client(stored.id) == null => _default,
+      final stored? => stored,
+      null => _default,
+    };
+  }
+
+  OpenChoice get _default =>
+      _systemApp == null ? const ClientChoice(viewerId) : const SystemChoice();
+
+  Future<void> load() async {
+    _stored = switch (await _store.openChoice()) {
+      final json? => OpenChoice.fromJson(json),
+      null => null,
+    };
+    await refreshSystemApp();
+  }
+
+  /// Also when the app comes back to the front, since an app installed
+  /// meanwhile may claim `nostr:` links.
+  Future<void> refreshSystemApp() async {
+    if (!choosable) return;
+    final name = await nostrApp?.name();
+    if (name == _systemApp) return;
+    _systemApp = name;
+    notifyListeners();
+  }
+
+  Future<void> choose(OpenChoice choice) async {
+    _stored = choice;
+    notifyListeners();
+    await _store.saveOpenChoice(choice.toJson());
+  }
+
+  /// A tap on a notification. False when nothing opened, so that the app
+  /// shows itself instead.
+  Future<bool> open(Payload payload) => switch (payload.type) {
+    PayloadType.dm => openMessages(),
+    _ => openEvent(payload.link),
+  };
+
+  /// Whether [openMessages] has somewhere to go, as far as the app knows.
+  bool get opensMessages => switch (choice) {
+    SystemChoice() => !choosable || _systemApp != null,
+    ClientChoice(:final id) =>
+      _client(id)
+              ?.on(platform)
+              .any((links) => links.messages != null || links.home != null) ??
+          false,
+    CustomChoice(:final messages) => messages != null,
+  };
+
+  /// [link] is a `nostr:` note or nevent. Falls back to the web viewer.
+  Future<bool> openEvent(String? link) async {
+    final event = link == null ? null : EventRef.parse(link);
+    if (event == null) return false;
+    final opened = switch (choice) {
+      SystemChoice() => await _open(event.uri),
+      ClientChoice(:final id) => await _openFirst([
+        for (final links in _client(id)?.on(platform) ?? <ClientLinks>[])
+          event.fill(links.event),
+      ]),
+      CustomChoice(event: final format) => await _open(event.fill(format)),
+    };
+    if (opened) return true;
+    return _openFirst([
+      for (final links in _client(viewerId)?.on(platform) ?? <ClientLinks>[])
+        event.fill(links.event),
+    ]);
+  }
+
+  /// The client's messages screen when its links have one, or the client
+  /// itself: no link names a conversation, and a gift wrap's id means
+  /// nothing to another client.
+  Future<bool> openMessages() async => switch (choice) {
+    SystemChoice() => await nostrApp?.open() ?? false,
+    ClientChoice(:final id) => await _openFirst([
+      for (final links in _client(id)?.on(platform) ?? <ClientLinks>[])
+        ?links.messages,
+      for (final links in _client(id)?.on(platform) ?? <ClientLinks>[])
+        ?links.home,
+    ]),
+    CustomChoice(:final messages) => messages != null && await _open(messages),
+  };
+
+  KnownClient? _client(String id) =>
+      clients.where((client) => client.id == id).firstOrNull;
+
+  Future<bool> _openFirst(List<String> links) async {
+    for (final link in links) {
+      if (await _open(link)) return true;
+    }
+    return false;
+  }
+
+  Future<bool> _open(String link) async {
+    final uri = Uri.tryParse(link);
+    if (uri == null || !uri.hasScheme) return false;
+    return _launch(uri);
+  }
+}
+
+/// The clients with links on [platform], the web viewer first.
+List<KnownClient> clientsOn(
+  List<KnownClient> clients,
+  DevicePlatform platform,
+) => [
+  ...clients.where((client) => client.id == EventOpener.viewerId),
+  ...clients.where(
+    (client) =>
+        client.id != EventOpener.viewerId && client.on(platform).isNotEmpty,
+  ),
+];
+
+/// The clients of `assets/clients.json`.
+Future<List<KnownClient>> loadClients(AssetBundle bundle) async =>
+    parseClients(await bundle.loadString('assets/clients.json'));

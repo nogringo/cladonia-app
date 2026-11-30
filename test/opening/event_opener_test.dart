@@ -1,0 +1,258 @@
+import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/opening/event_opener.dart';
+import 'package:cladonia/opening/event_ref.dart';
+import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/payload.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/app_harness.dart';
+import '../support/fake_server.dart';
+
+final _id = 'ab' * 32;
+final _nevent = Nevent(
+  eventId: _id,
+  relays: ['wss://relay.cladonia.net'],
+  author: 'cd' * 32,
+  kind: 1,
+).encode();
+final _note = Note(_id).encode();
+
+Payload _payload(PayloadType type, {String? link}) => Payload(
+  version: 1,
+  keys: ['aa' * 32],
+  type: type,
+  at: DateTime.utc(2026, 11, 30),
+  id: _id,
+  link: link,
+);
+
+void main() {
+  late DeviceStore store;
+  late FakeNostrApp nostrApp;
+  late FakeLauncher launcher;
+
+  setUp(() {
+    store = DeviceStore(MemorySecretStore());
+    nostrApp = FakeNostrApp();
+    launcher = FakeLauncher();
+  });
+
+  Future<EventOpener> opener({
+    DevicePlatform platform = DevicePlatform.macos,
+  }) async {
+    final opener = EventOpener(
+      store: store,
+      clients: testClients,
+      platform: platform,
+      nostrApp: nostrApp,
+      launch: launcher.call,
+    );
+    await opener.load();
+    return opener;
+  }
+
+  group('EventRef', () {
+    test('keeps the hints of an nevent', () {
+      final event = EventRef.parse('nostr:$_nevent')!;
+      expect(event.hex, _id);
+      expect(event.nevent, _nevent);
+      expect(event.note, _note);
+      expect(event.uri, 'nostr:$_nevent');
+    });
+
+    test('turns a note into an nevent', () {
+      final event = EventRef.parse('nostr:$_note')!;
+      expect(event.hex, _id);
+      expect(Nevent.decode(event.nevent).eventId, _id);
+    });
+
+    test('fills every placeholder', () {
+      final event = EventRef.parse(_nevent)!;
+      expect(event.fill('x:{nevent}/{note}/{hex}'), 'x:$_nevent/$_note/$_id');
+    });
+
+    test('refuses what is not an event', () {
+      expect(EventRef.parse('nostr:${Npub('cd' * 32).encode()}'), isNull);
+      expect(EventRef.parse('https://example.com'), isNull);
+    });
+  });
+
+  test('defaults to the app that claims nostr: links', () async {
+    nostrApp.installed = 'Damus';
+    final open = await opener();
+    expect(open.choice, const SystemChoice());
+    expect(open.systemApp, 'Damus');
+
+    expect(await open.openEvent('nostr:$_nevent'), isTrue);
+    expect(launcher.launched.single.toString(), 'nostr:$_nevent');
+  });
+
+  test('without such an app, defaults to the web viewer', () async {
+    final open = await opener();
+    expect(open.choice, const ClientChoice('njump'));
+
+    await open.openEvent('nostr:$_note');
+    expect(
+      launcher.launched.single,
+      Uri.parse('https://njump.me/${EventRef.parse(_note)!.nevent}'),
+    );
+  });
+
+  test('the system choice falls back to the web viewer', () async {
+    final open = await opener();
+    await open.choose(const SystemChoice());
+    launcher.refused.add('nostr');
+
+    expect(await open.openEvent('nostr:$_nevent'), isTrue);
+    expect(launcher.launched.single.host, 'njump.me');
+  });
+
+  test("a client's app comes before its website", () async {
+    final open = await opener();
+    await open.choose(const ClientChoice('native'));
+
+    await open.openEvent('nostr:$_nevent');
+    expect(launcher.launched.last.toString(), 'native:nostr:$_nevent');
+
+    launcher.refused.add('native');
+    await open.openEvent('nostr:$_nevent');
+    expect(launcher.launched.last, Uri.parse('https://native.example/$_id'));
+
+    launcher.refused.add('native.example');
+    await open.openEvent('nostr:$_nevent');
+    expect(launcher.launched.last.host, 'njump.me');
+  });
+
+  test('a web client gets the form its format asks for', () async {
+    final open = await opener();
+    await open.choose(const ClientChoice('web'));
+
+    await open.open(_payload(PayloadType.reply, link: 'nostr:$_nevent'));
+    expect(launcher.launched.single, Uri.parse('https://web.example/e/$_note'));
+  });
+
+  test('a custom format opens what it makes', () async {
+    final open = await opener();
+    await open.choose(
+      const CustomChoice(event: 'https://mine.example/?id={hex}'),
+    );
+
+    await open.openEvent('nostr:$_nevent');
+    expect(
+      launcher.launched.single,
+      Uri.parse('https://mine.example/?id=$_id'),
+    );
+  });
+
+  group('a private message', () {
+    test("opens the client's messages", () async {
+      final open = await opener();
+      await open.choose(const ClientChoice('web'));
+
+      expect(open.opensMessages, isTrue);
+      expect(await open.open(_payload(PayloadType.dm)), isTrue);
+      expect(
+        launcher.launched.single,
+        Uri.parse('https://web.example/messages'),
+      );
+    });
+
+    test('opens the client itself without a messages link', () async {
+      final open = await opener();
+      await open.choose(const ClientChoice('native'));
+
+      expect(open.opensMessages, isTrue);
+      await open.open(_payload(PayloadType.dm));
+      expect(launcher.launched.single.toString(), 'native:');
+    });
+
+    test('opens the app that claims nostr: links', () async {
+      nostrApp.installed = 'Damus';
+      final open = await opener();
+
+      expect(open.opensMessages, isTrue);
+      expect(await open.open(_payload(PayloadType.dm)), isTrue);
+      expect(nostrApp.opened, 1);
+      expect(launcher.launched, isEmpty);
+    });
+
+    test('opens nothing in the web viewer', () async {
+      final open = await opener();
+
+      expect(open.opensMessages, isFalse);
+      expect(await open.open(_payload(PayloadType.dm)), isFalse);
+      expect(launcher.launched, isEmpty);
+    });
+
+    test('opens the custom messages link', () async {
+      final open = await opener();
+      await open.choose(
+        const CustomChoice(event: 'https://mine.example/{hex}'),
+      );
+      expect(open.opensMessages, isFalse);
+
+      await open.choose(
+        const CustomChoice(
+          event: 'https://mine.example/{hex}',
+          messages: 'https://mine.example/dm',
+        ),
+      );
+      expect(open.opensMessages, isTrue);
+      await open.open(_payload(PayloadType.dm));
+      expect(launcher.launched.single, Uri.parse('https://mine.example/dm'));
+    });
+  });
+
+  test('a summary opens nothing', () async {
+    final open = await opener();
+    expect(await open.open(_payload(PayloadType.summary)), isFalse);
+    expect(launcher.launched, isEmpty);
+  });
+
+  test('the choice stays on the device', () async {
+    final first = await opener();
+    await first.choose(
+      const CustomChoice(
+        event: 'https://mine.example/{nevent}',
+        messages: 'https://mine.example/dm',
+      ),
+    );
+
+    final next = await opener();
+    expect(
+      next.choice,
+      const CustomChoice(
+        event: 'https://mine.example/{nevent}',
+        messages: 'https://mine.example/dm',
+      ),
+    );
+  });
+
+  test('a client gone from the list falls back to the default', () async {
+    await store.saveOpenChoice(const ClientChoice('gone').toJson());
+    expect((await opener()).choice, const ClientChoice('njump'));
+  });
+
+  test('Android leaves the choice to the system', () async {
+    await store.saveOpenChoice(const ClientChoice('web').toJson());
+    final open = await opener(platform: DevicePlatform.android);
+
+    expect(open.choosable, isFalse);
+    expect(open.choice, const SystemChoice());
+    expect(open.opensMessages, isTrue);
+    await open.openEvent('nostr:$_nevent');
+    expect(launcher.launched.single.toString(), 'nostr:$_nevent');
+  });
+
+  test('lists the clients of the platform, the web viewer first', () {
+    expect(
+      clientsOn(testClients, DevicePlatform.macos).map((client) => client.id),
+      ['njump', 'web', 'native'],
+    );
+    expect(
+      clientsOn(testClients, DevicePlatform.android).map((client) => client.id),
+      ['njump', 'web', 'native', 'phone'],
+    );
+  });
+}
