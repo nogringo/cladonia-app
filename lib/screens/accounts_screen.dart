@@ -5,6 +5,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
 import '../profiles/profile.dart';
+import '../protocol/api.dart';
 import '../settings/account_settings_screen.dart';
 import '../theme.dart';
 import 'avatar.dart';
@@ -68,12 +69,16 @@ class _AccountTile extends StatelessWidget {
   final String pubkey;
   final Profile? profile;
 
-  Future<void> _remove(BuildContext context, String label) async {
+  Future<bool> _confirm(
+    BuildContext context,
+    String question,
+    String action,
+  ) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        content: Text(l10n.removeAccountQuestion(label)),
+        content: Text(question),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -84,21 +89,39 @@ class _AccountTile extends StatelessWidget {
               foregroundColor: Theme.of(context).colorScheme.error,
             ),
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.remove),
+            child: Text(action),
           ),
         ],
       ),
     );
-    if (confirmed != true || !context.mounted) return;
+    return confirmed == true;
+  }
+
+  Future<void> _remove(BuildContext context, String label) async {
+    final l10n = AppLocalizations.of(context);
+    final question = l10n.removeAccountQuestion(label);
+    if (!await _confirm(context, question, l10n.remove) || !context.mounted) {
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     try {
       await accounts.remove(pubkey);
-      // Without an account, the home screen explains pairing.
-      if (accounts.keys.isEmpty) navigator.pop();
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.removeError)));
+    } on Exception catch (error) {
+      final host = accounts.origin?.host;
+      // A server gone for good would otherwise keep its last account here.
+      final canLeave =
+          isUnreachable(error) && accounts.keys.length == 1 && host != null;
+      if (!canLeave || !context.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.removeError)));
+        return;
+      }
+      final anyway = l10n.removeUnreachable(host, label);
+      if (!await _confirm(context, anyway, l10n.removeAnyway)) return;
+      await accounts.forgetServer();
     }
+    // Without an account, the home screen explains pairing.
+    if (accounts.keys.isEmpty) navigator.pop();
   }
 
   @override

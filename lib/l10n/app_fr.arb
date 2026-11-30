@@ -26,6 +26,8 @@
   "removeAccountQuestion": "Retirer {name} de cet appareil ? Ses notifications s'arrêtent ici, et ses autres appareils gardent les leurs.",
   "remove": "Retirer",
   "removeError": "Ce compte n'a pas pu être retiré. Réessayez plus tard.",
+  "removeUnreachable": "{host} ne répond pas. Retirer quand même {name} de cet appareil ? Le serveur oublie un appareil dont il n'a plus de nouvelles depuis 30 jours.",
+  "removeAnyway": "Retirer quand même",
   "scannerTitle": "Scanner un code d'appairage",
   "scannerHint": "Pointez l'appareil photo vers le code affiché par cladonia.net.",
   "close": "Fermer",

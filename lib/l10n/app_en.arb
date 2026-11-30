@@ -140,6 +140,24 @@
   "@removeError": {
     "description": "Error when the server could not be reached to unpair a key."
   },
+  "removeUnreachable": "{host} cannot be reached. Remove {name} from this device anyway? The server forgets a device it has not heard from for 30 days.",
+  "@removeUnreachable": {
+    "description": "Asked when the server cannot be reached while removing the last account, which then leaves the server without telling it.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "example": "cladonia.net"
+      },
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "removeAnyway": "Remove anyway",
+  "@removeAnyway": {
+    "description": "Button that removes the last account while the server cannot be reached."
+  },
   "scannerTitle": "Scan a pairing code",
   "@scannerTitle": {
     "description": "Title of the camera screen (Android)."

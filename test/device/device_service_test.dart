@@ -275,6 +275,20 @@ void main() {
     expect(await service.pairing(), isNull);
   });
 
+  test('removing a key from a device the server forgot unpairs it', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    answerPairing(_bob);
+    await pair(_link());
+    server.on(
+      'DELETE /api/device/keys/$_alice',
+      (_) => json({'error': 'unknown device'}, status: 401),
+    );
+
+    expect(await service.removeKey(_alice), isNull);
+    expect(await service.pairing(), isNull);
+  });
+
   test(
     'a mute reaches each key still paired, past keys removed elsewhere',
     () async {

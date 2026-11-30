@@ -254,6 +254,18 @@ abstract class AppLocalizations {
   /// **'This account could not be removed. Try again later.'**
   String get removeError;
 
+  /// Asked when the server cannot be reached while removing the last account, which then leaves the server without telling it.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} cannot be reached. Remove {name} from this device anyway? The server forgets a device it has not heard from for 30 days.'**
+  String removeUnreachable(String host, String name);
+
+  /// Button that removes the last account while the server cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove anyway'**
+  String get removeAnyway;
+
   /// Title of the camera screen (Android).
   ///
   /// In en, this message translates to:

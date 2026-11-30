@@ -98,6 +98,15 @@ class AccountsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Leaves a server that cannot be reached, with every key.
+  Future<void> forgetServer() async {
+    await _device.forgetPairing();
+    _pairing = null;
+    _profiles = {};
+    await _store.saveProfiles(_profiles);
+    notifyListeners();
+  }
+
   /// Follows the server: keys removed elsewhere go, and so does a device the
   /// server forgot.
   Future<void> refresh() async {

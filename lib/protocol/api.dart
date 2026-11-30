@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -15,6 +17,14 @@ class ApiException implements Exception {
   @override
   String toString() => 'ApiException($statusCode): $message';
 }
+
+/// Whether [error] means the server could not be reached, rather than that
+/// it refused the request.
+bool isUnreachable(Exception error) => switch (error) {
+  ApiException(statusCode: 502 || 503 || 504) => true,
+  SocketException() || http.ClientException() || TimeoutException() => true,
+  _ => false,
+};
 
 /// The routes of a device (docs/protocol.md, sections 2 to 4 and 7). Every
 /// route but pairing needs the device credential.

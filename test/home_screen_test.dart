@@ -2,6 +2,7 @@ import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'support/app_harness.dart';
@@ -145,6 +146,35 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Alice'), findsNothing);
+    expect(find.text('No account yet'), findsOneWidget);
+    expect(await app.store.pairing(), isNull);
+  });
+
+  testWidgets('the last account can leave a server that cannot be reached', (
+    tester,
+  ) async {
+    await paired();
+    app.server.on(
+      'DELETE /api/device/keys/$_alice',
+      (_) => throw http.ClientException('Connection refused'),
+    );
+    await app.start(tester);
+    await tester.tap(find.byTooltip('Accounts'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Options for Alice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from this device'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('cladonia.net cannot be reached. Remove Alice'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Remove anyway'));
+    await tester.pumpAndSettle();
+
     expect(find.text('No account yet'), findsOneWidget);
     expect(await app.store.pairing(), isNull);
   });

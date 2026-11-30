@@ -106,6 +106,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This account could not be removed. Try again later.';
 
   @override
+  String removeUnreachable(String host, String name) {
+    return '$host cannot be reached. Remove $name from this device anyway? The server forgets a device it has not heard from for 30 days.';
+  }
+
+  @override
+  String get removeAnyway => 'Remove anyway';
+
+  @override
   String get scannerTitle => 'Scan a pairing code';
 
   @override

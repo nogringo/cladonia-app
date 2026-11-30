@@ -158,8 +158,17 @@ class DeviceService {
     try {
       await api(current).removeKey(pubkey);
     } on ApiException catch (error) {
-      // 404: already removed, from the website or from another device.
-      if (error.statusCode != 404) rethrow;
+      switch (error.statusCode) {
+        // Already removed, from the website or from another device.
+        case 404:
+          break;
+        // The server forgot this device, and every key with it.
+        case 401:
+          await _store.clearPairing();
+          return null;
+        default:
+          rethrow;
+      }
     }
     final keys = current.keys.where((key) => key != pubkey).toList();
     if (keys.isEmpty) {
@@ -170,6 +179,10 @@ class DeviceService {
     await _store.savePairing(updated);
     return updated;
   }
+
+  /// Leaves a server that cannot be reached, without telling it. It removes
+  /// a device it has not heard from for 30 days.
+  Future<void> forgetPairing() => _store.clearPairing();
 
   /// Mutes [target] for each of [keys] this device still holds.
   Future<void> mute(Iterable<String> keys, MuteKind kind, String target) =>

@@ -107,6 +107,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce compte n\'a pas pu être retiré. Réessayez plus tard.';
 
   @override
+  String removeUnreachable(String host, String name) {
+    return '$host ne répond pas. Retirer quand même $name de cet appareil ? Le serveur oublie un appareil dont il n\'a plus de nouvelles depuis 30 jours.';
+  }
+
+  @override
+  String get removeAnyway => 'Retirer quand même';
+
+  @override
   String get scannerTitle => 'Scanner un code d\'appairage';
 
   @override
