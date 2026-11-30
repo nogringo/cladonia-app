@@ -44,7 +44,7 @@ class HomeScreen extends StatelessWidget {
   final PicturesSetting pictures;
 
   /// Set on a computer.
-  final LoginItem? loginItem;
+  final LoginItemSetting? loginItem;
 
   @override
   Widget build(BuildContext context) {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Whether the system opens the app when the user logs in.
@@ -8,6 +9,23 @@ abstract interface class LoginItem {
   /// Returns whether it is on: macOS may first ask the user to approve it in
   /// System Settings, which it opens.
   Future<bool> setEnabled(bool enabled);
+}
+
+/// The last known state of a [LoginItem], so that a screen opens with it
+/// rather than showing its switch once asked. Null where the system cannot.
+class LoginItemSetting extends ValueNotifier<bool?> {
+  LoginItemSetting(this._item) : super(null);
+
+  final LoginItem _item;
+
+  /// Also after a visit to System Settings or the menu bar, where it can
+  /// change.
+  Future<void> load() async => value = await _item.enabled();
+
+  Future<void> set(bool enabled) async {
+    value = enabled;
+    value = await _item.setEnabled(enabled);
+  }
 }
 
 /// The app beyond its window on a Mac (app.md, section 4.8): an icon in the

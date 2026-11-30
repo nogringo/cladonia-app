@@ -256,6 +256,17 @@ void main() {
       await pumpEventQueue();
     }
 
+    test('the last channel and its risks are known once started', () async {
+      await paired();
+      await delivery.start();
+
+      expect(delivery.channel.value, Channel.connection);
+      expect(delivery.risks.value, (
+        batteryOptimized: true,
+        noDistributor: true,
+      ));
+    });
+
     test('without a distributor, the service keeps the connection', () async {
       await paired();
       await delivery.start();

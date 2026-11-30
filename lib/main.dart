@@ -76,6 +76,8 @@ Future<void> main(List<String> args) async {
   if (mac != null) _showInMenuBar(mac, unread, delivery);
   final pictures = PicturesSetting(parts.device);
   await pictures.load();
+  final loginItem = mac == null ? null : LoginItemSetting(mac);
+  await loginItem?.load();
   await delivery.start();
   unawaited(history.start());
   unawaited(parts.accounts.load());
@@ -86,7 +88,7 @@ Future<void> main(List<String> args) async {
       history: history,
       opener: parts.opener!,
       pictures: pictures,
-      loginItem: mac,
+      loginItem: loginItem,
       onLink: mac == null ? null : () => unawaited(mac.showWindow()),
     ),
   );

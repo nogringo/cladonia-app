@@ -32,15 +32,17 @@ class FakeLoginItem implements LoginItem {
 void main() {
   late AppHarness app;
 
+  Future<void> paired() => app.store.savePairing(
+    Pairing(
+      origin: Uri.parse('https://cladonia.net'),
+      deviceId: 7,
+      credential: 'secret',
+      keys: [_alice],
+    ),
+  );
+
   Future<void> open(WidgetTester tester, {LoginItem? loginItem}) async {
-    await app.store.savePairing(
-      Pairing(
-        origin: Uri.parse('https://cladonia.net'),
-        deviceId: 7,
-        credential: 'secret',
-        keys: [_alice],
-      ),
-    );
+    await paired();
     await app.start(tester, loginItem: loginItem);
     await tester.tap(find.byTooltip('Delivery'));
     await tester.pumpAndSettle();
@@ -86,6 +88,21 @@ void main() {
       isFalse,
       reason: 'off until approved in System Settings',
     );
+  });
+
+  testWidgets('the login switch is there as the screen opens', (tester) async {
+    app = AppHarness();
+    await paired();
+    await app.start(tester, loginItem: FakeLoginItem(true));
+
+    await tester.tap(find.byTooltip('Delivery'));
+    final screen = find.text('Last notification received');
+    for (var frame = 0; frame < 10 && screen.evaluate().isEmpty; frame++) {
+      await tester.pump();
+    }
+
+    expect(screen, findsOneWidget);
+    expect(find.text('Open at login'), findsOneWidget);
   });
 
   testWidgets('without login items, the switch does not show', (tester) async {
@@ -163,14 +180,7 @@ void main() {
   ) async {
     final background = FakeBackground()..optimized = false;
     app = AppHarness(background: background, distributor: FakeDistributor());
-    await app.store.savePairing(
-      Pairing(
-        origin: Uri.parse('https://cladonia.net'),
-        deviceId: 7,
-        credential: 'secret',
-        keys: [_alice],
-      ),
-    );
+    await paired();
     await app.start(tester);
     app.delivery.channel.value = Channel.connection;
     await tester.pumpAndSettle();

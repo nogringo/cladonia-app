@@ -34,7 +34,7 @@ class CladoniaApp extends StatefulWidget {
   final PicturesSetting pictures;
 
   /// Set on a computer.
-  final LoginItem? loginItem;
+  final LoginItemSetting? loginItem;
 
   /// Runs for each `cladonia://` link, such as to show a window closed to the
   /// menu bar.

@@ -293,6 +293,10 @@ class AppHarness {
     await accounts.load();
     await opener.load();
     await pictures.load();
+    final loginItemSetting = loginItem == null
+        ? null
+        : LoginItemSetting(loginItem);
+    await loginItemSetting?.load();
     await tester.pumpWidget(
       CladoniaApp(
         accounts: accounts,
@@ -300,7 +304,7 @@ class AppHarness {
         history: history,
         opener: opener,
         pictures: pictures,
-        loginItem: loginItem,
+        loginItem: loginItemSetting,
         links: links.stream,
       ),
     );

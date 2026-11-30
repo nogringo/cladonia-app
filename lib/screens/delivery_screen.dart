@@ -20,7 +20,7 @@ class DeliveryScreen extends StatefulWidget {
   final DeliveryController delivery;
 
   /// Set on a computer, where notifications arrive only while the app runs.
-  final LoginItem? loginItem;
+  final LoginItemSetting? loginItem;
 
   @override
   State<DeliveryScreen> createState() => _DeliveryScreenState();
@@ -30,9 +30,6 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   late final AppLifecycleListener _lifecycle;
   String? _distributor;
   _Test _test = _Test.idle;
-
-  /// Null where the system cannot open the app at login.
-  bool? _atLogin;
 
   @override
   void initState() {
@@ -48,19 +45,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     _loadLoginItem();
   }
 
-  /// Also after a visit to System Settings, where it can change.
-  void _loadLoginItem() => unawaited(() async {
-    final enabled = await widget.loginItem?.enabled();
-    if (mounted) setState(() => _atLogin = enabled);
-  }());
-
-  Future<void> _setLoginItem(bool enabled) async {
-    final loginItem = widget.loginItem;
-    if (loginItem == null) return;
-    setState(() => _atLogin = enabled);
-    final now = await loginItem.setEnabled(enabled);
-    if (mounted) setState(() => _atLogin = now);
-  }
+  void _loadLoginItem() => unawaited(widget.loginItem?.load());
 
   @override
   void dispose() {
@@ -135,13 +120,18 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
             ),
           ),
-          if (_atLogin case final atLogin?)
-            SwitchListTile(
-              secondary: const Icon(Icons.power_settings_new),
-              title: Text(l10n.openAtLogin),
-              subtitle: Text(l10n.openAtLoginNote),
-              value: atLogin,
-              onChanged: (value) => unawaited(_setLoginItem(value)),
+          if (widget.loginItem case final loginItem?)
+            ValueListenableBuilder(
+              valueListenable: loginItem,
+              builder: (context, atLogin, _) => atLogin == null
+                  ? const SizedBox.shrink()
+                  : SwitchListTile(
+                      secondary: const Icon(Icons.power_settings_new),
+                      title: Text(l10n.openAtLogin),
+                      subtitle: Text(l10n.openAtLoginNote),
+                      value: atLogin,
+                      onChanged: (value) => unawaited(loginItem.set(value)),
+                    ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

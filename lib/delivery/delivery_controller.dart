@@ -124,8 +124,17 @@ class DeliveryController {
     _following = true;
     await _reloadArrival();
     await _listen();
+    if (_interactive) await _assumeLastChannel();
     _accounts.addListener(_follow);
     _follow();
+  }
+
+  /// The channel this device used last, until the choice confirms it, so that
+  /// the app's first frame already shows it and its risks.
+  Future<void> _assumeLastChannel() async {
+    if (await _device.pairing() == null) return;
+    channel.value = (await _device.reception()).channel;
+    await _updateRisks();
   }
 
   /// For the engine UnifiedPush starts while the app is closed: shows what
