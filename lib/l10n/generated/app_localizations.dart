@@ -445,6 +445,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow in background'**
   String get allowInBackground;
+
+  /// Heading of the home screen when no notification reached the paired keys in the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing in the last 7 days'**
+  String get historyEmptyTitle;
+
+  /// Below the empty heading: where notifications will appear.
+  ///
+  /// In en, this message translates to:
+  /// **'What reaches your accounts on Cladonia shows here.'**
+  String get historyEmptyBody;
+
+  /// Shown instead of the list when the server could not be reached and the device kept nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'The notifications could not be loaded. Check the connection.'**
+  String get historyFailed;
+
+  /// Button that loads the notifications again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// Button at the end of the list that loads the next page of the last 7 days.
+  ///
+  /// In en, this message translates to:
+  /// **'Show older notifications'**
+  String get showOlder;
 }
 
 class _AppLocalizationsDelegate

@@ -11,6 +11,7 @@ import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
 import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/app_harness.dart';
@@ -349,5 +350,133 @@ void main() {
         expect(opened, isEmpty);
       },
     );
+  });
+
+  group('after a time without a connection', () {
+    final mark = DateTime.utc(2025, 11, 30, 10);
+    late List<Payload> received;
+
+    setUp(() {
+      received = [];
+      delivery = DeliveryController(
+        accounts: app.accounts,
+        device: app.device,
+        notifier: app.notifier,
+        l10n: AppLocalizationsEn.new,
+        connectionFor: connect,
+        catchUpDelay: Duration.zero,
+        onReceived: received.add,
+      );
+    });
+
+    Map<String, Object?> row(int id, String event, Duration after) {
+      final at = mark.add(after).millisecondsSinceEpoch ~/ 1000;
+      return {
+        'id': id,
+        'created_at': at,
+        'body': {
+          'v': 1,
+          'keys': [_alice],
+          'type': 'mention',
+          'at': at,
+          'id': event * 32,
+          'name': 'Bob',
+        },
+      };
+    }
+
+    void history(List<Map<String, Object?>> rows) => app.server.on(
+      'GET /api/device/notifications',
+      (_) => json({'notifications': rows}),
+    );
+
+    Future<void> connected() async {
+      await delivery.start();
+      await pumpEventQueue();
+      delivery.connection!.state.value = PushState.connected;
+      await pumpEventQueue();
+    }
+
+    test('what was missed shows as one notification', () async {
+      await paired();
+      await app.store.saveHistoryUpTo(mark);
+      history([
+        row(13, '0c', const Duration(minutes: 3)),
+        row(12, '0b', const Duration(minutes: 2)),
+        row(11, '0a', const Duration(minutes: -1)),
+      ]);
+
+      await connected();
+
+      final shown = app.notifier.shown.single;
+      expect(shown.text.title, '2 new notifications');
+      expect(shown.text.subtitle, 'Alice');
+      expect(received, hasLength(2));
+      expect(
+        await app.store.historyUpTo(),
+        mark.add(const Duration(minutes: 3)),
+      );
+    });
+
+    test('a single missed notification shows as itself', () async {
+      await paired();
+      await app.store.saveHistoryUpTo(mark);
+      history([row(12, '0b', const Duration(minutes: 2))]);
+
+      await connected();
+
+      expect(app.notifier.shown.single.text.title, 'Bob mentioned you');
+    });
+
+    test('what came through the connection is not counted again', () async {
+      await paired();
+      await connected();
+      receive(_message('reply'));
+      await pumpEventQueue();
+      // As if the push came while the history was being read.
+      await app.store.saveHistoryUpTo(mark);
+      history([
+        row(13, '0b', const Duration(hours: 1)),
+        {...row(12, '01', const Duration(minutes: 53))},
+      ]);
+
+      delivery.connection!.state.value = PushState.waiting;
+      delivery.connection!.state.value = PushState.connected;
+      await pumpEventQueue();
+
+      expect(app.notifier.shown.map((n) => n.text.title), [
+        'Alice replied',
+        'Bob mentioned you',
+      ]);
+    });
+
+    test('without a mark, nothing counts as missed', () async {
+      await paired();
+      history([row(12, '0b', const Duration(minutes: 2))]);
+
+      await connected();
+
+      expect(app.notifier.shown, isEmpty);
+      expect(
+        await app.store.historyUpTo(),
+        mark.add(const Duration(minutes: 2)),
+      );
+    });
+
+    test('each push moves the mark', () async {
+      await paired();
+      await app.store.saveHistoryUpTo(mark);
+      history([]);
+      await connected();
+
+      receive(_message('reply'));
+      await pumpEventQueue();
+
+      expect(
+        await app.store.historyUpTo(),
+        DateTime.fromMillisecondsSinceEpoch(1764500000 * 1000, isUtc: true),
+      );
+      expect(received.single.id, '01' * 32);
+    });
   });
 }

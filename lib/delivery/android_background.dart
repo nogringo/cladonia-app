@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../protocol/payload.dart';
 
 /// What keeps notifications coming on Android when no UnifiedPush
 /// distributor is installed: the connection runs in a foreground service,
@@ -23,6 +26,18 @@ class AndroidBackgroundChannel implements AndroidBackground {
   final AppLocalizations Function() _l10n;
 
   static const _channel = MethodChannel('cladonia/background');
+
+  /// [onReceived] gets what the service's engine shows while the app's
+  /// window is open.
+  void listen({required void Function(Payload payload) onReceived}) =>
+      _channel.setMethodCallHandler((call) async {
+        if (call.method != 'received') return;
+        try {
+          onReceived(Payload.fromJson(jsonDecode(call.arguments as String)));
+        } on FormatException {
+          // From another version of the app, during an update.
+        }
+      });
 
   @override
   Future<void> startConnection() {
@@ -55,6 +70,10 @@ class ConnectionServiceChannel {
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'reload') await onReload();
       });
+
+  /// Hands what this engine showed to the app's window, if it is open.
+  void forward(Payload payload) =>
+      _channel.invokeMethod('received', jsonEncode(payload.toJson())).ignore();
 
   /// Ends the service, once no key is paired anymore.
   Future<void> stop() => _channel.invokeMethod('stop');

@@ -58,10 +58,18 @@ class ConnectionService : Service() {
         engine.localizationPlugin.sendLocalesToFlutter(resources.configuration)
         channel = MethodChannel(engine.dartExecutor.binaryMessenger, "cladonia/connection").apply {
             setMethodCallHandler { call, result ->
-                if (call.method != "stop") return@setMethodCallHandler result.notImplemented()
-                result.success(null)
-                // Not from within a call of the engine it destroys.
-                Handler(Looper.getMainLooper()).post { stop(this@ConnectionService) }
+                when (call.method) {
+                    "received" -> {
+                        MainActivity.forward(call.arguments as String)
+                        result.success(null)
+                    }
+                    "stop" -> {
+                        result.success(null)
+                        // Not from within a call of the engine it destroys.
+                        Handler(Looper.getMainLooper()).post { stop(this@ConnectionService) }
+                    }
+                    else -> result.notImplemented()
+                }
             }
         }
         engine.dartExecutor.executeDartEntrypoint(

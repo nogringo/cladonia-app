@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../accounts/accounts_controller.dart';
 import '../device/device_service.dart';
 import '../device/device_store.dart';
+import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
@@ -36,6 +37,8 @@ class DeliveryController {
     this.background,
     this._interactive = true,
     this._endpointWait = const Duration(seconds: 30),
+    this._catchUpDelay = const Duration(seconds: 3),
+    this._onReceived,
   }) : _connectionFor = connectionFor ?? _connect;
 
   final AccountsController _accounts;
@@ -59,6 +62,13 @@ class DeliveryController {
   /// takes over.
   final Duration _endpointWait;
 
+  /// Between a connection and the look at its history, so that what the
+  /// server pushed meanwhile is not counted as missed.
+  final Duration _catchUpDelay;
+
+  /// Each event shown, for the list of notifications.
+  final void Function(Payload payload)? _onReceived;
+
   /// The channel in use, null while no key is paired.
   final channel = ValueNotifier<Channel?>(null);
 
@@ -70,6 +80,11 @@ class DeliveryController {
   Timer? _endpointTimer;
   List<String>? _distributorsSeen;
   DateTime? _checkedAt;
+  Timer? _catchUpTimer;
+  final _shown = <String>{};
+
+  static const _historyPage = 100;
+  static const _historyPages = 5;
 
   PushConnection? get connection => _connection;
 
@@ -246,16 +261,24 @@ class DeliveryController {
     final identity = '${pairing.origin} ${pairing.credential}';
     if (identity == _connectedAs) return;
     _connectedAs = identity;
+    _catchUpTimer?.cancel();
     unawaited(_connection?.stop());
-    _connection = _connectionFor(
+    final connection = _connectionFor(
       pairing,
       onMessage: (message) => unawaited(_received(message)),
       onDropped: _dropped,
-    )..start();
+    );
+    connection.state.addListener(() {
+      if (connection.state.value != PushState.connected) return;
+      _catchUpTimer?.cancel();
+      _catchUpTimer = Timer(_catchUpDelay, () => unawaited(_catchUp()));
+    });
+    _connection = connection..start();
   }
 
   Future<void> _closeConnection() async {
     _connectedAs = null;
+    _catchUpTimer?.cancel();
     final connection = _connection;
     _connection = null;
     await connection?.stop();
@@ -294,6 +317,70 @@ class DeliveryController {
       return;
     }
     await show(payload);
+    if (isEvent(payload)) {
+      _shown.add(payload.id!);
+      if (_shown.length > _historyPages * _historyPage) {
+        _shown.remove(_shown.first);
+      }
+      _onReceived?.call(payload);
+    }
+    // A summary stands for the events it held back.
+    if (payload.type != PayloadType.test) {
+      await _device.advanceHistoryUpTo(payload.at);
+    }
+  }
+
+  /// After a time without a connection, what reached the keys meanwhile shows
+  /// as one notification, or as itself when it is alone.
+  Future<void> _catchUp() async {
+    final pairing = _accounts.pairing;
+    if (pairing == null) return;
+    final upTo = await _device.historyUpTo();
+    final api = _device.api(pairing);
+    final missed = <HistoryEntry>[];
+    DateTime? newest;
+    int? before;
+    try {
+      pages:
+      for (var page = 0; page < _historyPages; page++) {
+        final entries = await api.history(before: before, limit: _historyPage);
+        for (final entry in entries) {
+          newest ??= entry.createdAt;
+          if (upTo == null || !entry.createdAt.isAfter(upTo)) break pages;
+          missed.add(entry);
+        }
+        if (entries.length < _historyPage) break;
+        before = entries.last.id;
+      }
+    } on Exception {
+      return;
+    }
+    if (newest != null) {
+      await _device.advanceHistoryUpTo(newest);
+    } else if (upTo == null) {
+      // An empty history: the device's clock, short of the server's.
+      await _device.advanceHistoryUpTo(DateTime.now());
+    }
+    // Without a mark, from before this version, nothing is known as missed.
+    if (upTo == null) return;
+    final items = [
+      for (final item in itemsOf(missed))
+        if (!_shown.contains(item.eventId)) item,
+    ];
+    if (items.isEmpty) return;
+    for (final item in items) {
+      _onReceived?.call(item.payload);
+    }
+    if (items.length == 1) return show(items.single.payload);
+    await show(
+      Payload(
+        version: 1,
+        keys: List.unmodifiable({for (final i in items) ...i.payload.keys}),
+        type: PayloadType.summary,
+        at: items.first.payload.at,
+        count: items.length,
+      ),
+    );
   }
 
   /// The server closes the connection of a device removed from the website,

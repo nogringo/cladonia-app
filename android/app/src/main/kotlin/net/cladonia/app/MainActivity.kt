@@ -24,30 +24,37 @@ class MainActivity : FlutterActivity() {
                 val strings = call.arguments as? Map<String, String> ?: emptyMap()
                 startActivityForResult(ScannerActivity.intent(this, strings), SCAN_REQUEST)
             }
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cladonia/background")
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "startConnection" -> try {
-                        @Suppress("UNCHECKED_CAST")
-                        ConnectionService.start(this, call.arguments as? Map<String, String> ?: emptyMap())
-                        result.success(null)
-                    } catch (error: IllegalStateException) {
-                        result.error("not_allowed", error.message, null)
-                    }
-                    "stopConnection" -> {
-                        ConnectionService.stop(this)
-                        result.success(null)
-                    }
-                    "batteryOptimized" -> result.success(
-                        !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
-                    )
-                    "allowInBackground" -> {
-                        allowInBackground()
-                        result.success(null)
-                    }
-                    else -> result.notImplemented()
+        val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cladonia/background")
+        channel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startConnection" -> try {
+                    @Suppress("UNCHECKED_CAST")
+                    ConnectionService.start(this, call.arguments as? Map<String, String> ?: emptyMap())
+                    result.success(null)
+                } catch (error: IllegalStateException) {
+                    result.error("not_allowed", error.message, null)
                 }
+                "stopConnection" -> {
+                    ConnectionService.stop(this)
+                    result.success(null)
+                }
+                "batteryOptimized" -> result.success(
+                    !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+                )
+                "allowInBackground" -> {
+                    allowInBackground()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
+        }
+        background = channel
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        background?.setMethodCallHandler(null)
+        background = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     // Asking directly is allowed on Zapstore and F-Droid; a Play Store build
@@ -73,7 +80,15 @@ class MainActivity : FlutterActivity() {
         pendingScan = null
     }
 
-    private companion object {
-        const val SCAN_REQUEST = 7301
+    companion object {
+        private const val SCAN_REQUEST = 7301
+
+        /** The window's channel, while it is open. */
+        private var background: MethodChannel? = null
+
+        /** What the connection's engine showed, for the window's list. */
+        fun forward(payload: String) {
+            background?.invokeMethod("received", payload)
+        }
     }
 }

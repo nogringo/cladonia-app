@@ -232,4 +232,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get allowInBackground => 'Allow in background';
+
+  @override
+  String get historyEmptyTitle => 'Nothing in the last 7 days';
+
+  @override
+  String get historyEmptyBody =>
+      'What reaches your accounts on Cladonia shows here.';
+
+  @override
+  String get historyFailed =>
+      'The notifications could not be loaded. Check the connection.';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get showOlder => 'Show older notifications';
 }

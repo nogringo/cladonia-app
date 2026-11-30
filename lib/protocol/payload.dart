@@ -100,6 +100,38 @@ class Payload {
 
   /// For a summary: how many notifications were held back.
   final int? count;
+
+  Map<String, Object?> toJson() => {
+    'v': version,
+    'keys': keys,
+    'type': type.name,
+    'at': at.millisecondsSinceEpoch ~/ 1000,
+    'id': ?id,
+    'thread': ?thread,
+    'author': ?author,
+    'name': ?name,
+    'picture': ?picture,
+    'content': ?content,
+    'amount_msat': ?amountMsat,
+    'link': ?link,
+    'count': ?count,
+  };
+
+  Payload copyWith({List<String>? keys, PayloadType? type}) => Payload(
+    version: version,
+    keys: keys ?? this.keys,
+    type: type ?? this.type,
+    at: at,
+    id: id,
+    thread: thread,
+    author: author,
+    name: name,
+    picture: picture,
+    content: content,
+    amountMsat: amountMsat,
+    link: link,
+    count: count,
+  );
 }
 
 T? _optional<T>(Map<String, Object?> json, String key) {

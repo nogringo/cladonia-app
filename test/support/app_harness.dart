@@ -10,6 +10,9 @@ import 'package:cladonia/delivery/unified_push.dart';
 import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';
+import 'package:cladonia/history/history_cache.dart';
+import 'package:cladonia/history/history_controller.dart';
+import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/profiles/profile_source.dart';
@@ -46,6 +49,19 @@ class FakeNotifier implements Notifier {
   @override
   Future<void> show(ShownNotification notification) async =>
       shown.add(notification);
+}
+
+class MemoryHistoryCache implements HistoryCache {
+  List<HistoryItem> items = [];
+
+  @override
+  Future<List<HistoryItem>> load() async => items;
+
+  @override
+  Future<void> save(List<HistoryItem> items) async => this.items = items;
+
+  @override
+  Future<void> clear() async => items = [];
 }
 
 class FakeDistributor implements Distributor {
@@ -141,10 +157,29 @@ class AppHarness {
     background: background,
   );
 
+  final cache = MemoryHistoryCache();
+  late final history = HistoryController(
+    accounts: accounts,
+    device: device,
+    cache: cache,
+  );
+
   Future<void> start(WidgetTester tester) async {
+    if (!server.handles('GET /api/device/notifications')) {
+      server.on(
+        'GET /api/device/notifications',
+        (_) => json({'notifications': []}),
+      );
+    }
+    await history.start();
     await accounts.load();
     await tester.pumpWidget(
-      CladoniaApp(accounts: accounts, delivery: delivery, links: links.stream),
+      CladoniaApp(
+        accounts: accounts,
+        delivery: delivery,
+        history: history,
+        links: links.stream,
+      ),
     );
     await tester.pumpAndSettle();
   }

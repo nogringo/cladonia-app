@@ -71,6 +71,8 @@ class DeviceService {
         keys: List.unmodifiable({...?current?.keys, paired.pubkey}),
       ),
     );
+    // What reached the new key before it was paired was never missed here.
+    await advanceHistoryUpTo(DateTime.now());
     return paired.pubkey;
   }
 
@@ -107,6 +109,15 @@ class DeviceService {
   }
 
   Future<Reception> reception() => _store.reception();
+
+  Future<DateTime?> historyUpTo() => _store.historyUpTo();
+
+  Future<void> advanceHistoryUpTo(DateTime at) async {
+    final current = await _store.historyUpTo();
+    if (current == null || at.isAfter(current)) {
+      await _store.saveHistoryUpTo(at);
+    }
+  }
 
   /// Keeps how this device receives its notifications, and tells the server.
   /// A [Reception] the server refuses is not kept: an [ApiException] 400

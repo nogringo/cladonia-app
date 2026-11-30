@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
 import 'delivery/delivery_controller.dart';
+import 'history/history_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'pairing/incoming_links.dart';
 import 'screens/home_screen.dart';
@@ -14,11 +15,13 @@ class CladoniaApp extends StatefulWidget {
     super.key,
     required this.accounts,
     required this.delivery,
+    required this.history,
     this.links,
   });
 
   final AccountsController accounts;
   final DeliveryController delivery;
+  final HistoryController history;
 
   /// The `cladonia://` links the system hands the app; tests pass their own.
   final Stream<Uri>? links;
@@ -36,7 +39,10 @@ class _CladoniaAppState extends State<CladoniaApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
-      onResume: () => unawaited(widget.delivery.resumed()),
+      onResume: () {
+        unawaited(widget.delivery.resumed());
+        unawaited(widget.history.refresh());
+      },
     );
   }
 
@@ -66,7 +72,11 @@ class _CladoniaAppState extends State<CladoniaApp> {
         links: widget.links,
         child: child!,
       ),
-      home: HomeScreen(accounts: widget.accounts, delivery: widget.delivery),
+      home: HomeScreen(
+        accounts: widget.accounts,
+        delivery: widget.delivery,
+        history: widget.history,
+      ),
     );
   }
 }

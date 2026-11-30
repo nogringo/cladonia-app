@@ -53,6 +53,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('Nothing in the last 7 days'), findsOneWidget);
+    await tester.tap(find.byTooltip('Accounts'));
+    await tester.pumpAndSettle();
     expect(find.text('Alice'), findsOneWidget);
     expect(find.text(shortNpub(_alice)), findsOneWidget);
     expect(app.profiles.asked, [Uri.parse('https://cladonia.net')]);
@@ -126,6 +129,8 @@ void main() {
     await paired();
     app.server.on('DELETE /api/device/keys/$_alice', (_) => empty());
     await app.start(tester);
+    await tester.tap(find.byTooltip('Accounts'));
+    await tester.pumpAndSettle();
     expect(find.text('Alice'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Options for Alice'));
@@ -142,6 +147,58 @@ void main() {
     expect(find.text('Alice'), findsNothing);
     expect(find.text('No account yet'), findsOneWidget);
     expect(await app.store.pairing(), isNull);
+  });
+
+  testWidgets('the home screen lists the notifications of every account', (
+    tester,
+  ) async {
+    final bob = 'bb' * 32;
+    await paired();
+    await app.store.savePairing(
+      (await app.store.pairing())!.withKeys([_alice, bob]),
+    );
+    final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    app.server.on(
+      'GET /api/device/notifications',
+      (_) => json({
+        'notifications': [
+          {
+            'id': 2,
+            'created_at': at,
+            'body': {
+              'v': 1,
+              'keys': [bob],
+              'type': 'reply',
+              'at': at,
+              'id': '02' * 32,
+              'name': 'Carol',
+              'content': 'Nice note',
+              'link': 'nostr:nevent1example',
+            },
+          },
+          {
+            'id': 1,
+            'created_at': at - 60,
+            'body': {
+              'v': 1,
+              'keys': [_alice],
+              'type': 'dm',
+              'at': at - 60,
+              'id': '01' * 32,
+            },
+          },
+        ],
+      }),
+    );
+
+    await app.start(tester);
+
+    expect(find.text('Carol replied'), findsOneWidget);
+    expect(find.text('Nice note'), findsOneWidget);
+    expect(find.text(shortNpub(bob)), findsOneWidget);
+    expect(find.text('New private message'), findsOneWidget);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Show older notifications'), findsNothing);
   });
 
   testWidgets('Android warns while battery optimization can cut the '

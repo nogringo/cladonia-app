@@ -14,6 +14,8 @@ class FakeServer {
     _routes[route] = answer;
   }
 
+  bool handles(String route) => _routes.containsKey(route);
+
   late final http.Client client = MockClient((request) async {
     requests.add(request);
     final answer = _routes['${request.method} ${request.url.path}'];

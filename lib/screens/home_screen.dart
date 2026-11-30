@@ -1,24 +1,37 @@
 import 'dart:async';
 
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
 import '../delivery/delivery_controller.dart';
+import '../delivery/notification_text.dart';
+import '../delivery/notifier.dart';
+import '../history/history_controller.dart';
+import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../pairing/add_account.dart';
 import '../pairing/pairing_dialog.dart';
 import '../pairing/qr_scanner.dart';
-import '../profiles/profile.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
-import '../theme.dart';
+import '../protocol/payload.dart';
+import 'accounts_screen.dart';
+import 'avatar.dart';
 
 enum _HomeAction { sendTest }
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.accounts, required this.delivery});
+  const HomeScreen({
+    super.key,
+    required this.accounts,
+    required this.delivery,
+    required this.history,
+  });
 
   final AccountsController accounts;
   final DeliveryController delivery;
+  final HistoryController history;
 
   Future<void> _sendTest(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -51,9 +64,13 @@ class HomeScreen extends StatelessWidget {
             actions: [
               if (hasKeys)
                 IconButton(
-                  icon: const Icon(Icons.person_add_alt_1),
-                  tooltip: l10n.addAccount,
-                  onPressed: () => _chooseHowToAdd(context, accounts),
+                  icon: const Icon(Icons.people_outline),
+                  tooltip: l10n.accountsTitle,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AccountsScreen(accounts: accounts),
+                    ),
+                  ),
                 ),
               if (hasKeys)
                 PopupMenuButton<_HomeAction>(
@@ -72,9 +89,10 @@ class HomeScreen extends StatelessWidget {
           body: switch ((accounts.loaded, hasKeys)) {
             (false, _) => const SizedBox.shrink(),
             (true, false) => _NoAccount(accounts: accounts),
-            (true, true) => _AccountList(
+            (true, true) => _Notifications(
               accounts: accounts,
               delivery: delivery,
+              history: history,
             ),
           },
         );
@@ -83,54 +101,170 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-Future<void> _scan(BuildContext context, AccountsController accounts) async {
-  final text = await scanQrCode(context);
-  if (text == null || !context.mounted) return;
-  final link = parsePairingLink(text);
-  if (link == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).notAPairingLink)),
+class _Notifications extends StatelessWidget {
+  const _Notifications({
+    required this.accounts,
+    required this.delivery,
+    required this.history,
+  });
+
+  final AccountsController accounts;
+  final DeliveryController delivery;
+  final HistoryController history;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: history,
+      builder: (context, _) {
+        final items = history.items;
+        final warning = _BackgroundWarning(delivery: delivery);
+        return RefreshIndicator(
+          onRefresh: history.refresh,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            children: [
+              warning,
+              if (items.isEmpty)
+                switch (history.status) {
+                  HistoryStatus.loading => const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  HistoryStatus.failed => _HistoryMessage.failed(history),
+                  HistoryStatus.ready => const _HistoryMessage.empty(),
+                },
+              for (final item in items)
+                _NotificationTile(item: item, accounts: accounts),
+              if (items.isNotEmpty && history.hasMore)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Center(
+                    child: TextButton(
+                      onPressed: history.loadMore,
+                      child: Text(AppLocalizations.of(context).showOlder),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
-    return;
   }
-  await showPairingDialog(context, accounts, link: link);
 }
 
-Future<void> _chooseHowToAdd(
-  BuildContext context,
-  AccountsController accounts,
-) async {
-  if (!canScanQrCodes) {
-    await showPairingDialog(context, accounts);
-    return;
-  }
-  final l10n = AppLocalizations.of(context);
-  final scan = await showModalBottomSheet<bool>(
-    context: context,
-    builder: (context) => SafeArea(
+class _HistoryMessage extends StatelessWidget {
+  const _HistoryMessage.empty() : history = null;
+
+  const _HistoryMessage.failed(HistoryController this.history);
+
+  /// Set when the list could not be read, to try again.
+  final HistoryController? history;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final history = this.history;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          ListTile(
-            leading: const Icon(Icons.qr_code_scanner),
-            title: Text(l10n.scanCode),
-            onTap: () => Navigator.of(context).pop(true),
+          if (history == null)
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.historyEmptyTitle,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          const SizedBox(height: 8),
+          Text(
+            history == null ? l10n.historyEmptyBody : l10n.historyFailed,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
           ),
-          ListTile(
-            leading: const Icon(Icons.content_paste),
-            title: Text(l10n.pasteLink),
-            onTap: () => Navigator.of(context).pop(false),
-          ),
+          if (history != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton(onPressed: history.refresh, child: Text(l10n.retry)),
+          ],
         ],
       ),
-    ),
-  );
-  if (scan == null || !context.mounted) return;
-  if (scan) {
-    await _scan(context, accounts);
-  } else {
-    await showPairingDialog(context, accounts);
+    );
   }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({required this.item, required this.accounts});
+
+  final HistoryItem item;
+  final AccountsController accounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final payload = item.payload;
+    final text = describe(payload, l10n, accountLabel: accounts.label);
+    final body = text.body;
+    final link = payload.link;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // With one account, it goes without saying.
+    final account = accounts.keys.length > 1 ? text.subtitle : null;
+    return ListTile(
+      leading: PersonAvatar(
+        name: payload.name,
+        picture: payload.picture,
+        icon: _iconOf(payload.type),
+      ),
+      title: Text(text.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: body == null && account == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (body != null)
+                  Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                if (account != null)
+                  Text(
+                    account,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: muted,
+                  ),
+              ],
+            ),
+      trailing: Text(_timeOf(context, payload.at), style: muted),
+      onTap: link == null ? null : () => unawaited(openEventLink(link)),
+    );
+  }
+}
+
+IconData _iconOf(PayloadType type) => switch (type) {
+  PayloadType.reply => Icons.reply,
+  PayloadType.mention => Icons.alternate_email,
+  PayloadType.reaction => Icons.favorite_border,
+  PayloadType.repost => Icons.repeat,
+  PayloadType.zap => Icons.bolt,
+  PayloadType.dm => Icons.mail_outline,
+  _ => Icons.notifications_none,
+};
+
+/// The time today, the day and time within the week.
+String _timeOf(BuildContext context, DateTime at) {
+  final locale = Localizations.localeOf(context).toLanguageTag();
+  final local = at.toLocal();
+  final now = DateTime.now();
+  final today = DateUtils.isSameDay(local, now);
+  return (today ? DateFormat.Hm(locale) : DateFormat.E(locale).add_Hm()).format(
+    local,
+  );
 }
 
 class _NoAccount extends StatelessWidget {
@@ -180,7 +314,7 @@ class _NoAccount extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.qr_code_scanner),
                       label: Text(l10n.scanCode),
-                      onPressed: () => _scan(context, accounts),
+                      onPressed: () => scanToPair(context, accounts),
                     ),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.content_paste),
@@ -193,43 +327,6 @@ class _NoAccount extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _AccountList extends StatelessWidget {
-  const _AccountList({required this.accounts, required this.delivery});
-
-  final AccountsController accounts;
-  final DeliveryController delivery;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        _BackgroundWarning(delivery: delivery),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Semantics(
-            header: true,
-            child: Text(
-              l10n.accountsTitle,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-        for (final pubkey in accounts.keys)
-          _AccountTile(
-            accounts: accounts,
-            pubkey: pubkey,
-            profile: accounts.profileOf(pubkey),
-          ),
-      ],
     );
   }
 }
@@ -329,112 +426,6 @@ class _BackgroundWarningState extends State<_BackgroundWarning> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-enum _AccountAction { remove }
-
-class _AccountTile extends StatelessWidget {
-  const _AccountTile({
-    required this.accounts,
-    required this.pubkey,
-    required this.profile,
-  });
-
-  final AccountsController accounts;
-  final String pubkey;
-  final Profile? profile;
-
-  Future<void> _remove(BuildContext context, String label) async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(l10n.removeAccountQuestion(label)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.remove),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      await accounts.remove(pubkey);
-    } on Exception {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.removeError)));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final name = profile?.name;
-    final npub = shortNpub(pubkey);
-    final label = name ?? npub;
-    return ListTile(
-      leading: _Avatar(name: name, picture: profile?.picture),
-      title: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: name == null ? const TextStyle(fontFamily: mono) : null,
-      ),
-      subtitle: name == null
-          ? null
-          : Text(
-              npub,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontFamily: mono,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-      trailing: PopupMenuButton<_AccountAction>(
-        tooltip: l10n.accountMenu(label),
-        onSelected: (action) => switch (action) {
-          _AccountAction.remove => _remove(context, label),
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: _AccountAction.remove,
-            child: Text(l10n.removeAccount),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.picture});
-
-  final String? name;
-  final String? picture;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final picture = this.picture;
-    final initial = name?.characters.first.toUpperCase();
-    return ExcludeSemantics(
-      child: CircleAvatar(
-        backgroundColor: scheme.secondaryContainer,
-        foregroundColor: scheme.onSecondaryContainer,
-        foregroundImage: picture == null ? null : NetworkImage(picture),
-        onForegroundImageError: picture == null ? null : (_, _) {},
-        child: initial == null ? const Icon(Icons.person) : Text(initial),
       ),
     );
   }

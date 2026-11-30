@@ -21,6 +21,7 @@ dependencies:
   http: ^1.6.0
   intl: ^0.20.3
   material_ui: ^1.11.1
+  path_provider: ^2.1.6
   pointycastle: ^4.0.0
   unifiedpush_android: ^3.5.1
   unifiedpush_platform_interface: ^4.1.0

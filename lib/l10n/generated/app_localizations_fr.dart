@@ -234,4 +234,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get allowInBackground => 'Autoriser en arrière-plan';
+
+  @override
+  String get historyEmptyTitle => 'Rien ces 7 derniers jours';
+
+  @override
+  String get historyEmptyBody =>
+      'Ce qui arrive à vos comptes sur Cladonia s\'affiche ici.';
+
+  @override
+  String get historyFailed =>
+      'Les notifications n\'ont pas pu être chargées. Vérifiez la connexion.';
+
+  @override
+  String get retry => 'Réessayer';
+
+  @override
+  String get showOlder => 'Afficher les notifications plus anciennes';
 }

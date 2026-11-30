@@ -320,5 +320,25 @@
   "allowInBackground": "Allow in background",
   "@allowInBackground": {
     "description": "Button of the warning: opens the system dialog that lets the app run in the background."
+  },
+  "historyEmptyTitle": "Nothing in the last 7 days",
+  "@historyEmptyTitle": {
+    "description": "Heading of the home screen when no notification reached the paired keys in the last 7 days."
+  },
+  "historyEmptyBody": "What reaches your accounts on Cladonia shows here.",
+  "@historyEmptyBody": {
+    "description": "Below the empty heading: where notifications will appear."
+  },
+  "historyFailed": "The notifications could not be loaded. Check the connection.",
+  "@historyFailed": {
+    "description": "Shown instead of the list when the server could not be reached and the device kept nothing."
+  },
+  "retry": "Try again",
+  "@retry": {
+    "description": "Button that loads the notifications again."
+  },
+  "showOlder": "Show older notifications",
+  "@showOlder": {
+    "description": "Button at the end of the list that loads the next page of the last 7 days."
   }
 }

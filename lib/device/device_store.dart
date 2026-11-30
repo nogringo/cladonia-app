@@ -124,6 +124,7 @@ class DeviceStore {
   static const _pairingEntry = 'pairing';
   static const _profilesEntry = 'profiles';
   static const _receptionEntry = 'reception';
+  static const _upToEntry = 'history_up_to';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -145,7 +146,22 @@ class DeviceStore {
   Future<void> savePairing(Pairing pairing) =>
       _secrets.write(_pairingEntry, jsonEncode(pairing.toJson()));
 
-  Future<void> clearPairing() => _secrets.delete(_pairingEntry);
+  Future<void> clearPairing() async {
+    await _secrets.delete(_pairingEntry);
+    await _secrets.delete(_upToEntry);
+  }
+
+  /// The server time up to which this device showed, or summed up, what
+  /// reached its keys. Several engines write it.
+  Future<DateTime?> historyUpTo() async {
+    final seconds = int.tryParse(await _secrets.read(_upToEntry) ?? '');
+    return seconds == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(seconds * 1000, isUtc: true);
+  }
+
+  Future<void> saveHistoryUpTo(DateTime at) =>
+      _secrets.write(_upToEntry, '${at.millisecondsSinceEpoch ~/ 1000}');
 
   /// A connection until a UnifiedPush distributor gives an endpoint.
   Future<Reception> reception() async {

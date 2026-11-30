@@ -15,8 +15,11 @@ import 'delivery/unified_push.dart';
 import 'device/device_service.dart';
 import 'device/device_store.dart';
 import 'device/this_device.dart';
+import 'history/history_cache.dart';
+import 'history/history_controller.dart';
 import 'l10n/system_locale.dart';
 import 'profiles/profile_source.dart';
+import 'protocol/payload.dart';
 import 'protocol/server.dart';
 
 Future<void> main(List<String> args) async {
@@ -28,19 +31,37 @@ Future<void> main(List<String> args) async {
   final parts = await _Parts.create(
     onTap: background ? (_) {} : (link) => unawaited(openEventLink(link)),
   );
-  final delivery = parts.delivery(
-    distributor: android ? UnifiedPushDistributor() : null,
-    background: android ? AndroidBackgroundChannel(systemLocalizations) : null,
-    interactive: !background,
-  );
   if (background) {
     await parts.accounts.load(refresh: false);
-    await delivery.listen();
+    await parts
+        .delivery(
+          distributor: android ? UnifiedPushDistributor() : null,
+          interactive: false,
+        )
+        .listen();
     return;
   }
+  final history = HistoryController(
+    accounts: parts.accounts,
+    device: parts.device,
+    cache: FileHistoryCache(),
+  );
+  final service = android
+      ? (AndroidBackgroundChannel(systemLocalizations)
+          ..listen(onReceived: history.received))
+      : null;
+  final delivery = parts.delivery(
+    distributor: android ? UnifiedPushDistributor() : null,
+    background: service,
+    interactive: true,
+    onReceived: history.received,
+  );
   await delivery.start();
+  unawaited(history.start());
   unawaited(parts.accounts.load());
-  runApp(CladoniaApp(accounts: parts.accounts, delivery: delivery));
+  runApp(
+    CladoniaApp(accounts: parts.accounts, delivery: delivery, history: history),
+  );
 }
 
 /// The engine of the Android foreground service that keeps the connection
@@ -56,7 +77,7 @@ Future<void> connectionMain() async {
   accounts.addListener(() {
     if (accounts.loaded && accounts.pairing == null) unawaited(service.stop());
   });
-  await parts.delivery(interactive: false).start();
+  await parts.delivery(interactive: false, onReceived: service.forward).start();
   await accounts.load();
 }
 
@@ -98,6 +119,7 @@ class _Parts {
     Distributor? distributor,
     AndroidBackground? background,
     required bool interactive,
+    void Function(Payload payload)? onReceived,
   }) => DeliveryController(
     accounts: accounts,
     device: device,
@@ -106,5 +128,6 @@ class _Parts {
     distributor: distributor,
     background: background,
     interactive: interactive,
+    onReceived: onReceived,
   );
 }

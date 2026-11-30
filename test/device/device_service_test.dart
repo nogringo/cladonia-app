@@ -96,6 +96,15 @@ void main() {
     expect(body['endpoint'], endpoint);
   });
 
+  test('what reached a key before pairing is not missed', () async {
+    answerPairing(_alice, credential: 'secret');
+    final before = DateTime.now().subtract(const Duration(seconds: 1));
+
+    await pair(_link());
+
+    expect((await service.historyUpTo())!.isAfter(before), isTrue);
+  });
+
   test('a second key joins the same device', () async {
     answerPairing(_alice, credential: 'secret');
     await pair(_link());
