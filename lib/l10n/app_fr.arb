@@ -58,6 +58,7 @@
   "joinCardRefused": "Votre demande a été refusée.",
   "joinCardNone": "Demandez un compte, ou attendez l'invitation d'un membre.",
   "joinCardAction": "Rejoindre",
+  "joinCardRequest": "Demander un compte",
   "accountNotMember": "Pas encore sur Cladonia",
   "accountsTitle": "Comptes",
   "pairingLinkLabel": "Lien d'appairage",

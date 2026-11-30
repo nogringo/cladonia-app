@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get joinCardAction;
 
+  /// Button of the home card of a key with no invitation and no request, which opens the joining screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for an account'**
+  String get joinCardRequest;
+
   /// Under a key without an account in the list of accounts.
   ///
   /// In en, this message translates to:

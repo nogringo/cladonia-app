@@ -34,6 +34,11 @@ class JoiningController extends ChangeNotifier {
       if (_memberships[key]?.member == false) key,
   ];
 
+  /// Whether every key of this device is known to have no account, so no
+  /// event can reach it.
+  bool get allOutsiders =>
+      _accounts.keys.isNotEmpty && outsiders.length == _accounts.keys.length;
+
   @override
   void dispose() {
     _accounts.removeListener(_followAccounts);

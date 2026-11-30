@@ -275,6 +275,10 @@
   "@joinCardAction": {
     "description": "Button of the home card, which opens the joining screen."
   },
+  "joinCardRequest": "Ask for an account",
+  "@joinCardRequest": {
+    "description": "Button of the home card of a key with no invitation and no request, which opens the joining screen."
+  },
   "accountNotMember": "Not on Cladonia yet",
   "@accountNotMember": {
     "description": "Under a key without an account in the list of accounts."

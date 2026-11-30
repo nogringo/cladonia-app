@@ -35,28 +35,46 @@ class JoiningCards extends StatelessWidget {
       builder: (context, _) => Column(
         children: [
           for (final key in joining.outsiders)
-            NoticeCard(
-              icon: Icon(Icons.how_to_reg, color: theme.colorScheme.primary),
-              title: l10n.joinCardTitle(accounts.label(key)),
-              body: _status(l10n, joining.of(key)!),
-              action: l10n.joinCardAction,
-              onAction: () => openJoining(context, joining, accounts, key),
-            ),
+            if (_status(l10n, joining.of(key)!) case (
+              :final body,
+              :final action,
+            ))
+              NoticeCard(
+                icon: Icon(
+                  Icons.person_add_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: l10n.joinCardTitle(accounts.label(key)),
+                body: body,
+                action: action,
+                onAction: () => openJoining(context, joining, accounts, key),
+              ),
         ],
       ),
     );
   }
 
-  static String _status(AppLocalizations l10n, Membership membership) {
+  static ({String body, String action}) _status(
+    AppLocalizations l10n,
+    Membership membership,
+  ) {
     if (membership.invitations.isNotEmpty) {
-      return l10n.joinCardInvited(membership.invitations.length);
+      return (
+        body: l10n.joinCardInvited(membership.invitations.length),
+        action: l10n.joinCardAction,
+      );
     }
     final request = membership.request;
     return switch (request?.state) {
-      RequestState.pending => l10n.joinCardPending,
-      RequestState.refused when !request!.allowsAnother(DateTime.now()) =>
-        l10n.joinCardRefused,
-      _ => l10n.joinCardNone,
+      RequestState.pending => (
+        body: l10n.joinCardPending,
+        action: l10n.joinCardAction,
+      ),
+      RequestState.refused when !request!.allowsAnother(DateTime.now()) => (
+        body: l10n.joinCardRefused,
+        action: l10n.joinCardAction,
+      ),
+      _ => (body: l10n.joinCardNone, action: l10n.joinCardRequest),
     };
   }
 }

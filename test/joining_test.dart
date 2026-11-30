@@ -15,6 +15,7 @@ final _secret = '01' * 32;
 final _pubkey = Bip340Signer(_secret).publicKey;
 final _sponsor = 'cd' * 32;
 const _card = 'Dana is not on Cladonia yet';
+const _emptyHistory = 'Nothing in the last 7 days';
 
 Map<String, Object?> _request(String state, {int? againFrom}) => {
   'state': state,
@@ -54,8 +55,8 @@ void main() {
     });
   });
 
-  Future<void> openJoining(WidgetTester tester) async {
-    await tester.tap(find.text('Join'));
+  Future<void> openJoining(WidgetTester tester, String button) async {
+    await tester.tap(find.text(button));
     await tester.pumpAndSettle();
     expect(find.text('Join Cladonia'), findsOneWidget);
   }
@@ -78,7 +79,8 @@ void main() {
       find.text("Ask for an account, or wait for a member's invitation."),
       findsOneWidget,
     );
-    await openJoining(tester);
+    expect(find.text(_emptyHistory), findsNothing);
+    await openJoining(tester, 'Ask for an account');
     await tester.tap(find.text('Send the request'));
     await tester.pump();
     expect(find.text('Write a few words first.'), findsOneWidget);
@@ -117,7 +119,7 @@ void main() {
     await app.start(tester);
 
     expect(find.text('An invitation is waiting for you.'), findsOneWidget);
-    await openJoining(tester);
+    await openJoining(tester, 'Join');
     expect(find.text('Carol invites you'), findsOneWidget);
     await tester.tap(find.text('Accept'));
     await tester.pumpAndSettle();
@@ -133,7 +135,7 @@ void main() {
     await app.start(tester);
 
     expect(find.text('Your request was refused.'), findsOneWidget);
-    await openJoining(tester);
+    await openJoining(tester, 'Join');
 
     expect(find.textContaining('You can ask again from'), findsOneWidget);
     expect(find.text('Send the request'), findsNothing);
@@ -171,6 +173,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(_card), findsNothing);
+    expect(find.text(_emptyHistory), findsOneWidget);
   });
 
   testWidgets('a key paired from the website is not asked about', (

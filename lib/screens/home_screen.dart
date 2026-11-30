@@ -140,7 +140,7 @@ class _Notifications extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([history, opener]),
+      listenable: Listenable.merge([history, opener, joining]),
       builder: (context, _) {
         final items = history.items;
         final warning = DeliveryWarnings(delivery: delivery);
@@ -154,7 +154,7 @@ class _Notifications extends StatelessWidget {
             children: [
               warning,
               JoiningCards(joining: joining, accounts: accounts),
-              if (items.isEmpty)
+              if (items.isEmpty && !joining.allOutsiders)
                 switch (history.status) {
                   HistoryStatus.loading => const Padding(
                     padding: EdgeInsets.all(32),

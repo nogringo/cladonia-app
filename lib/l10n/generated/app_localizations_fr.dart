@@ -214,6 +214,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get joinCardAction => 'Rejoindre';
 
   @override
+  String get joinCardRequest => 'Demander un compte';
+
+  @override
   String get accountNotMember => 'Pas encore sur Cladonia';
 
   @override
