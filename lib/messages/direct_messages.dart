@@ -13,9 +13,10 @@ import '../protocol/payload.dart';
 
 abstract interface class MessageOpener {
   /// [payload] with the sender and the text of its direct message, or that
-  /// same [payload] when this device cannot read it. Null when it must not
-  /// show: the device's own copy, an old message written again, or no message
-  /// at all. Without [event], the event is read from the service.
+  /// same [payload] when this device cannot decrypt it. Null when it must not
+  /// show: the device's own copy, an old message written again, or a wrap
+  /// that decrypts to no message at all. Without [event], the event is read
+  /// from the service.
   Future<Payload?> open(Payload payload, {Map<String, Object?>? event});
 }
 
@@ -75,7 +76,7 @@ class DirectMessages implements MessageOpener {
         .firstOrNull;
     if (pairing == null || login == null) return payload;
     final signer = _signerOf(login);
-    final _Message message;
+    final _Message? message;
     try {
       final event = Nip01Event.fromJson(
         given ?? await _device.api(pairing).message(id),
@@ -89,7 +90,8 @@ class DirectMessages implements MessageOpener {
     } finally {
       unawaited(signer.dispose());
     }
-    if (message.sender == login.pubkey ||
+    if (message == null ||
+        message.sender == login.pubkey ||
         !_shown.contains(message.kind) ||
         message.createdAt.isBefore(payload.at.subtract(maxAge))) {
       return null;
@@ -106,21 +108,25 @@ class DirectMessages implements MessageOpener {
     );
   }
 
-  Future<_Message> _unwrap(Nip01Event wrap, NostrSigner signer) async {
-    final seal = Nip01Event.tryFromJson(
-      jsonDecode(await _decrypt(signer, wrap.content, wrap.pubkey)),
-    );
+  /// Null for a wrap that holds no message, such as a mail client's label,
+  /// wrapped without a seal.
+  Future<_Message?> _unwrap(Nip01Event wrap, NostrSigner signer) async {
+    final seal = _eventIn(await _decrypt(signer, wrap.content, wrap.pubkey));
     if (seal == null || seal.kind != _seal || !await _verifier.verify(seal)) {
-      throw const FormatException('not a seal');
+      return null;
     }
-    final rumor = Nip01Event.tryFromJson(
-      jsonDecode(await _decrypt(signer, seal.content, seal.pubkey)),
-    );
+    final rumor = _eventIn(await _decrypt(signer, seal.content, seal.pubkey));
     // A rumor is signed by no one: only the seal tells who wrote it (NIP-17).
-    if (rumor == null || rumor.pubkey != seal.pubkey) {
-      throw const FormatException('not the rumor of its seal');
-    }
+    if (rumor == null || rumor.pubkey != seal.pubkey) return null;
     return _Message.of(rumor, rumor.content);
+  }
+
+  static Nip01Event? _eventIn(String plaintext) {
+    try {
+      return Nip01Event.tryFromJson(jsonDecode(plaintext));
+    } on FormatException {
+      return null;
+    }
   }
 
   Future<_Message> _nip04(Nip01Event event, NostrSigner signer) async {

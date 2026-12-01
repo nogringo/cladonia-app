@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- Labels from a Nostr mail app (read, folder, star) could show as "New private message" on the accounts you logged in with in the app. Anything the app decrypts that is not a private message no longer notifies you or shows in the list.
+
 ## [0.2.0] - 2026-12-01
 
 ### Changed

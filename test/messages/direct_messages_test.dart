@@ -49,6 +49,11 @@ Future<Nip01Event> _wrap(
       ),
     ),
   );
+  return _giftWrap(to, seal.toJsonString());
+}
+
+/// A NIP-59 gift wrap of [plaintext], whatever it holds.
+Future<Nip01Event> _giftWrap(String to, String plaintext) async {
   final wrapper = _newSigner();
   return wrapper.sign(
     Nip01Event(
@@ -58,7 +63,7 @@ Future<Nip01Event> _wrap(
         ['p', to],
       ],
       content: await wrapper.encryptNip44(
-        plaintext: seal.toJsonString(),
+        plaintext: plaintext,
         recipientPubkey: to,
       ),
     ),
@@ -186,7 +191,7 @@ void main() {
     }
   });
 
-  test('a rumor that claims another author stays unread', () async {
+  test('a rumor that claims another author notifies no one', () async {
     final bob = _newSigner();
     final forged = await _wrap(
       alice,
@@ -195,8 +200,38 @@ void main() {
       claimedAuthor: bob.publicKey,
     );
     served(forged);
-    final payload = notified(forged);
-    expect(await messages().open(payload), same(payload));
+    expect(await messages().open(notified(forged)), isNull);
+  });
+
+  test('a wrap that holds no message notifies no one', () async {
+    // A mail client's label: signed, then wrapped to its author without a seal.
+    final label = await me.sign(
+      Nip01Event(
+        pubkey: me.publicKey,
+        kind: 1985,
+        tags: [
+          ['L', 'mail'],
+          ['l', 'read', 'mail'],
+        ],
+        content: '',
+      ),
+    );
+    final seal = await alice.sign(
+      Nip01Event(pubkey: alice.publicKey, kind: 13, content: 'sealed'),
+    );
+    final other = await alice.sign(
+      Nip01Event(pubkey: alice.publicKey, kind: 13, content: 'other'),
+    );
+    final badSeal = {...seal.toJson(), 'sig': other.sig};
+    for (final plaintext in [
+      label.toJsonString(),
+      jsonEncode(badSeal),
+      'not json',
+    ]) {
+      final wrap = await _giftWrap(me.publicKey, plaintext);
+      served(wrap);
+      expect(await messages().open(notified(wrap)), isNull, reason: plaintext);
+    }
   });
 
   test('without a login, the message, or an answer, it stays unread', () async {
