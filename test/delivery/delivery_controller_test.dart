@@ -7,7 +7,6 @@ import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/push_connection.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
-import 'package:cladonia/messages/direct_messages.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
@@ -27,13 +26,6 @@ Uint8List _message(String name) =>
 
 final _alice = 'ab' * 32;
 final _bob = 'bc' * 32;
-
-class _FakeOpener implements MessageOpener {
-  Payload? Function(Payload payload) answer = (payload) => payload;
-
-  @override
-  Future<Payload?> open(Payload payload) async => answer(payload);
-}
 
 void main() {
   late AppHarness app;
@@ -145,7 +137,8 @@ void main() {
     'a private message shows as the device read it, or not at all',
     () async {
       await paired();
-      final opener = _FakeOpener();
+      final opener = FakeOpener();
+      final listed = <Payload>[];
       final reading = DeliveryController(
         accounts: app.accounts,
         device: app.device,
@@ -153,6 +146,7 @@ void main() {
         l10n: AppLocalizationsEn.new,
         connectionFor: connect,
         messages: opener,
+        onReceived: listed.add,
       );
       addTearDown(reading.stop);
       await reading.start();
@@ -169,12 +163,16 @@ void main() {
       expect(app.notifier.shown.single.text.title, 'Private message from Bob');
       expect(app.notifier.shown.single.text.body, 'Lunch?');
       expect(app.notifier.shown.single.mutes, isEmpty);
+      // The list takes it decrypted, so it is not decrypted again.
+      expect(listed.single.content, 'Lunch?');
 
       // A copy of a message sent from this key, or an old one.
       opener.answer = (_) => null;
       receive(_message('dm'));
       await pumpEventQueue();
       expect(app.notifier.shown, hasLength(1));
+      expect(listed, hasLength(1));
+      expect(reading.lastArrival.value, isNotNull);
     },
   );
 

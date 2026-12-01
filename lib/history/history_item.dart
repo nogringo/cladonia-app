@@ -4,12 +4,17 @@ import '../protocol/payload.dart';
 /// One event in the list: the server keeps a row per key, the push names
 /// every key at once, and both become one item.
 class HistoryItem {
-  const HistoryItem({required this.payload, this.serverId});
+  const HistoryItem({
+    required this.payload,
+    this.serverId,
+    this.hidden = false,
+  });
 
   factory HistoryItem.fromJson(Map<String, Object?> json) => switch (json) {
     {'payload': Map<String, Object?> payload} => HistoryItem(
       payload: Payload.fromJson(payload),
       serverId: json['server_id'] as int?,
+      hidden: json['hidden'] == true,
     ),
     _ => throw const FormatException('invalid history item'),
   };
@@ -20,19 +25,31 @@ class HistoryItem {
   /// arrived by push and was not read from the history yet.
   final int? serverId;
 
+  /// A direct message this device decrypted and keeps out of the list: its
+  /// own copy, an old message written again, or no message at all.
+  final bool hidden;
+
   String get eventId => payload.id!;
 
-  HistoryItem merge(HistoryItem other) => HistoryItem(
-    payload: mergePayloads(payload, other.payload),
-    serverId: switch ((serverId, other.serverId)) {
-      (final a?, final b?) => a < b ? a : b,
-      (final a, final b) => a ?? b,
-    },
-  );
+  /// A direct message this device decrypted, shown or [hidden].
+  bool get read => hidden || payload.participants != null;
+
+  HistoryItem merge(HistoryItem other) {
+    final (first, second) = other.read && !read ? (other, this) : (this, other);
+    return HistoryItem(
+      payload: mergePayloads(first.payload, second.payload),
+      serverId: switch ((serverId, other.serverId)) {
+        (final a?, final b?) => a < b ? a : b,
+        (final a, final b) => a ?? b,
+      },
+      hidden: hidden || other.hidden,
+    );
+  }
 
   Map<String, Object?> toJson() => {
     'payload': payload.toJson(),
     'server_id': ?serverId,
+    if (hidden) 'hidden': true,
   };
 }
 

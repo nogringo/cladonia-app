@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 
 import '../accounts/accounts_controller.dart';
 import '../device/device_service.dart';
+import '../messages/direct_messages.dart';
+import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import 'history_cache.dart';
 import 'history_item.dart';
@@ -18,18 +20,27 @@ class HistoryController extends ChangeNotifier {
     required this._accounts,
     required this._device,
     required this._cache,
+    this._messages,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
   final AccountsController _accounts;
   final DeviceService _device;
   final HistoryCache _cache;
+
+  /// Decrypts direct messages for the keys this device logged in with.
+  final MessageOpener? _messages;
   final DateTime Function() _now;
 
   static const pageSize = 50;
   static const kept = Duration(days: 7);
   static const maxItems = 500;
 
+  /// In a row, before the signer is left alone until the next refresh.
+  static const _maxFailures = 3;
+
+  /// Every item, the hidden ones included, so that they stay hidden.
+  List<HistoryItem> _all = const [];
   List<HistoryItem> _items = const [];
   HistoryStatus _status = HistoryStatus.loading;
   bool _hasMore = false;
@@ -38,6 +49,13 @@ class HistoryController extends ChangeNotifier {
   Future<void> _saving = Future.value();
   String? _pairedAs;
   List<String> _keys = const [];
+
+  /// The events of direct messages the history gave, until they are read.
+  final _events = <String, Map<String, Object?>>{};
+
+  /// Direct messages that could not be read since the last refresh.
+  final _unread = <String>{};
+  bool _reading = false;
 
   List<HistoryItem> get items => _items;
   HistoryStatus get status => _status;
@@ -53,7 +71,7 @@ class HistoryController extends ChangeNotifier {
     } on Exception {
       cached = [];
     }
-    _items = _tidy(cached, _keys);
+    _use(_tidy(cached, _keys));
     if (_items.isNotEmpty) _status = HistoryStatus.ready;
     notifyListeners();
     _accounts.addListener(_follow);
@@ -66,7 +84,7 @@ class HistoryController extends ChangeNotifier {
 
   Future<void> loadMore() async {
     final pairing = _accounts.pairing;
-    final before = _items
+    final before = _all
         .map((item) => item.serverId)
         .nonNulls
         .fold<int?>(null, (smallest, id) => min(smallest ?? id, id));
@@ -79,7 +97,8 @@ class HistoryController extends ChangeNotifier {
           .api(pairing)
           .history(before: before, limit: pageSize);
       if (!_isCurrent(pairing.credential)) return;
-      final byId = {for (final item in _items) item.eventId: item};
+      _remember(entries);
+      final byId = {for (final item in _all) item.eventId: item};
       for (final item in itemsOf(entries)) {
         byId.update(
           item.eventId,
@@ -96,11 +115,12 @@ class HistoryController extends ChangeNotifier {
     }
   }
 
-  /// What this device received, by push or over its connection.
+  /// What this device received, by push or over its connection, already
+  /// decrypted when it is a direct message the notification could read.
   void received(Payload payload) {
     if (!isEvent(payload) || _accounts.pairing == null) return;
     final item = HistoryItem(payload: payload);
-    final byId = {for (final item in _items) item.eventId: item};
+    final byId = {for (final item in _all) item.eventId: item};
     byId.update(
       item.eventId,
       (existing) => existing.merge(item),
@@ -114,7 +134,7 @@ class HistoryController extends ChangeNotifier {
     if (!_accounts.loaded) return;
     final pairing = _accounts.pairing;
     if (pairing == null) {
-      if (_pairedAs == null && _items.isEmpty) {
+      if (_pairedAs == null && _all.isEmpty) {
         _status = HistoryStatus.ready;
         notifyListeners();
         return;
@@ -123,7 +143,8 @@ class HistoryController extends ChangeNotifier {
       _keys = const [];
       _hasMore = false;
       _status = HistoryStatus.ready;
-      _items = const [];
+      _use(const []);
+      _events.clear();
       _saving = _saving.then((_) => _cache.clear()).catchError((_) {});
       notifyListeners();
       return;
@@ -135,51 +156,131 @@ class HistoryController extends ChangeNotifier {
         identity != _pairedAs || keys.any((key) => !_keys.contains(key));
     _pairedAs = identity;
     _keys = keys;
-    _set(_items);
+    _set(_all);
     if (added) unawaited(refresh());
   }
 
   Future<void> _refresh() async {
     final pairing = _accounts.pairing;
     if (pairing == null) return;
-    final List<HistoryItem> fetched;
-    final bool full;
+    final List<HistoryEntry> entries;
     try {
-      final entries = await _device.api(pairing).history(limit: pageSize);
-      fetched = itemsOf(entries);
-      full = entries.length == pageSize;
+      entries = await _device.api(pairing).history(limit: pageSize);
     } on Exception {
       if (_items.isEmpty) _status = HistoryStatus.failed;
       notifyListeners();
       return;
     }
     if (!_isCurrent(pairing.credential)) return;
+    final known = {for (final item in _all) item.eventId: item};
+    final fetched = [
+      for (final item in itemsOf(entries))
+        if (known[item.eventId] case final old? when old.read)
+          old.merge(item)
+        else
+          item,
+    ];
+    final full = entries.length == pageSize;
     final ids = {for (final item in fetched) item.eventId};
     final newest = fetched.firstOrNull?.payload.at;
     // Older pages are read again on demand, so that no gap opens between
     // them and the first one. What arrived since the request stays.
     final arrived = [
-      for (final item in _items)
+      for (final item in _all)
         if (item.serverId == null &&
             !ids.contains(item.eventId) &&
             (newest == null || !item.payload.at.isBefore(newest)))
           item,
     ];
+    _remember(entries);
+    _unread.clear();
     _hasMore = full;
     _status = HistoryStatus.ready;
     _set([...fetched, ...arrived]);
   }
 
+  void _remember(List<HistoryEntry> entries) {
+    for (final entry in entries) {
+      if ((entry.payload.id, entry.event) case (final id?, final event?)) {
+        _events[id] = event;
+      }
+    }
+  }
+
+  /// Decrypts the direct messages of the keys this device logged in with,
+  /// one at a time. What it read is kept, so it is never asked again.
+  Future<void> _read() async {
+    final messages = _messages;
+    if (messages == null || _reading) return;
+    _reading = true;
+    final pairedAs = _pairedAs;
+    try {
+      final logins = (await _device.logins()).keys.toSet();
+      var failures = 0;
+      while (failures < _maxFailures) {
+        final next = _all
+            .where(
+              (item) =>
+                  item.payload.type == PayloadType.dm &&
+                  !item.read &&
+                  !_unread.contains(item.eventId) &&
+                  item.payload.keys.any(logins.contains),
+            )
+            .firstOrNull;
+        if (next == null) break;
+        final payload = next.payload;
+        final opened = await messages.open(
+          payload,
+          event: _events[next.eventId],
+        );
+        if (_pairedAs != pairedAs) return;
+        if (opened != null && opened.participants == null) {
+          _unread.add(next.eventId);
+          failures++;
+          continue;
+        }
+        failures = 0;
+        _events.remove(next.eventId);
+        _set([
+          for (final item in _all)
+            if (item.eventId != next.eventId)
+              item
+            else
+              HistoryItem(
+                payload: (opened ?? item.payload).copyWith(
+                  keys: item.payload.keys,
+                ),
+                serverId: item.serverId,
+                hidden: opened == null,
+              ),
+        ]);
+      }
+    } on Exception {
+      // The logins could not be read: tried again at the next change.
+    } finally {
+      _reading = false;
+    }
+  }
+
   bool _isCurrent(String credential) =>
       _accounts.pairing?.credential == credential;
 
+  void _use(List<HistoryItem> all) {
+    _all = all;
+    _items = List.unmodifiable([
+      for (final item in all)
+        if (!item.hidden) item,
+    ]);
+  }
+
   void _set(List<HistoryItem> items) {
-    _items = _tidy(items, _keys);
+    _use(_tidy(items, _keys));
     notifyListeners();
-    final snapshot = _items;
+    final snapshot = _all;
     _saving = _saving
         .then((_) => _cache.save(snapshot))
         .catchError((Object _) {});
+    unawaited(_read());
   }
 
   /// Newest first, within 7 days, for the keys still paired.
@@ -200,6 +301,7 @@ class HistoryController extends ChangeNotifier {
             : HistoryItem(
                 payload: item.payload.copyWith(keys: concerned),
                 serverId: item.serverId,
+                hidden: item.hidden,
               ),
       );
     }

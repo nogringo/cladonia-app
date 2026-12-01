@@ -55,6 +55,7 @@ Future<void> main(List<String> args) async {
     accounts: parts.accounts,
     device: parts.device,
     cache: FileHistoryCache(),
+    messages: parts.messages,
   );
   final joining = JoiningController(
     accounts: parts.accounts,
@@ -259,10 +260,12 @@ class _Parts {
     interactive: interactive,
     onReceived: onReceived,
     pictures: NetworkPictures(http.Client()),
-    messages: DirectMessages(
-      device: device,
-      signerOf: accounts.signers.of,
-      profiles: profiles,
-    ),
+    messages: messages,
+  );
+
+  late final messages = DirectMessages(
+    device: device,
+    signerOf: accounts.signers.of,
+    profiles: profiles,
   );
 }

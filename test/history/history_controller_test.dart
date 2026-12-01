@@ -1,6 +1,7 @@
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/history/history_controller.dart';
 import 'package:cladonia/history/history_item.dart';
+import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -31,6 +32,12 @@ Map<String, Object?> _row(
     'id': event * 32,
     'name': 'Alice',
   },
+};
+
+/// A direct message's row, with its event as the server gives it.
+Map<String, Object?> _dm(int id, String event) => {
+  ..._row(id, event, type: 'dm'),
+  'event': {'id': event * 32, 'kind': 1059},
 };
 
 Payload _push(String event, {Duration ago = Duration.zero}) => Payload(
@@ -220,5 +227,99 @@ void main() {
 
     expect(history.items, isEmpty);
     expect(app.cache.items, isEmpty);
+  });
+
+  group('private messages', () {
+    late FakeOpener opener;
+
+    setUp(() async {
+      opener = FakeOpener();
+      history = HistoryController(
+        accounts: app.accounts,
+        device: app.device,
+        cache: app.cache,
+        messages: opener,
+        now: () => _now,
+      );
+      await app.store.saveLogins({
+        _alice: StoredLogin(
+          PrivateKeyLogin(pubkey: _alice, privateKey: '11' * 32),
+        ),
+      });
+    });
+
+    List<String> opened() => [
+      for (final id in opener.opened) id.substring(0, 2),
+    ];
+
+    test('show decrypted, and a copy of my own leaves the list', () async {
+      opener.answer = (payload) => switch (payload.id!.substring(0, 2)) {
+        '01' => payload.copyWith(
+          author: _bob,
+          name: 'Bob',
+          content: 'Lunch?',
+          participants: [_alice, _bob],
+        ),
+        '02' => null,
+        _ => payload,
+      };
+      answer([_dm(13, '01'), _dm(12, '02'), _dm(11, '03'), _row(10, '04')]);
+      await paired();
+
+      expect(events(), ['01', '03', '04']);
+      expect(history.items.first.payload.content, 'Lunch?');
+      expect(opened(), ['01', '02', '03']);
+      // The history gave the events: nothing was read from the server.
+      expect(opener.events.first, {'id': '01' * 32, 'kind': 1059});
+      expect(
+        app.cache.items.where((item) => item.hidden).single.eventId,
+        '02' * 32,
+      );
+
+      // What was read stays read; only the unread one is tried again.
+      await history.refresh();
+      await pumpEventQueue();
+      expect(events(), ['01', '03', '04']);
+      expect(history.items.first.payload.content, 'Lunch?');
+      expect(opened(), ['01', '02', '03', '03']);
+    });
+
+    test('a signer that keeps failing is left alone until a refresh', () async {
+      answer([for (var id = 15; id > 10; id--) _dm(id, '0${id - 10}')]);
+      await paired();
+      expect(opened(), hasLength(3));
+      expect(history.items, hasLength(5));
+
+      await history.refresh();
+      await pumpEventQueue();
+      expect(opened(), hasLength(6));
+    });
+
+    test('keys without a login stay as the server says', () async {
+      await app.store.saveLogins({});
+      answer([_dm(10, '01')]);
+      await paired();
+      expect(opener.opened, isEmpty);
+      expect(events(), ['01']);
+    });
+
+    test(
+      'a message the notification decrypted is not decrypted again',
+      () async {
+        answer([]);
+        await paired();
+        history.received(
+          _push('05').copyWith(
+            type: PayloadType.dm,
+            author: _bob,
+            content: 'Hi',
+            participants: [_alice, _bob],
+          ),
+        );
+        await pumpEventQueue();
+        expect(history.items.single.payload.content, 'Hi');
+        expect(opener.opened, isEmpty);
+      },
+    );
   });
 }

@@ -12,10 +12,11 @@ import '../profiles/profile_source.dart';
 import '../protocol/payload.dart';
 
 abstract interface class MessageOpener {
-  /// [payload] with the sender and the text of its direct message, or as it
-  /// came when this device cannot read it. Null when it must not notify: the
-  /// device's own copy, an old message written again, or no message at all.
-  Future<Payload?> open(Payload payload);
+  /// [payload] with the sender and the text of its direct message, or that
+  /// same [payload] when this device cannot read it. Null when it must not
+  /// show: the device's own copy, an old message written again, or no message
+  /// at all. Without [event], the event is read from the service.
+  Future<Payload?> open(Payload payload, {Map<String, Object?>? event});
 }
 
 /// Decrypts direct messages with the logins this device holds. The service
@@ -53,17 +54,21 @@ class DirectMessages implements MessageOpener {
   static const _maxContent = 1000;
 
   @override
-  Future<Payload?> open(Payload payload) async {
+  Future<Payload?> open(Payload payload, {Map<String, Object?>? event}) async {
     final id = payload.id;
     if (payload.type != PayloadType.dm || id == null) return payload;
     try {
-      return await _read(payload, id);
+      return await _read(payload, id, event);
     } on Exception {
       return payload;
     }
   }
 
-  Future<Payload?> _read(Payload payload, String id) async {
+  Future<Payload?> _read(
+    Payload payload,
+    String id,
+    Map<String, Object?>? given,
+  ) async {
     final pairing = await _device.pairing();
     final logins = await _device.logins();
     final login = [for (final key in payload.keys) ?logins[key]?.login]
@@ -72,7 +77,9 @@ class DirectMessages implements MessageOpener {
     final signer = _signerOf(login);
     final _Message message;
     try {
-      final event = Nip01Event.fromJson(await _device.api(pairing).message(id));
+      final event = Nip01Event.fromJson(
+        given ?? await _device.api(pairing).message(id),
+      );
       if (event.id != id || !event.hasValidId) return payload;
       message = switch (event.kind) {
         _giftWrap => await _unwrap(event, signer),

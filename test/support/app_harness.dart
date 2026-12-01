@@ -20,11 +20,13 @@ import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/joining/joining_controller.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/login/signers.dart';
+import 'package:cladonia/messages/direct_messages.dart';
 import 'package:cladonia/opening/clients.dart';
 import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/profiles/profile_source.dart';
 import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/payload.dart';
 import 'package:cladonia/settings/language_setting.dart';
 import 'package:cladonia/settings/pictures_setting.dart';
 import 'package:flutter/services.dart';
@@ -120,6 +122,20 @@ class FakeSigners implements Signers {
     final SignerLogin login => login,
     _ => throw StateError('no login prepared'),
   };
+}
+
+/// Reads direct messages as [answer] says, and records what it was given.
+class FakeOpener implements MessageOpener {
+  Payload? Function(Payload payload) answer = (payload) => payload;
+  final opened = <String>[];
+  final events = <Map<String, Object?>?>[];
+
+  @override
+  Future<Payload?> open(Payload payload, {Map<String, Object?>? event}) async {
+    opened.add(payload.id ?? '');
+    events.add(event);
+    return answer(payload);
+  }
 }
 
 class FakeNotifier implements Notifier {

@@ -234,13 +234,16 @@ class DeliveryController {
   }
 
   /// In the notification of its thread or conversation, which lists what
-  /// it gathered since it appeared.
-  Future<void> show(Payload payload) {
+  /// it gathered since it appeared. Returns what showed, a direct message
+  /// decrypted when it could be, or null for one that must not show.
+  Future<Payload?> show(Payload payload) {
     final opened = _messages?.open(payload) ?? Future.value(payload);
     final shown = _showing.then((_) async {
-      if (await opened case final readable?) await _show(readable);
+      final readable = await opened;
+      if (readable != null) await _show(readable);
+      return readable;
     });
-    _showing = shown.catchError((Object _) {});
+    _showing = shown.catchError((Object _) => null);
     return shown;
   }
 
@@ -453,7 +456,7 @@ class DeliveryController {
       // Not for this device's keys, or not a payload this app can read.
       return;
     }
-    await show(payload);
+    final shown = await show(payload);
     final now = DateTime.now();
     lastArrival.value = now;
     await _device.saveLastArrival(now);
@@ -463,7 +466,8 @@ class DeliveryController {
         _shown.remove(_shown.first);
       }
     }
-    _onReceived?.call(payload);
+    // Decrypted once for both, and a hidden message reaches neither.
+    if (shown != null) _onReceived?.call(shown);
     // A summary stands for the events it held back.
     if (payload.type != PayloadType.test) {
       await _device.advanceHistoryUpTo(payload.at);
@@ -519,7 +523,10 @@ class DeliveryController {
     for (final item in items) {
       _onReceived?.call(item.payload);
     }
-    if (items.length == 1) return show(items.single.payload);
+    if (items.length == 1) {
+      await show(items.single.payload);
+      return;
+    }
     await show(
       Payload(
         version: 1,

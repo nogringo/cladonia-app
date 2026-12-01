@@ -156,6 +156,7 @@ class HistoryEntry {
     required this.id,
     required this.createdAt,
     required this.payload,
+    this.event,
   });
 
   factory HistoryEntry.fromJson(Map<String, Object?> json) => switch (json) {
@@ -168,6 +169,10 @@ class HistoryEntry {
         id: id,
         createdAt: _time(createdAt),
         payload: Payload.fromJson(body),
+        event: switch (json['event']) {
+          final Map<String, Object?> event => event,
+          _ => null,
+        },
       ),
     _ => throw const FormatException('invalid history entry'),
   };
@@ -176,6 +181,9 @@ class HistoryEntry {
   final int id;
   final DateTime createdAt;
   final Payload payload;
+
+  /// For a direct message: the event, still encrypted, as NIP-01 JSON.
+  final Map<String, Object?>? event;
 }
 
 enum Senders {
