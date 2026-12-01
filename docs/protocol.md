@@ -4,7 +4,7 @@ Status: 2026-11-30, payload version 1. This is the contract between the app and 
 
 ## 1. What sends a notification
 
-An event notifies a key when the key has an open account on Cladonia and at least one device, the event is stored for the first time on any path but `/private`, it names the key in a `p` tag, the key is not its author and the write did not come on a connection authenticated as that key, the key may read it, it is of a type the key turned on and passes the key's filters (section 4), and it is dated at most one hour before it arrived (gift wraps are exempt, since NIP-59 dates them up to two days back).
+An event notifies a key when the key has an open account on Cladonia and at least one device, the event is stored for the first time on any path but `/private`, it names the key in a `p` tag, the key is not its author and the write did not come on a connection authenticated as that key, the key may read it, it is of a type the key turned on and passes the key's filters (section 4), and it is dated at most one hour before it arrived (two days and one hour for a gift wrap, which NIP-59 dates up to two days back).
 
 | Type | Events | Default |
 |---|---|---|

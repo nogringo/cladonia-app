@@ -62,7 +62,7 @@ void main() {
     app.delivery.channel.value = Channel.connection;
     await tester.pumpAndSettle();
 
-    expect(find.text(DateFormat.Hm('en').format(at)), findsOneWidget);
+    expect(find.text(DateFormat.jm('en').format(at)), findsOneWidget);
     expect(
       find.text('Its own connection to Cladonia, while the app runs'),
       findsOneWidget,
