@@ -9,11 +9,11 @@ description: |
   - Log in with a signer app such as Amber, a remote signer, an nsec or an ncryptsec, or scan the pairing code shown on cladonia.net.
   - No account yet? Ask for one from the app or accept an invitation, and get notified when it opens.
   - Several accounts on one phone, each notification saying which one it concerns.
-  - Notifications grouped by thread, with the sender's name and picture. Mute an account or a thread right from a notification, and your public mute list applies too.
+  - Notifications grouped by thread or conversation, with the sender's name and picture. Mute an account or a thread right from a notification, and your public mute list applies too.
   - Choose what notifies each account: replies, mentions, zaps, reactions, reposts, private messages, and who can notify you (everyone, the people you follow, or them and the people they follow).
   - The notifications of the last 7 days stay in the app.
-  - Delivered through UnifiedPush when a distributor is installed, otherwise through a connection of the app's own. No Google services needed.
-  - On its way to your phone, a notification is encrypted so that only your phone can read it: the servers that carry it, a UnifiedPush server included, see nothing of it. Cladonia cannot read your private messages either, so they show as "New private message", with no sender.
+  - Delivered through UnifiedPush when a distributor is installed, otherwise through a connection of the app's own. No Google services needed. A delivery screen shows the channel in use and the last notification received, sends a test notification, and warns when delivery is at risk.
+  - On its way to your phone, a notification is encrypted so that only your phone can read it: the servers that carry it, a UnifiedPush server included, see nothing of it. Cladonia cannot read your private messages either: their content never shows, and a NIP-17 message shows as "New private message", with no sender.
   - In English and French.
 
   Free and open source, under the MIT license.
@@ -24,9 +24,12 @@ tags:
   - notifications
   - unifiedpush
 supported_nips: ["01", "19", "21", "46", "49", "55", "98"]
+icon: assets/icon/icon-rounded.png
 images:
   - docs/screenshots/notifications.png
   - docs/screenshots/home.png
   - docs/screenshots/account-settings.png
   - docs/screenshots/log-in.png
   - docs/screenshots/delivery.png
+release_notes: CHANGELOG.md
+metadata_sources: [github]

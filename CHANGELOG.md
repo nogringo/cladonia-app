@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to the app are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+First release, for Android.
+
+### Added
+
+- Log in with a NIP-55 signer app such as Amber, a NIP-46 remote signer, an nsec or an ncryptsec, or pair a key from the link or QR code shown on cladonia.net.
+- Several accounts on one phone, each shown with its Nostr name and picture, and the devices it is paired with.
+- Notifications for replies, mentions, zaps, reactions, reposts and private messages, grouped by thread or conversation, with the sender's name and picture. Profile pictures can be turned off.
+- A tap opens the event in the Nostr app you choose.
+- Settings for each account: which types notify, who can notify you (everyone, the people you follow, or them and the people they follow), muted accounts and threads, and crowded threads. Mute an account or a thread right from a notification.
+- The notifications of the last 7 days, and a single summary for what arrived while the phone was offline.
+- Delivery through UnifiedPush, or through the app's own connection when no distributor is installed. A delivery screen shows the channel in use and the last notification received, and sends a test notification.
+- No account yet? Ask for one or accept an invitation from the app, and get notified when your account opens.
+- English and French, following the system's language or the one chosen in the settings.
+
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nogringo/cladonia-app/releases/tag/v0.1.0

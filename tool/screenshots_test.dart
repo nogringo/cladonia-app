@@ -15,7 +15,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../test/support/app_harness.dart';
 import '../test/support/fake_server.dart';
 
-const _phone = Size(390, 844);
+// The Cladonia_Screenshots emulator's screen, like the shade's screenshot.
+const _pixelRatio = 2.625;
+final _phone = const Size(1080, 2424) / _pixelRatio;
 
 final _lena = 'a1' * 32;
 final _maps = 'b2' * 32;
@@ -43,7 +45,10 @@ void main() {
     await tester.pumpAndSettle();
     final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
     await tester.runAsync(() async {
-      final image = await layer.toImage(Offset.zero & _phone, pixelRatio: 3);
+      final image = await layer.toImage(
+        Offset.zero & _phone,
+        pixelRatio: _pixelRatio,
+      );
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       await File('docs/screenshots/$name.png')
           .writeAsBytes(png!.buffer.asUint8List());
