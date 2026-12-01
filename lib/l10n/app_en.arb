@@ -1095,6 +1095,30 @@
       }
     }
   },
+  "notifyMailFrom": "Email from {name}",
+  "@notifyMailFrom": {
+    "description": "Notification title: an email (Nostr Mail) this device decrypted. The body shows its subject and the start of its text. The name is the sender's Nostr name, or the From name or address of mail from outside Nostr.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyMailFromCount": "{count, plural, =1{1 email from {name}} other{{count} emails from {name}}}",
+  "@notifyMailFromCount": {
+    "description": "Notification title: several emails from one sender, gathered in one notification that lists their subjects.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      },
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "settingsTitle": "Settings",
   "@settingsTitle": {
     "description": "Title of this device's settings screen, and tooltip of its button on the home screen."

@@ -807,6 +807,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notifyMailFrom(String name) {
+    return 'Email from $name';
+  }
+
+  @override
+  String notifyMailFromCount(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count emails from $name',
+      one: '1 email from $name',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsTitle => 'Settings';
 
   @override

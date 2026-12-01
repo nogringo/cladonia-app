@@ -61,7 +61,7 @@ Payload mergePayloads(Payload a, Payload b) => a.copyWith(
 );
 
 int _rank(PayloadType type) => switch (type) {
-  PayloadType.dm => 0,
+  PayloadType.dm || PayloadType.mail => 0,
   PayloadType.reply => 1,
   PayloadType.zap => 2,
   PayloadType.mention => 3,

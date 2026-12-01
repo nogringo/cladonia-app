@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- Emails from Nostr Mail show who sent them, their subject and the start of their text, for the accounts you logged in with in the app. The emails of one sender gather in one notification, and a tap opens Nmail, or its web app when it is not installed.
+
 ### Fixed
 
 - Labels from a Nostr mail app (read, folder, star) could show as "New private message" on the accounts you logged in with in the app. Anything the app decrypts that is not a private message no longer notifies you or shows in the list.

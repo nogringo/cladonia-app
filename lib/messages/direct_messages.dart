@@ -10,6 +10,7 @@ import '../login/key_login.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_source.dart';
 import '../protocol/payload.dart';
+import 'mail_preview.dart';
 
 abstract interface class MessageOpener {
   /// [payload] with the sender and the text of its direct message, or that
@@ -45,9 +46,10 @@ class DirectMessages implements MessageOpener {
   static const _legacy = 4;
 
   static const _file = 15;
+  static const _mail = 1301;
 
-  /// NIP-17 chat and file messages, and NIP-04 messages.
-  static const _shown = {14, _file, _legacy};
+  /// NIP-17 chat and file messages, NIP-04 messages and Nostr Mail emails.
+  static const _shown = {14, _file, _legacy, _mail};
 
   /// The server's own limit for other events (docs/protocol.md, section 1).
   static const maxAge = Duration(hours: 1);
@@ -96,6 +98,7 @@ class DirectMessages implements MessageOpener {
         message.createdAt.isBefore(payload.at.subtract(maxAge))) {
       return null;
     }
+    if (message.kind == _mail) return _email(payload, message, pairing.origin);
     final profile = payload.author == null
         ? await _profileOf(pairing.origin, message.sender)
         : null;
@@ -104,6 +107,28 @@ class DirectMessages implements MessageOpener {
       name: profile?.name,
       picture: profile?.picture,
       content: message.kind == _file ? null : _cut(message.content),
+      participants: message.participants,
+    );
+  }
+
+  /// Mail from outside Nostr is signed by a bridge, which names the sender in
+  /// `mail-from` (Nostr Mail core).
+  Future<Payload> _email(Payload payload, _Message message, Uri origin) async {
+    final preview = MailPreview.parse(message.content);
+    final mailFrom = message.tag('mail-from');
+    final profile = mailFrom == null
+        ? await _profileOf(origin, message.sender)
+        : null;
+    final address = mailFrom == null ? null : preview.address ?? mailFrom;
+    final text = preview.text;
+    return payload.copyWith(
+      type: PayloadType.mail,
+      author: message.sender,
+      name: mailFrom == null ? profile?.name : preview.name ?? address,
+      picture: profile?.picture,
+      subject: preview.subject,
+      content: text == null ? null : _cut(text),
+      address: address,
       participants: message.participants,
     );
   }
@@ -169,6 +194,7 @@ class _Message {
         event.createdAt * 1000,
         isUtc: true,
       ),
+      tags = event.tags,
       participants = List.unmodifiable(
         {
           event.pubkey,
@@ -181,5 +207,11 @@ class _Message {
   final int kind;
   final DateTime createdAt;
   final String content;
+  final List<List<String>> tags;
   final List<String> participants;
+
+  String? tag(String name) => [
+    for (final tag in tags)
+      if (tag case [final key, final value, ...] when key == name) value,
+  ].firstOrNull;
 }

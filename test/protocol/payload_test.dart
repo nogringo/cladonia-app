@@ -57,6 +57,22 @@ void main() {
     expect(summary.count, 12);
   });
 
+  test('an email keeps what the device read of it', () {
+    final email = Payload(
+      version: 1,
+      keys: ['ab' * 32],
+      type: PayloadType.mail,
+      at: DateTime.utc(2026, 12),
+      id: 'cd' * 32,
+      subject: 'Lunch',
+      address: 'bob@example.com',
+    );
+    final again = Payload.fromJson(email.toJson());
+    expect(again.type, PayloadType.mail);
+    expect(again.subject, 'Lunch');
+    expect(again.address, 'bob@example.com');
+  });
+
   test('a later version keeps what the app understands', () {
     final payload = Payload.fromJson({
       'v': 2,

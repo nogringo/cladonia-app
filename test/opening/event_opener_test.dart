@@ -27,6 +27,21 @@ Payload _payload(PayloadType type, {String? link}) => Payload(
   link: link,
 );
 
+class _FakeApps implements InstalledApps {
+  _FakeApps(this.installed);
+
+  final Set<String> installed;
+  final opened = <String>[];
+
+  @override
+  Future<bool> open(List<String> ids) async {
+    final id = ids.where(installed.contains).firstOrNull;
+    if (id == null) return false;
+    opened.add(id);
+    return true;
+  }
+}
+
 void main() {
   late DeviceStore store;
   late FakeNostrApp nostrApp;
@@ -40,12 +55,14 @@ void main() {
 
   Future<EventOpener> opener({
     DevicePlatform platform = DevicePlatform.macos,
+    InstalledApps? apps,
   }) async {
     final opener = EventOpener(
       store: store,
       clients: testClients,
       platform: platform,
       nostrApp: nostrApp,
+      apps: apps,
       launch: launcher.call,
     );
     await opener.load();
@@ -201,6 +218,24 @@ void main() {
       expect(open.opensMessages, isTrue);
       await open.open(_payload(PayloadType.dm));
       expect(launcher.launched.single, Uri.parse('https://mine.example/dm'));
+    });
+  });
+
+  group('an email', () {
+    test('opens Nmail when it is installed', () async {
+      final apps = _FakeApps({'org.nostrmail.app.foss'});
+      final open = await opener(apps: apps);
+
+      expect(await open.open(_payload(PayloadType.mail)), isTrue);
+      expect(apps.opened, ['org.nostrmail.app.foss']);
+      expect(launcher.launched, isEmpty);
+    });
+
+    test('opens Nmail on the web otherwise', () async {
+      final open = await opener(apps: _FakeApps({}));
+
+      expect(await open.open(_payload(PayloadType.mail)), isTrue);
+      expect(launcher.launched.single, Uri.parse('https://app.nostrmail.org'));
     });
   });
 

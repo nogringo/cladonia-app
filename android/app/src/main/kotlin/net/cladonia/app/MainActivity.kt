@@ -48,6 +48,9 @@ class MainActivity : FlutterActivity() {
                 }
                 "appName" -> result.success(appName(call.arguments as String))
                 "openNostrApp" -> result.success(openNostrApp())
+                "openApp" -> result.success(
+                    openApp((call.arguments as? List<*>).orEmpty().filterIsInstance<String>())
+                )
                 else -> result.notImplemented()
             }
         }
@@ -102,6 +105,18 @@ class MainActivity : FlutterActivity() {
         }
         return try {
             startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    // The first of these installed. Each needs a <queries> entry to be visible.
+    private fun openApp(packages: List<String>): Boolean {
+        val launch = packages.firstNotNullOfOrNull { packageManager.getLaunchIntentForPackage(it) }
+            ?: return false
+        return try {
+            startActivity(launch)
             true
         } catch (_: ActivityNotFoundException) {
             false

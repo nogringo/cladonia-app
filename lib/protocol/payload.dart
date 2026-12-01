@@ -7,6 +7,10 @@ enum PayloadType {
   repost,
   zap,
   dm,
+
+  /// An email (Nostr Mail): a gift wrap this device decrypted to a kind 1301.
+  /// The server sends it as [dm].
+  mail,
   summary,
   test,
 
@@ -46,6 +50,8 @@ class Payload {
     this.link,
     this.count,
     this.participants,
+    this.subject,
+    this.address,
   });
 
   factory Payload.fromJson(Map<String, Object?> json) {
@@ -77,6 +83,8 @@ class Payload {
             List.unmodifiable(keys.cast<String>()),
           _ => throw const FormatException('participants has the wrong type'),
         },
+        subject: _optional(json, 'subject'),
+        address: _optional(json, 'address'),
       );
     }
     throw const FormatException('not a notification payload');
@@ -120,6 +128,13 @@ class Payload {
   /// decrypted it. The server never sends it.
   final List<String>? participants;
 
+  /// An email's subject, once this device decrypted it.
+  final String? subject;
+
+  /// The sender's address of an email from outside Nostr, which a bridge
+  /// signs with its own key.
+  final String? address;
+
   Map<String, Object?> toJson() => {
     'v': version,
     'keys': keys,
@@ -135,6 +150,8 @@ class Payload {
     'link': ?link,
     'count': ?count,
     'participants': ?participants,
+    'subject': ?subject,
+    'address': ?address,
   };
 
   Payload copyWith({
@@ -145,6 +162,8 @@ class Payload {
     String? picture,
     String? content,
     List<String>? participants,
+    String? subject,
+    String? address,
   }) => Payload(
     version: version,
     keys: keys ?? this.keys,
@@ -160,6 +179,8 @@ class Payload {
     link: link,
     count: count,
     participants: participants ?? this.participants,
+    subject: subject ?? this.subject,
+    address: address ?? this.address,
   );
 }
 

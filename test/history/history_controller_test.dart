@@ -97,6 +97,22 @@ void main() {
     for (final item in history.items) item.eventId.substring(0, 2),
   ];
 
+  test('a decrypted email stays an email when the history names it again', () {
+    Payload row(PayloadType type) => Payload(
+      version: 1,
+      keys: ['ab' * 32],
+      type: type,
+      at: DateTime.utc(2026, 12),
+      id: 'cd' * 32,
+    );
+    final read = HistoryItem(
+      payload: row(PayloadType.mail).copyWith(participants: ['ef' * 32]),
+    );
+    final fromServer = HistoryItem(payload: row(PayloadType.dm), serverId: 4);
+    expect(fromServer.merge(read).payload.type, PayloadType.mail);
+    expect(read.merge(fromServer).payload.type, PayloadType.mail);
+  });
+
   test('an event that notifies two keys shows once', () async {
     answer([
       _row(12, '01'),

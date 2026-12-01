@@ -341,9 +341,11 @@ class _NotificationTileState extends State<_NotificationTile> {
     final text = describe(payload, l10n, accountLabel: accounts.label);
     final body = text.body;
     final opener = widget.opener;
-    final opens = payload.type == PayloadType.dm
-        ? opener.opensMessages
-        : payload.link != null;
+    final opens = switch (payload.type) {
+      PayloadType.dm => opener.opensMessages,
+      PayloadType.mail => true,
+      _ => payload.link != null,
+    };
     final mutes = mutesOffered(payload);
     final muted = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
@@ -397,7 +399,7 @@ IconData _iconOf(PayloadType type) => switch (type) {
   PayloadType.reaction => Icons.favorite_border,
   PayloadType.repost => Icons.repeat,
   PayloadType.zap => Icons.bolt,
-  PayloadType.dm => Icons.mail_outline,
+  PayloadType.dm || PayloadType.mail => Icons.mail_outline,
   _ => Icons.notifications_none,
 };
 

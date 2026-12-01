@@ -210,6 +210,8 @@
   "notifyMore": "{count, plural, other{Et {count} de plus}}",
   "notifyDmCount": "{count, plural, other{{count} nouveaux messages privés}}",
   "notifyDmFromCount": "{count, plural, other{{count} messages privés de {name}}}",
+  "notifyMailFrom": "E-mail de {name}",
+  "notifyMailFromCount": "{count, plural, =1{1 e-mail de {name}} other{{count} e-mails de {name}}}",
   "settingsTitle": "Réglages",
   "picturesTitle": "Photos de profil",
   "picturesNote": "Désactivées, l'application n'en charge aucune : les sites qui les hébergent ne voient jamais cet appareil.",

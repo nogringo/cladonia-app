@@ -223,14 +223,16 @@ class _Parts {
     DeviceStore store,
     DevicePlatform platform,
   ) async {
+    final channel = switch (platform) {
+      DevicePlatform.android => 'cladonia/background',
+      _ => 'cladonia/desktop',
+    };
     final opener = EventOpener(
       store: store,
       clients: await loadClients(rootBundle),
       platform: platform,
-      nostrApp: PlatformNostrApp(switch (platform) {
-        DevicePlatform.android => 'cladonia/background',
-        _ => 'cladonia/desktop',
-      }),
+      nostrApp: PlatformNostrApp(channel),
+      apps: PlatformApps(channel),
     );
     await opener.load();
     return opener;

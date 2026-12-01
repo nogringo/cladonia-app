@@ -211,7 +211,9 @@ class SystemNotifier implements Notifier {
           _l10n().notificationChannel,
           importance: Importance.high,
           priority: Priority.high,
-          category: AndroidNotificationCategory.social,
+          category: notification.payload.type == PayloadType.mail
+              ? AndroidNotificationCategory.email
+              : AndroidNotificationCategory.social,
           subText: text.subtitle,
           groupKey: notification.group,
           groupAlertBehavior: GroupAlertBehavior.children,

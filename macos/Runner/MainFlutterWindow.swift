@@ -190,6 +190,13 @@ final class DesktopShell: NSObject, NSMenuDelegate {
       NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
         DispatchQueue.main.async { result(error == nil) }
       }
+    case "openApp":
+      let ids = call.arguments as? [String] ?? []
+      guard let app = ids.lazy.compactMap({ NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }).first
+      else { return result(false) }
+      NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        DispatchQueue.main.async { result(error == nil) }
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

@@ -55,6 +55,13 @@ NotificationText describe(
       author == null ? l10n.notifyDm : l10n.notifyDmFrom(who),
       content,
     ),
+    PayloadType.mail => (
+      l10n.notifyMailFrom(who),
+      switch ([?payload.subject, ?content]) {
+        [] => null,
+        final lines => lines.join('\n'),
+      },
+    ),
     PayloadType.summary => (l10n.notifySummary(payload.count ?? 0), null),
     PayloadType.test => (l10n.notifyTestTitle, l10n.notifyTestBody),
     PayloadType.invitation => (
@@ -87,6 +94,18 @@ NotificationText describeConversation(
   final more = count > conversation.events.length
       ? l10n.notifyMore(count - conversation.events.length)
       : null;
+  if (newest.type == PayloadType.mail) {
+    final lines = [
+      for (final event in conversation.events)
+        ?_flat(event.subject ?? event.content),
+    ];
+    return NotificationText(
+      title: l10n.notifyMailFromCount(count, _nameOf(newest, l10n)),
+      subtitle: single.subtitle,
+      body: lines.firstOrNull,
+      lines: lines.isEmpty ? const [] : [...lines, ?more],
+    );
+  }
   if (newest.type == PayloadType.dm) {
     final author = newest.author;
     final group = (newest.participants?.length ?? 0) > 2;

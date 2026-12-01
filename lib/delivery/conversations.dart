@@ -7,6 +7,8 @@ String conversationOf(Payload payload) {
   final account = payload.keys.firstOrNull ?? '';
   final at = payload.at.millisecondsSinceEpoch;
   return switch (payload) {
+    Payload(type: PayloadType.mail, :final address, :final author) =>
+      '$account mail ${address ?? author ?? ''}',
     Payload(type: PayloadType.dm, :final participants?) =>
       '$account dm ${participants.join(' ')}',
     // A gift wrap the device could not read hides its sender: its account's

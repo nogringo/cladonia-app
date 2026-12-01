@@ -17,12 +17,14 @@ dependencies:
   dostr_nip49: ^0.1.0
   dostr_nip55: ^0.1.0
   dostr_signer: ^0.2.0
+  enough_mail_plus: ^2.3.0
   flutter:
     sdk: flutter
   flutter_local_notifications: ^23.0.4
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^11.2.0
+  html: ^0.15.6
   http: ^1.6.0
   intl: ^0.20.3
   material_ui: ^1.11.1

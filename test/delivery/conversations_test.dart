@@ -100,6 +100,21 @@ void main() {
       );
     });
 
+    test('gathers the emails of a sender, apart from their messages', () {
+      Payload email({String? address}) =>
+          _event(PayloadType.mail, author: _bob).copyWith(address: address);
+      expect(conversationOf(email()), conversationOf(email()));
+      expect(
+        conversationOf(email()),
+        isNot(conversationOf(_event(PayloadType.dm, author: _bob))),
+      );
+      // A bridge signs the mail of every sender outside Nostr.
+      expect(
+        conversationOf(email(address: 'a@example.com')),
+        isNot(conversationOf(email(address: 'b@example.com'))),
+      );
+    });
+
     test('keeps each summary and test apart', () {
       expect(
         conversationOf(_event(PayloadType.summary)),

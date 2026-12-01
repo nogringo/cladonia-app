@@ -132,6 +132,27 @@ void main() {
     expect(groupText.lines, ['Bob: Hello', 'Carol: Hi']);
   });
 
+  test('an email shows its subject, then the start of its text', () {
+    final email = _payload(
+      PayloadType.mail,
+      content: 'Are you free on Friday?',
+    ).copyWith(subject: 'Lunch');
+    expect(_en(email).title, 'Email from Carol');
+    expect(_en(email).body, 'Lunch\nAre you free on Friday?');
+    expect(_en(_payload(PayloadType.mail)).body, isNull);
+
+    final two = const Conversation(events: [], count: 0)
+        .add(email.copyWith(subject: 'First'))
+        .add(_payload(PayloadType.mail, content: 'No subject here'));
+    final text = describeConversation(
+      two,
+      AppLocalizationsEn(),
+      accountLabel: _label,
+    );
+    expect(text.title, '2 emails from Carol');
+    expect(text.lines, ['No subject here', 'First']);
+  });
+
   test('summaries count, tests explain', () {
     expect(
       _en(_payload(PayloadType.summary, name: null, count: 12)).title,

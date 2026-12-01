@@ -1358,6 +1358,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, other{{count} private messages from {name}}}'**
   String notifyDmFromCount(int count, String name);
 
+  /// Notification title: an email (Nostr Mail) this device decrypted. The body shows its subject and the start of its text. The name is the sender's Nostr name, or the From name or address of mail from outside Nostr.
+  ///
+  /// In en, this message translates to:
+  /// **'Email from {name}'**
+  String notifyMailFrom(String name);
+
+  /// Notification title: several emails from one sender, gathered in one notification that lists their subjects.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 email from {name}} other{{count} emails from {name}}}'**
+  String notifyMailFromCount(int count, String name);
+
   /// Title of this device's settings screen, and tooltip of its button on the home screen.
   ///
   /// In en, this message translates to:

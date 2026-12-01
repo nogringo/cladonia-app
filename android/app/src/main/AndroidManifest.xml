@@ -92,5 +92,9 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Emails open Nmail, which claims no link (EventOpener.mailApps). -->
+        <package android:name="app.nostrmail.client" />
+        <package android:name="org.nostrmail.app.foss" />
+        <package android:name="org.nostrmail.app" />
     </queries>
 </manifest>

@@ -29,12 +29,14 @@ Future<Nip01Event> _wrap(
   int kind = 14,
   DateTime? at,
   String? claimedAuthor,
+  List<List<String>> tags = const [],
 }) async {
   final rumor = Nip01Event(
     pubkey: claimedAuthor ?? from.publicKey,
     kind: kind,
     tags: [
       ['p', to],
+      ...tags,
     ],
     content: content,
     createdAt: _seconds(at ?? DateTime.now()),
@@ -282,6 +284,82 @@ void main() {
     );
     expect(await messages().open(reply), same(reply));
     expect(server.requests, isEmpty);
+  });
+
+  group('an email', () {
+    test('shows its sender, subject and text', () async {
+      final wrap = await _wrap(alice, me.publicKey, kind: 1301, '''
+From: ${alice.publicKey}@nostr
+Subject: Lunch
+Date: Tue, 1 Dec 2026 12:00:00 +0000
+
+Are you free
+on Friday?
+''');
+      served(wrap);
+      final opened = await messages().open(notified(wrap));
+
+      expect(opened!.type, PayloadType.mail);
+      expect(opened.author, alice.publicKey);
+      expect(opened.name, 'Alice');
+      expect(opened.picture, 'https://example.com/alice.png');
+      expect(opened.subject, 'Lunch');
+      expect(opened.content, 'Are you free on Friday?');
+      expect(opened.address, isNull);
+    });
+
+    test('from outside Nostr names its From header, not the bridge', () async {
+      final bridge = _newSigner();
+      final wrap = await _wrap(
+        bridge,
+        me.publicKey,
+        kind: 1301,
+        tags: [
+          ['mail-from', 'bounces@mailer.example'],
+        ],
+        [
+          'From: "Ridgeline Maps" <news@ridgeline.example>',
+          'Subject: =?UTF-8?Q?Caf=C3=A9_maps?=',
+          'MIME-Version: 1.0',
+          'Content-Type: text/html; charset=utf-8',
+          '',
+          '<html><head><style>p { color: red }</style></head><body>'
+              '<p>New&nbsp;<b>trails</b></p><div>this week</div></body></html>',
+        ].join('\r\n'),
+      );
+      served(wrap);
+      final opened = await messages().open(notified(wrap));
+
+      expect(opened!.type, PayloadType.mail);
+      expect(opened.name, 'Ridgeline Maps');
+      expect(opened.address, 'news@ridgeline.example');
+      expect(opened.picture, isNull);
+      expect(opened.subject, 'Café maps');
+      expect(opened.content, 'New trails this week');
+      expect(profiles.asked, isEmpty);
+    });
+
+    test('too large to travel inline shows only its sender', () async {
+      final bridge = _newSigner();
+      final wrap = await _wrap(
+        bridge,
+        me.publicKey,
+        kind: 1301,
+        tags: [
+          ['mail-from', 'bob@example.com'],
+          ['x', 'ef' * 32],
+        ],
+        '',
+      );
+      served(wrap);
+      final opened = await messages().open(notified(wrap));
+
+      expect(opened!.type, PayloadType.mail);
+      expect(opened.name, 'bob@example.com');
+      expect(opened.address, 'bob@example.com');
+      expect(opened.subject, isNull);
+      expect(opened.content, isNull);
+    });
   });
 
   test('a long text is cut on a whole character', () async {

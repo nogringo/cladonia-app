@@ -104,6 +104,25 @@ class PlatformNostrApp implements NostrApp {
       await _channel.invokeMethod<bool>('openNostrApp') ?? false;
 }
 
+/// Apps that claim no link, opened by their id.
+abstract interface class InstalledApps {
+  /// Opens the first of [ids] that is installed: Android package names or
+  /// macOS bundle ids. False when none is.
+  Future<bool> open(List<String> ids);
+}
+
+class PlatformApps implements InstalledApps {
+  /// [channel] is `cladonia/desktop` on a Mac, `cladonia/background` on
+  /// Android.
+  PlatformApps(String channel) : _channel = MethodChannel(channel);
+
+  final MethodChannel _channel;
+
+  @override
+  Future<bool> open(List<String> ids) async =>
+      await _channel.invokeMethod<bool>('openApp', ids) ?? false;
+}
+
 typedef Launch = Future<bool> Function(Uri uri);
 
 Future<bool> _launchExternally(Uri uri) async {
@@ -123,10 +142,20 @@ class EventOpener extends ChangeNotifier {
     required this.clients,
     required this.platform,
     this.nostrApp,
+    this.apps,
     this._launch = _launchExternally,
   });
 
   static const viewerId = 'njump';
+
+  /// Nmail, the Nostr Mail client, in its Zapstore, FOSS and standard builds.
+  /// AndroidManifest.xml's `<queries>` lists them too.
+  static const mailApps = [
+    'app.nostrmail.client',
+    'org.nostrmail.app.foss',
+    'org.nostrmail.app',
+  ];
+  static final mailWeb = Uri.parse('https://app.nostrmail.org');
 
   final DeviceStore _store;
   final Launch _launch;
@@ -135,6 +164,7 @@ class EventOpener extends ChangeNotifier {
   final List<KnownClient> clients;
   final DevicePlatform platform;
   final NostrApp? nostrApp;
+  final InstalledApps? apps;
 
   OpenChoice? _stored;
   String? _systemApp;
@@ -186,8 +216,14 @@ class EventOpener extends ChangeNotifier {
   /// shows itself instead.
   Future<bool> open(Payload payload) => switch (payload.type) {
     PayloadType.dm => openMessages(),
+    PayloadType.mail => openMail(),
     _ => openEvent(payload.link),
   };
+
+  /// Nmail when it is installed, its web app otherwise. Nostr clients do not
+  /// read mail.
+  Future<bool> openMail() async =>
+      await apps?.open(mailApps) == true || await _launch(mailWeb);
 
   /// Whether [openMessages] has somewhere to go, as far as the app knows.
   bool get opensMessages => switch (choice) {
