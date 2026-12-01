@@ -7,6 +7,7 @@ import '../device/device_service.dart';
 import '../device/device_store.dart';
 import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../messages/direct_messages.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
@@ -48,6 +49,7 @@ class DeliveryController {
     this._catchUpDelay = const Duration(seconds: 3),
     this._onReceived,
     this._pictures,
+    this._messages,
   }) : _connectionFor = connectionFor ?? _connect {
     if (_interactive) channel.addListener(_checkRisks);
   }
@@ -83,6 +85,9 @@ class DeliveryController {
 
   /// Loads senders' pictures, unless the device turned them off.
   final PictureSource? _pictures;
+
+  /// Decrypts direct messages for the keys this device logged in with.
+  final MessageOpener? _messages;
 
   late final _conversations = Conversations(_device);
 
@@ -231,7 +236,10 @@ class DeliveryController {
   /// In the notification of its thread or conversation, which lists what
   /// it gathered since it appeared.
   Future<void> show(Payload payload) {
-    final shown = _showing.then((_) => _show(payload));
+    final opened = _messages?.open(payload) ?? Future.value(payload);
+    final shown = _showing.then((_) async {
+      if (await opened case final readable?) await _show(readable);
+    });
     _showing = shown.catchError((Object _) {});
     return shown;
   }

@@ -13,7 +13,7 @@ description: |
   - Choose what notifies each account: replies, mentions, zaps, reactions, reposts, private messages, and who can notify you (everyone, the people you follow, or them and the people they follow).
   - The notifications of the last 7 days stay in the app.
   - Delivered through UnifiedPush when a distributor is installed, otherwise through a connection of the app's own. No Google services needed. A delivery screen shows the channel in use and the last notification received, sends a test notification, and warns when delivery is at risk.
-  - On its way to your phone, a notification is encrypted so that only your phone can read it: the servers that carry it, a UnifiedPush server included, see nothing of it. Cladonia cannot read your private messages either: their content never shows, and a NIP-17 message shows as "New private message", with no sender.
+  - On its way to your phone, a notification is encrypted so that only your phone can read it: the servers that carry it, a UnifiedPush server included, see nothing of it. Cladonia cannot read your private messages either. If you log in to this app, it opens them itself, on your phone, to show who wrote and what they said. Otherwise a message shows as "New private message", with no sender.
   - In English and French.
 
   Free and open source, under the MIT license.

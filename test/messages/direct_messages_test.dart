@@ -1,0 +1,259 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cladonia/device/device_service.dart';
+import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/device/this_device.dart';
+import 'package:cladonia/login/key_login.dart';
+import 'package:cladonia/messages/direct_messages.dart';
+import 'package:cladonia/profiles/profile.dart';
+import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/payload.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_nip01/dostr_nip01.dart';
+import 'package:dostr_signer/dostr_signer.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/app_harness.dart';
+import '../support/fake_server.dart';
+
+Bip340Signer _newSigner() => Bip340Signer(Bip340.generateKeyPair().privateKey);
+
+int _seconds(DateTime at) => at.millisecondsSinceEpoch ~/ 1000;
+
+/// A NIP-17 message from [from] to [to], wrapped as NIP-59 says.
+Future<Nip01Event> _wrap(
+  Bip340Signer from,
+  String to,
+  String content, {
+  int kind = 14,
+  DateTime? at,
+  String? claimedAuthor,
+}) async {
+  final rumor = Nip01Event(
+    pubkey: claimedAuthor ?? from.publicKey,
+    kind: kind,
+    tags: [
+      ['p', to],
+    ],
+    content: content,
+    createdAt: _seconds(at ?? DateTime.now()),
+  );
+  final seal = await from.sign(
+    Nip01Event(
+      pubkey: from.publicKey,
+      kind: 13,
+      content: await from.encryptNip44(
+        plaintext: rumor.toJsonString(),
+        recipientPubkey: to,
+      ),
+    ),
+  );
+  final wrapper = _newSigner();
+  return wrapper.sign(
+    Nip01Event(
+      pubkey: wrapper.publicKey,
+      kind: 1059,
+      tags: [
+        ['p', to],
+      ],
+      content: await wrapper.encryptNip44(
+        plaintext: seal.toJsonString(),
+        recipientPubkey: to,
+      ),
+    ),
+  );
+}
+
+/// A signer that never answers, as a remote signer waiting for approval.
+class _SilentSigner implements NostrSigner {
+  @override
+  Future<String> decryptNip44({
+    required String ciphertext,
+    required String senderPubkey,
+  }) => Completer<String>().future;
+
+  @override
+  Future<void> dispose() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  late FakeServer server;
+  late DeviceStore store;
+  late FakeProfiles profiles;
+  late Bip340Signer me;
+  late Bip340Signer alice;
+  late NostrSigner Function(KeyLogin login) signerOf;
+
+  DirectMessages messages() => DirectMessages(
+    device: DeviceService(
+      store,
+      client: server.client,
+      device: const ThisDevice(platform: DevicePlatform.android, name: 'Phone'),
+    ),
+    signerOf: (login) => signerOf(login),
+    profiles: profiles.at,
+    timeout: const Duration(milliseconds: 100),
+  );
+
+  Payload notified(Nip01Event event, {DateTime? at, String? author}) => Payload(
+    version: 1,
+    keys: [me.publicKey],
+    type: PayloadType.dm,
+    at: at ?? DateTime.now(),
+    id: event.id,
+    author: author,
+    name: author == null ? null : 'Alice',
+  );
+
+  void served(Nip01Event event) => server.on(
+    'GET /api/device/messages/${event.id}',
+    (_) => json({'event': event.toJson()}),
+  );
+
+  setUp(() async {
+    server = FakeServer();
+    store = DeviceStore(secrets: MemoryStore(), data: MemoryStore());
+    profiles = FakeProfiles();
+    me = _newSigner();
+    alice = _newSigner();
+    signerOf = (login) => switch (login) {
+      PrivateKeyLogin(:final privateKey) => Bip340Signer(privateKey),
+      _ => throw UnsupportedError('private keys only'),
+    };
+    profiles.profiles[alice.publicKey] = const Profile(
+      name: 'Alice',
+      picture: 'https://example.com/alice.png',
+    );
+    await store.savePairing(
+      Pairing(
+        origin: Uri.parse('https://cladonia.net'),
+        deviceId: 7,
+        credential: 'secret',
+        keys: [me.publicKey],
+      ),
+    );
+    await store.saveLogins({
+      me.publicKey: StoredLogin(
+        PrivateKeyLogin(pubkey: me.publicKey, privateKey: me.privateKey!),
+      ),
+    });
+  });
+
+  test('a gift wrap opens with its sender, profile and text', () async {
+    final wrap = await _wrap(alice, me.publicKey, '  See you at noon ');
+    served(wrap);
+
+    final opened = await messages().open(notified(wrap));
+
+    expect(opened!.author, alice.publicKey);
+    expect(opened.name, 'Alice');
+    expect(opened.picture, 'https://example.com/alice.png');
+    expect(opened.content, 'See you at noon');
+    expect(opened.participants, [alice.publicKey, me.publicKey]..sort());
+    expect(opened.id, wrap.id);
+    expect(server.requests.single.headers['authorization'], 'Bearer secret');
+  });
+
+  test('a file message names its sender, not its link', () async {
+    final wrap = await _wrap(
+      alice,
+      me.publicKey,
+      'https://f.example',
+      kind: 15,
+    );
+    served(wrap);
+    final opened = await messages().open(notified(wrap));
+    expect(opened!.author, alice.publicKey);
+    expect(opened.content, isNull);
+  });
+
+  test('my own copy, an old message and other kinds notify no one', () async {
+    final copy = await _wrap(me, me.publicKey, 'Sent from another client');
+    final old = await _wrap(
+      alice,
+      me.publicKey,
+      'From an archive',
+      at: DateTime.now().subtract(const Duration(days: 3)),
+    );
+    final reaction = await _wrap(alice, me.publicKey, '+', kind: 7);
+    for (final wrap in [copy, old, reaction]) {
+      served(wrap);
+      expect(await messages().open(notified(wrap)), isNull);
+    }
+  });
+
+  test('a rumor that claims another author stays unread', () async {
+    final bob = _newSigner();
+    final forged = await _wrap(
+      alice,
+      me.publicKey,
+      'Trust me',
+      claimedAuthor: bob.publicKey,
+    );
+    served(forged);
+    final payload = notified(forged);
+    expect(await messages().open(payload), same(payload));
+  });
+
+  test('without a login, the message, or an answer, it stays unread', () async {
+    final wrap = await _wrap(alice, me.publicKey, 'Hello');
+    final payload = notified(wrap);
+    // The server no longer has it.
+    expect(await messages().open(payload), same(payload));
+
+    served(wrap);
+    signerOf = (_) => _SilentSigner();
+    expect(await messages().open(payload), same(payload));
+
+    await store.saveLogins({});
+    expect(await messages().open(payload), same(payload));
+  });
+
+  test('a kind 4 shows its text and keeps what the server said', () async {
+    final event = await alice.sign(
+      Nip01Event(
+        pubkey: alice.publicKey,
+        kind: 4,
+        tags: [
+          ['p', me.publicKey],
+        ],
+        // ignore: deprecated_member_use
+        content: await alice.encryptNip04(
+          plaintext: 'Old school',
+          recipientPubkey: me.publicKey,
+        ),
+      ),
+    );
+    served(event);
+    final opened = await messages().open(
+      notified(event, author: alice.publicKey),
+    );
+    expect(opened!.content, 'Old school');
+    expect(opened.name, 'Alice');
+    expect(profiles.asked, isEmpty);
+  });
+
+  test('other notifications pass as they are', () async {
+    final reply = Payload(
+      version: 1,
+      keys: [me.publicKey],
+      type: PayloadType.reply,
+      at: DateTime.now(),
+      id: '01' * 32,
+    );
+    expect(await messages().open(reply), same(reply));
+    expect(server.requests, isEmpty);
+  });
+
+  test('a long text is cut on a whole character', () async {
+    final wrap = await _wrap(alice, me.publicKey, '${'a' * 999}👋👋');
+    served(wrap);
+    final opened = await messages().open(notified(wrap));
+    expect(opened!.content, '${'a' * 999}👋...');
+    expect(jsonEncode(opened.toJson()), contains('👋'));
+  });
+}

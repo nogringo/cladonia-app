@@ -15,8 +15,12 @@ const nostrConnectRelays = [
   'wss://relay.primal.net',
 ];
 
-/// The app only signs its logins.
-const _permissions = ['sign_event:$httpAuthKind'];
+/// The app signs its logins and decrypts direct messages.
+const _permissions = [
+  'sign_event:$httpAuthKind',
+  'nip44_decrypt',
+  'nip04_decrypt',
+];
 
 const _metadata = Nip46ClientMetadata(
   name: 'Cladonia',
@@ -158,8 +162,11 @@ class Signers {
 
   Future<SignerLogin> signerApp() async {
     final answer = await const Nip55SignerApp().login(
+      // Granted here, a decryption is answered without opening the app.
       permissions: const [
         Nip55Permission(type: 'sign_event', kind: httpAuthKind),
+        Nip55Permission(type: 'nip44_decrypt'),
+        Nip55Permission(type: 'nip04_decrypt'),
       ],
     );
     final login = SignerAppLogin(

@@ -7,8 +7,10 @@ String conversationOf(Payload payload) {
   final account = payload.keys.firstOrNull ?? '';
   final at = payload.at.millisecondsSinceEpoch;
   return switch (payload) {
-    // A gift wrap hides its sender: its account's private messages are one
-    // conversation.
+    Payload(type: PayloadType.dm, :final participants?) =>
+      '$account dm ${participants.join(' ')}',
+    // A gift wrap the device could not read hides its sender: its account's
+    // unread private messages are one conversation.
     Payload(type: PayloadType.dm, :final author) =>
       '$account dm ${author ?? ''}',
     Payload(type: PayloadType.summary || PayloadType.test) =>

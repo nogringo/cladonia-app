@@ -4,6 +4,11 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- Private messages show who wrote them and what they say, for the accounts you logged in with in the app. The app opens them on your phone: Cladonia still cannot read them. A signer app or a remote signer you logged in with before this version may ask once to allow it.
+- No notification for your own messages sent from another app, or for old messages copied to Cladonia again.
+
 ## [0.1.1] - 2026-12-01
 
 ### Fixed

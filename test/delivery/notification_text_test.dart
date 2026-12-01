@@ -79,10 +79,57 @@ void main() {
     expect(text.body, isNull);
   });
 
-  test('a kind 4 names its sender but never its content', () {
-    final text = _en(_payload(PayloadType.dm, content: 'secret'));
+  test('a private message names its sender, and its text once decrypted', () {
+    expect(_en(_payload(PayloadType.dm)).title, 'Private message from Carol');
+    final text = _en(_payload(PayloadType.dm, content: 'See you'));
     expect(text.title, 'Private message from Carol');
-    expect(text.body, isNull);
+    expect(text.body, 'See you');
+  });
+
+  test('a conversation lists its messages, with names in a group', () {
+    Payload message(String content) => Payload(
+      version: 1,
+      keys: [_alice],
+      type: PayloadType.dm,
+      at: DateTime.utc(2026),
+      author: _carol,
+      name: 'Carol',
+      content: content,
+      participants: [_alice, _carol],
+    );
+    final pair = const Conversation(
+      events: [],
+      count: 0,
+    ).add(message('First')).add(message('Second\nline'));
+    final text = describeConversation(
+      pair,
+      AppLocalizationsEn(),
+      accountLabel: _label,
+    );
+    expect(text.title, '2 private messages from Carol');
+    expect(text.lines, ['Second line', 'First']);
+
+    Payload inGroup(String content, String name, String author) => Payload(
+      version: 1,
+      keys: [_alice],
+      type: PayloadType.dm,
+      at: DateTime.utc(2026),
+      author: author,
+      name: name,
+      content: content,
+      participants: [_alice, _bob, _carol],
+    );
+    final group = const Conversation(
+      events: [],
+      count: 0,
+    ).add(inGroup('Hi', 'Carol', _carol)).add(inGroup('Hello', 'Bob', _bob));
+    final groupText = describeConversation(
+      group,
+      AppLocalizationsEn(),
+      accountLabel: _label,
+    );
+    expect(groupText.title, '2 new private messages');
+    expect(groupText.lines, ['Bob: Hello', 'Carol: Hi']);
   });
 
   test('summaries count, tests explain', () {

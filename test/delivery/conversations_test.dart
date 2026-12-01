@@ -84,6 +84,22 @@ void main() {
       );
     });
 
+    test('gathers the messages of a group, whoever sends them', () {
+      Payload said(String author, List<String> participants) => _event(
+        PayloadType.dm,
+        author: author,
+      ).copyWith(participants: participants);
+      final group = [_alice, _bob, _carol];
+      expect(
+        conversationOf(said(_bob, group)),
+        conversationOf(said(_carol, group)),
+      );
+      expect(
+        conversationOf(said(_bob, group)),
+        isNot(conversationOf(said(_bob, [_alice, _bob]))),
+      );
+    });
+
     test('keeps each summary and test apart', () {
       expect(
         conversationOf(_event(PayloadType.summary)),

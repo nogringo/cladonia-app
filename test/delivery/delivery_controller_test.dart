@@ -7,6 +7,7 @@ import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/push_connection.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
+import 'package:cladonia/messages/direct_messages.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
@@ -25,6 +26,14 @@ Uint8List _message(String name) =>
     decodeBase64Url(_fixture['payloads'][name]['message'] as String);
 
 final _alice = 'ab' * 32;
+final _bob = 'bc' * 32;
+
+class _FakeOpener implements MessageOpener {
+  Payload? Function(Payload payload) answer = (payload) => payload;
+
+  @override
+  Future<Payload?> open(Payload payload) async => answer(payload);
+}
 
 void main() {
   late AppHarness app;
@@ -129,6 +138,43 @@ void main() {
       expect(app.notifier.shown.single.text.title, 'New private message');
       expect(app.notifier.shown.single.payload.link, isNull);
       expect(app.notifier.shown.single.mutes, isEmpty);
+    },
+  );
+
+  test(
+    'a private message shows as the device read it, or not at all',
+    () async {
+      await paired();
+      final opener = _FakeOpener();
+      final reading = DeliveryController(
+        accounts: app.accounts,
+        device: app.device,
+        notifier: app.notifier,
+        l10n: AppLocalizationsEn.new,
+        connectionFor: connect,
+        messages: opener,
+      );
+      addTearDown(reading.stop);
+      await reading.start();
+      await pumpEventQueue();
+
+      opener.answer = (payload) => payload.copyWith(
+        author: _bob,
+        name: 'Bob',
+        content: 'Lunch?',
+        participants: [_alice, _bob],
+      );
+      receive(_message('dm'));
+      await pumpEventQueue();
+      expect(app.notifier.shown.single.text.title, 'Private message from Bob');
+      expect(app.notifier.shown.single.text.body, 'Lunch?');
+      expect(app.notifier.shown.single.mutes, isEmpty);
+
+      // A copy of a message sent from this key, or an old one.
+      opener.answer = (_) => null;
+      receive(_message('dm'));
+      await pumpEventQueue();
+      expect(app.notifier.shown, hasLength(1));
     },
   );
 

@@ -1,0 +1,172 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_nip01/dostr_nip01.dart';
+import 'package:dostr_signer/dostr_signer.dart';
+
+import '../device/device_service.dart';
+import '../login/key_login.dart';
+import '../profiles/profile.dart';
+import '../profiles/profile_source.dart';
+import '../protocol/payload.dart';
+
+abstract interface class MessageOpener {
+  /// [payload] with the sender and the text of its direct message, or as it
+  /// came when this device cannot read it. Null when it must not notify: the
+  /// device's own copy, an old message written again, or no message at all.
+  Future<Payload?> open(Payload payload);
+}
+
+/// Decrypts direct messages with the logins this device holds. The service
+/// never decrypts anything (docs/protocol.md, section 5).
+class DirectMessages implements MessageOpener {
+  DirectMessages({
+    required this._device,
+    required this._signerOf,
+    required this._profiles,
+    this._verifier = const Bip340EventVerifier(),
+    this._timeout = const Duration(seconds: 5),
+  });
+
+  final DeviceService _device;
+  final NostrSigner Function(KeyLogin login) _signerOf;
+  final ProfileSource Function(Uri origin) _profiles;
+  final EventVerifier _verifier;
+
+  /// For each decryption, which a remote signer or a signer app may never
+  /// answer.
+  final Duration _timeout;
+
+  static const _giftWrap = 1059;
+  static const _seal = 13;
+  static const _legacy = 4;
+
+  static const _file = 15;
+
+  /// NIP-17 chat and file messages, and NIP-04 messages.
+  static const _shown = {14, _file, _legacy};
+
+  /// The server's own limit for other events (docs/protocol.md, section 1).
+  static const maxAge = Duration(hours: 1);
+  static const _profileWait = Duration(seconds: 3);
+  static const _maxContent = 1000;
+
+  @override
+  Future<Payload?> open(Payload payload) async {
+    final id = payload.id;
+    if (payload.type != PayloadType.dm || id == null) return payload;
+    try {
+      return await _read(payload, id);
+    } on Exception {
+      return payload;
+    }
+  }
+
+  Future<Payload?> _read(Payload payload, String id) async {
+    final pairing = await _device.pairing();
+    final logins = await _device.logins();
+    final login = [for (final key in payload.keys) ?logins[key]?.login]
+        .firstOrNull;
+    if (pairing == null || login == null) return payload;
+    final signer = _signerOf(login);
+    final _Message message;
+    try {
+      final event = Nip01Event.fromJson(await _device.api(pairing).message(id));
+      if (event.id != id || !event.hasValidId) return payload;
+      message = switch (event.kind) {
+        _giftWrap => await _unwrap(event, signer),
+        _legacy => await _nip04(event, signer),
+        _ => throw const FormatException('not a direct message'),
+      };
+    } finally {
+      unawaited(signer.dispose());
+    }
+    if (message.sender == login.pubkey ||
+        !_shown.contains(message.kind) ||
+        message.createdAt.isBefore(payload.at.subtract(maxAge))) {
+      return null;
+    }
+    final profile = payload.author == null
+        ? await _profileOf(pairing.origin, message.sender)
+        : null;
+    return payload.copyWith(
+      author: message.sender,
+      name: profile?.name,
+      picture: profile?.picture,
+      content: message.kind == _file ? null : _cut(message.content),
+      participants: message.participants,
+    );
+  }
+
+  Future<_Message> _unwrap(Nip01Event wrap, NostrSigner signer) async {
+    final seal = Nip01Event.tryFromJson(
+      jsonDecode(await _decrypt(signer, wrap.content, wrap.pubkey)),
+    );
+    if (seal == null || seal.kind != _seal || !await _verifier.verify(seal)) {
+      throw const FormatException('not a seal');
+    }
+    final rumor = Nip01Event.tryFromJson(
+      jsonDecode(await _decrypt(signer, seal.content, seal.pubkey)),
+    );
+    // A rumor is signed by no one: only the seal tells who wrote it (NIP-17).
+    if (rumor == null || rumor.pubkey != seal.pubkey) {
+      throw const FormatException('not the rumor of its seal');
+    }
+    return _Message.of(rumor, rumor.content);
+  }
+
+  Future<_Message> _nip04(Nip01Event event, NostrSigner signer) async {
+    final content = await signer
+        // ignore: deprecated_member_use
+        .decryptNip04(ciphertext: event.content, senderPubkey: event.pubkey)
+        .timeout(_timeout);
+    return _Message.of(event, content);
+  }
+
+  Future<String> _decrypt(NostrSigner signer, String content, String from) =>
+      signer
+          .decryptNip44(ciphertext: content, senderPubkey: from)
+          .timeout(_timeout);
+
+  Future<Profile?> _profileOf(Uri origin, String pubkey) async {
+    try {
+      final profiles = await _profiles(origin)
+          .fetch([pubkey])
+          .timeout(_profileWait);
+      return profiles[pubkey];
+    } on Exception {
+      return null;
+    }
+  }
+
+  static String _cut(String content) {
+    final runes = content.trim().runes;
+    return runes.length <= _maxContent
+        ? String.fromCharCodes(runes)
+        : '${String.fromCharCodes(runes.take(_maxContent))}...';
+  }
+}
+
+class _Message {
+  _Message.of(Nip01Event event, this.content)
+    : sender = event.pubkey,
+      kind = event.kind,
+      createdAt = DateTime.fromMillisecondsSinceEpoch(
+        event.createdAt * 1000,
+        isUtc: true,
+      ),
+      participants = List.unmodifiable(
+        {
+          event.pubkey,
+          for (final tag in event.tags)
+            if (tag case ['p', final key, ...]) key,
+        }.toList()..sort(),
+      );
+
+  final String sender;
+  final int kind;
+  final DateTime createdAt;
+  final String content;
+  final List<String> participants;
+}

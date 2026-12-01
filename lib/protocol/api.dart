@@ -133,6 +133,10 @@ class CladoniaApi {
     ];
   }
 
+  /// A direct message of the history, still encrypted, as NIP-01 JSON.
+  Future<Map<String, Object?>> message(String id) async =>
+      _object(_object(await _send('GET', '/device/messages/$id'))['event']);
+
   /// Removes [pubkey] from this device.
   Future<void> removeKey(String pubkey) =>
       _send('DELETE', '/device/keys/$pubkey');

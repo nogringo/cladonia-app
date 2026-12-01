@@ -45,6 +45,7 @@ class Payload {
     this.amountMsat,
     this.link,
     this.count,
+    this.participants,
   });
 
   factory Payload.fromJson(Map<String, Object?> json) {
@@ -70,6 +71,12 @@ class Payload {
         amountMsat: _optional(json, 'amount_msat'),
         link: _optional(json, 'link'),
         count: _optional(json, 'count'),
+        participants: switch (json['participants']) {
+          null => null,
+          List<Object?> keys when keys.every((key) => key is String) =>
+            List.unmodifiable(keys.cast<String>()),
+          _ => throw const FormatException('participants has the wrong type'),
+        },
       );
     }
     throw const FormatException('not a notification payload');
@@ -109,6 +116,10 @@ class Payload {
   /// For a summary: how many notifications were held back.
   final int? count;
 
+  /// The keys of a direct message's conversation, sorted, once this device
+  /// decrypted it. The server never sends it.
+  final List<String>? participants;
+
   Map<String, Object?> toJson() => {
     'v': version,
     'keys': keys,
@@ -123,22 +134,32 @@ class Payload {
     'amount_msat': ?amountMsat,
     'link': ?link,
     'count': ?count,
+    'participants': ?participants,
   };
 
-  Payload copyWith({List<String>? keys, PayloadType? type}) => Payload(
+  Payload copyWith({
+    List<String>? keys,
+    PayloadType? type,
+    String? author,
+    String? name,
+    String? picture,
+    String? content,
+    List<String>? participants,
+  }) => Payload(
     version: version,
     keys: keys ?? this.keys,
     type: type ?? this.type,
     at: at,
     id: id,
     thread: thread,
-    author: author,
-    name: name,
-    picture: picture,
-    content: content,
+    author: author ?? this.author,
+    name: name ?? this.name,
+    picture: picture ?? this.picture,
+    content: content ?? this.content,
     amountMsat: amountMsat,
     link: link,
     count: count,
+    participants: participants ?? this.participants,
   );
 }
 

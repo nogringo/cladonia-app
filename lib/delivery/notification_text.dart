@@ -49,10 +49,11 @@ NotificationText describe(
       },
       content,
     ),
-    // A gift wrap hides its sender; a kind 4 shows it, never its content.
+    // The server gives a kind 4's sender, never a gift wrap's, and no content:
+    // both come from the device when it decrypts the message.
     PayloadType.dm => (
       author == null ? l10n.notifyDm : l10n.notifyDmFrom(who),
-      null,
+      content,
     ),
     PayloadType.summary => (l10n.notifySummary(payload.count ?? 0), null),
     PayloadType.test => (l10n.notifyTestTitle, l10n.notifyTestBody),
@@ -83,21 +84,31 @@ NotificationText describeConversation(
   final single = describe(newest, l10n, accountLabel: accountLabel);
   final count = conversation.count;
   if (count < 2) return single;
+  final more = count > conversation.events.length
+      ? l10n.notifyMore(count - conversation.events.length)
+      : null;
   if (newest.type == PayloadType.dm) {
-    // Every line would say the same.
     final author = newest.author;
+    final group = (newest.participants?.length ?? 0) > 2;
+    final lines = [
+      for (final event in conversation.events)
+        if (_flat(event.content) case final content?)
+          group ? l10n.notifyLine(_nameOf(event, l10n), content) : content,
+    ];
     return NotificationText(
-      title: author == null
+      title: author == null || group
           ? l10n.notifyDmCount(count)
           : l10n.notifyDmFromCount(count, newest.name ?? shortNpub(author)),
       subtitle: single.subtitle,
+      // Without the texts, every line would say the same.
+      body: lines.firstOrNull,
+      lines: lines.isEmpty ? const [] : [...lines, ?more],
     );
   }
   final lines = [
     for (final event in conversation.events)
       _line(describe(event, l10n, accountLabel: accountLabel), l10n),
-    if (count > conversation.events.length)
-      l10n.notifyMore(count - conversation.events.length),
+    ?more,
   ];
   return NotificationText(
     title: l10n.notifyThread(count),
@@ -108,8 +119,17 @@ NotificationText describeConversation(
 }
 
 String _line(NotificationText text, AppLocalizations l10n) {
-  final body = text.body?.replaceAll(RegExp(r'\s+'), ' ').trim();
-  return body == null || body.isEmpty
-      ? text.title
-      : l10n.notifyLine(text.title, body);
+  final body = _flat(text.body);
+  return body == null ? text.title : l10n.notifyLine(text.title, body);
 }
+
+String? _flat(String? text) {
+  final flat = text?.replaceAll(RegExp(r'\s+'), ' ').trim();
+  return flat == null || flat.isEmpty ? null : flat;
+}
+
+String _nameOf(Payload payload, AppLocalizations l10n) => switch (payload) {
+  Payload(:final name?) => name,
+  Payload(:final author?) => shortNpub(author),
+  _ => l10n.someone,
+};

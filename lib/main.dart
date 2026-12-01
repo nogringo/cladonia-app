@@ -24,6 +24,7 @@ import 'history/history_cache.dart';
 import 'history/history_controller.dart';
 import 'joining/joining_controller.dart';
 import 'login/signers.dart';
+import 'messages/direct_messages.dart';
 import 'opening/event_opener.dart';
 import 'profiles/profile_source.dart';
 import 'protocol/models.dart';
@@ -157,7 +158,14 @@ Future<void> connectionMain() async {
 }
 
 class _Parts {
-  _Parts(this.device, this.language, this.accounts, this.notifier, this.opener);
+  _Parts(
+    this.device,
+    this.language,
+    this.accounts,
+    this.notifier,
+    this.opener,
+    this.profiles,
+  );
 
   /// Without the app's [window], taps on notifications are left to it. On a
   /// Mac, a tap with nothing to open shows the window.
@@ -174,13 +182,14 @@ class _Parts {
     final relays = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
     );
+    ProfileSource profiles(Uri origin) => RelayProfileSource(relays, [
+      ServerAddresses.of(origin).relay.toString(),
+      ...profileRelays,
+    ]);
     final accounts = AccountsController(
       device: device,
       store: store,
-      profileSource: (origin) => RelayProfileSource(relays, [
-        ServerAddresses.of(origin).relay.toString(),
-        ...profileRelays,
-      ]),
+      profileSource: profiles,
       signers: Signers(relays),
     );
     final opener = window ? await _opener(store, thisDevice.platform) : null;
@@ -206,7 +215,7 @@ class _Parts {
       },
       inBackground: notificationActionInBackground,
     );
-    return _Parts(device, language, accounts, notifier, opener);
+    return _Parts(device, language, accounts, notifier, opener, profiles);
   }
 
   static Future<EventOpener> _opener(
@@ -233,6 +242,7 @@ class _Parts {
 
   /// Set with the app's window.
   final EventOpener? opener;
+  final ProfileSource Function(Uri origin) profiles;
 
   DeliveryController delivery({
     Distributor? distributor,
@@ -249,5 +259,10 @@ class _Parts {
     interactive: interactive,
     onReceived: onReceived,
     pictures: NetworkPictures(http.Client()),
+    messages: DirectMessages(
+      device: device,
+      signerOf: accounts.signers.of,
+      profiles: profiles,
+    ),
   );
 }
