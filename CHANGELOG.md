@@ -4,6 +4,8 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Changed
 
 - Private messages show who wrote them and what they say, in notifications and in the app's list, for the accounts you logged in with in the app. The app opens them on your phone: Cladonia still cannot read them. A signer app or a remote signer you logged in with before this version may ask once to allow it.
@@ -31,6 +33,7 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified when your account opens.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/nogringo/cladonia-app/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/nogringo/cladonia-app/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/nogringo/cladonia-app/releases/tag/v0.1.0
