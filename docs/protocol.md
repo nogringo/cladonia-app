@@ -81,6 +81,7 @@ Every route below takes `Authorization: Bearer <credential>`. The credential ope
 | `DELETE /api/device` | Removes the device and all its pairings: `204` |
 | `POST /api/device/test` | Asks for a test notification through the device's channel: `202`, or `429` within a minute of the last one |
 | `GET /api/device/notifications?before=&limit=` | The history (section 7) |
+| `GET /api/device/messages/{id}` | `{ event }`, a direct message of the history (section 7), or `404` |
 | `DELETE /api/device/keys/{pubkey}` | Removes the key from this device: `204` |
 | `GET /api/device/keys/{pubkey}/settings` | The key's settings (section 4) |
 | `PUT /api/device/keys/{pubkey}/settings` | New settings, answered with what was stored |
@@ -146,7 +147,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `keys`: the device's keys this event notifies. A device paired with several of them gets one payload naming them all, with the highest-ranked type among them (`dm`, then `reply`, `zap`, `mention`, `repost`, `reaction`).
 - `at`: when the event arrived, in Unix seconds.
 - Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. When the JSON would not fit, the content is cut first, then the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
-- A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more.
+- A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more. The service never decrypts anything, and a wrap does not fit in 2,048 bytes: an app that holds the key reads the wrap from the history (section 7) and decrypts it itself.
 - The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`.
 
 ## 6. Delivery
@@ -166,6 +167,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
 - An entry is served only while its event is still stored, so a deleted event leaves the history too. The entries of joining have no event, and stay their 7 days.
+- The entry of a direct message (a gift wrap or a kind 4) also holds `event`: the event as the relay stores it (NIP-01 JSON), still encrypted. `GET /api/device/messages/{id}` returns that event alone, as `{ "event": {...} }`, while its entry is in the history of one of the device's keys, and `404` otherwise. An app uses it when a payload arrives: by then, the entry is already written.
 
 ## 8. Server addresses and profiles
 
