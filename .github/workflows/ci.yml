@@ -5,6 +5,10 @@ on:
     branches: [master]
   pull_request:
   workflow_call:
+    inputs:
+      skip-macos:
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -57,6 +61,7 @@ jobs:
       - run: flutter build apk --release
 
   macos:
+    if: ${{ !inputs.skip-macos }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
