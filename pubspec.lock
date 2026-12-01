@@ -221,10 +221,10 @@ packages:
     dependency: "direct main"
     description:
       name: dostr_nip55
-      sha256: af6a326fdd67c8b3103fd7de2c7ce27939e6d92e649b50d9dd256ae246cda58f
+      sha256: "10c9e4fa30e9d4303c0834ee01ce666020d45c45f0e34d0f043e254ba93d051c"
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.1.1"
   dostr_relay_url:
     dependency: transitive
     description:

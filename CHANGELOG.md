@@ -4,6 +4,12 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
+### Fixed
+
+- Logging in with Amber failed with "The signer app returned no key", even after accepting in Amber.
+
 ## [0.1.0] - 2026-12-01
 
 First release, for Android.
@@ -20,5 +26,6 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified when your account opens.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/nogringo/cladonia-app/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/nogringo/cladonia-app/releases/tag/v0.1.0
