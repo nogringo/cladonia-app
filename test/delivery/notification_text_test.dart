@@ -132,6 +132,28 @@ void main() {
     expect(groupText.lines, ['Bob: Hello', 'Carol: Hi']);
   });
 
+  test('a reaction to a private message shows the reaction', () {
+    final fire = _payload(PayloadType.dmReaction, content: '🔥');
+    expect(_en(fire).title, 'Carol reacted to a private message');
+    expect(_en(fire).body, '🔥');
+    expect(_en(_payload(PayloadType.dmReaction, content: '+')).body, isNull);
+
+    final two = const Conversation(
+      events: [],
+      count: 0,
+    ).add(fire).add(_payload(PayloadType.dmReaction, content: '+'));
+    final text = describeConversation(
+      two,
+      AppLocalizationsEn(),
+      accountLabel: _label,
+    );
+    expect(text.title, '2 reactions to private messages');
+    expect(text.lines, [
+      'Carol reacted to a private message',
+      'Carol reacted to a private message: 🔥',
+    ]);
+  });
+
   test('an email shows its subject, then the start of its text', () {
     final email = _payload(
       PayloadType.mail,

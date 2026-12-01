@@ -9,6 +9,8 @@ String conversationOf(Payload payload) {
   return switch (payload) {
     Payload(type: PayloadType.mail, :final address, :final author) =>
       '$account mail ${address ?? author ?? ''}',
+    Payload(type: PayloadType.dmReaction, :final participants) =>
+      '$account dm-reaction ${participants?.join(' ') ?? ''}',
     Payload(type: PayloadType.dm, :final participants?) =>
       '$account dm ${participants.join(' ')}',
     // A gift wrap the device could not read hides its sender: its account's

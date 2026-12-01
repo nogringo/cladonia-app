@@ -186,8 +186,8 @@ void main() {
       'From an archive',
       at: DateTime.now().subtract(const Duration(days: 3)),
     );
-    final reaction = await _wrap(alice, me.publicKey, '+', kind: 7);
-    for (final wrap in [copy, old, reaction]) {
+    final note = await _wrap(alice, me.publicKey, 'A public note', kind: 1);
+    for (final wrap in [copy, old, note]) {
       served(wrap);
       expect(await messages().open(notified(wrap)), isNull);
     }
@@ -284,6 +284,45 @@ void main() {
     );
     expect(await messages().open(reply), same(reply));
     expect(server.requests, isEmpty);
+  });
+
+  group('a reaction', () {
+    void reactions(bool on) => server.on(
+      'GET /api/device/keys/${me.publicKey}/settings',
+      (_) => json({
+        'replies': true,
+        'mentions': true,
+        'reactions': on,
+        'reposts': false,
+        'zaps': true,
+        'direct_messages': true,
+        'senders': 'trusted',
+        'max_p_tags': 20,
+      }),
+    );
+
+    test('shows when the key turned reactions on', () async {
+      reactions(true);
+      final wrap = await _wrap(alice, me.publicKey, '🔥', kind: 7);
+      served(wrap);
+      final opened = await messages().open(notified(wrap));
+
+      expect(opened!.type, PayloadType.dmReaction);
+      expect(opened.author, alice.publicKey);
+      expect(opened.name, 'Alice');
+      expect(opened.content, '🔥');
+      expect(opened.participants, [alice.publicKey, me.publicKey]..sort());
+    });
+
+    test('stays hidden while reactions are off, or unknown', () async {
+      final wrap = await _wrap(alice, me.publicKey, '+', kind: 7);
+      served(wrap);
+      // The settings cannot be read.
+      expect(await messages().open(notified(wrap)), isNull);
+
+      reactions(false);
+      expect(await messages().open(notified(wrap)), isNull);
+    });
   });
 
   group('an email', () {

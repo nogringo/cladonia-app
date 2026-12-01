@@ -210,6 +210,8 @@
   "notifyMore": "{count, plural, other{Et {count} de plus}}",
   "notifyDmCount": "{count, plural, other{{count} nouveaux messages privés}}",
   "notifyDmFromCount": "{count, plural, other{{count} messages privés de {name}}}",
+  "notifyDmReaction": "{name} a réagi à un message privé",
+  "notifyDmReactionCount": "{count, plural, other{{count} réactions à des messages privés}}",
   "notifyMailFrom": "E-mail de {name}",
   "notifyMailFromCount": "{count, plural, =1{1 e-mail de {name}} other{{count} e-mails de {name}}}",
   "settingsTitle": "Réglages",

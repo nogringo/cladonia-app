@@ -37,10 +37,8 @@ NotificationText describe(
   final (title, body) = switch (payload.type) {
     PayloadType.reply => (l10n.notifyReply(who), content),
     PayloadType.mention => (l10n.notifyMention(who), content),
-    PayloadType.reaction => (
-      l10n.notifyReaction(who),
-      content == '+' || content == '' ? null : content,
-    ),
+    PayloadType.reaction => (l10n.notifyReaction(who), _reaction(content)),
+    PayloadType.dmReaction => (l10n.notifyDmReaction(who), _reaction(content)),
     PayloadType.repost => (l10n.notifyRepost(who), null),
     PayloadType.zap => (
       switch (payload.amountMsat) {
@@ -130,12 +128,18 @@ NotificationText describeConversation(
     ?more,
   ];
   return NotificationText(
-    title: l10n.notifyThread(count),
+    title: newest.type == PayloadType.dmReaction
+        ? l10n.notifyDmReactionCount(count)
+        : l10n.notifyThread(count),
     subtitle: single.subtitle,
     body: lines.first,
     lines: lines,
   );
 }
+
+/// A like (NIP-25) says nothing more than its title.
+String? _reaction(String? content) =>
+    content == '+' || content == '' ? null : content;
 
 String _line(NotificationText text, AppLocalizations l10n) {
   final body = _flat(text.body);

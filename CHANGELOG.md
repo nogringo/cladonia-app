@@ -6,6 +6,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ### Added
 
+- Reactions to private messages notify you when you turned on reactions for the account, with who reacted and how, for the accounts you logged in with in the app.
 - Emails from Nostr Mail show who sent them, their subject and the start of their text, for the accounts you logged in with in the app. The emails of one sender gather in one notification, and a tap opens Nmail, or its web app when it is not installed.
 
 ### Fixed

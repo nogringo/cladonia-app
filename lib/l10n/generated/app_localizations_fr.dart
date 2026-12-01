@@ -815,6 +815,21 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String notifyDmReaction(String name) {
+    return '$name a réagi à un message privé';
+  }
+
+  @override
+  String notifyDmReactionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count réactions à des messages privés',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String notifyMailFrom(String name) {
     return 'E-mail de $name';
   }

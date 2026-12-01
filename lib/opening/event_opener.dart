@@ -215,7 +215,7 @@ class EventOpener extends ChangeNotifier {
   /// A tap on a notification. False when nothing opened, so that the app
   /// shows itself instead.
   Future<bool> open(Payload payload) => switch (payload.type) {
-    PayloadType.dm => openMessages(),
+    PayloadType.dm || PayloadType.dmReaction => openMessages(),
     PayloadType.mail => openMail(),
     _ => openEvent(payload.link),
   };

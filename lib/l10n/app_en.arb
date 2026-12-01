@@ -1095,6 +1095,26 @@
       }
     }
   },
+  "notifyDmReaction": "{name} reacted to a private message",
+  "@notifyDmReaction": {
+    "description": "Notification title: a reaction (kind 7) sent in a private conversation (NIP-17), which this device decrypted. The reaction itself, such as an emoji, shows below. In a group it may be someone else's message, hence 'a' and not 'your'.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "notifyDmReactionCount": "{count, plural, other{{count} reactions to private messages}}",
+  "@notifyDmReactionCount": {
+    "description": "Notification title: several reactions in one private conversation, gathered in one notification with a line each.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
   "notifyMailFrom": "Email from {name}",
   "@notifyMailFrom": {
     "description": "Notification title: an email (Nostr Mail) this device decrypted. The body shows its subject and the start of its text. The name is the sender's Nostr name, or the From name or address of mail from outside Nostr.",

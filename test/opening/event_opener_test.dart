@@ -190,7 +190,8 @@ void main() {
 
       expect(open.opensMessages, isTrue);
       expect(await open.open(_payload(PayloadType.dm)), isTrue);
-      expect(nostrApp.opened, 1);
+      expect(await open.open(_payload(PayloadType.dmReaction)), isTrue);
+      expect(nostrApp.opened, 2);
       expect(launcher.launched, isEmpty);
     });
 

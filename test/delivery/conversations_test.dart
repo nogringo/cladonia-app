@@ -100,6 +100,21 @@ void main() {
       );
     });
 
+    test('gathers the reactions of a conversation, apart from it', () {
+      Payload said(PayloadType type, String author) => _event(
+        type,
+        author: author,
+      ).copyWith(participants: [_alice, _bob, _carol]);
+      expect(
+        conversationOf(said(PayloadType.dmReaction, _bob)),
+        conversationOf(said(PayloadType.dmReaction, _carol)),
+      );
+      expect(
+        conversationOf(said(PayloadType.dmReaction, _bob)),
+        isNot(conversationOf(said(PayloadType.dm, _bob))),
+      );
+    });
+
     test('gathers the emails of a sender, apart from their messages', () {
       Payload email({String? address}) =>
           _event(PayloadType.mail, author: _bob).copyWith(address: address);

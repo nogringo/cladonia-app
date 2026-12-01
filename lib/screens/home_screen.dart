@@ -342,7 +342,7 @@ class _NotificationTileState extends State<_NotificationTile> {
     final body = text.body;
     final opener = widget.opener;
     final opens = switch (payload.type) {
-      PayloadType.dm => opener.opensMessages,
+      PayloadType.dm || PayloadType.dmReaction => opener.opensMessages,
       PayloadType.mail => true,
       _ => payload.link != null,
     };
@@ -396,7 +396,7 @@ class _NotificationTileState extends State<_NotificationTile> {
 IconData _iconOf(PayloadType type) => switch (type) {
   PayloadType.reply => Icons.reply,
   PayloadType.mention => Icons.alternate_email,
-  PayloadType.reaction => Icons.favorite_border,
+  PayloadType.reaction || PayloadType.dmReaction => Icons.favorite_border,
   PayloadType.repost => Icons.repeat,
   PayloadType.zap => Icons.bolt,
   PayloadType.dm || PayloadType.mail => Icons.mail_outline,

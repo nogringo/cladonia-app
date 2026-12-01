@@ -9,6 +9,7 @@ import '../device/device_service.dart';
 import '../login/key_login.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_source.dart';
+import '../protocol/api.dart';
 import '../protocol/payload.dart';
 import 'mail_preview.dart';
 
@@ -47,13 +48,15 @@ class DirectMessages implements MessageOpener {
 
   static const _file = 15;
   static const _mail = 1301;
+  static const _reaction = 7;
 
-  /// NIP-17 chat and file messages, NIP-04 messages and Nostr Mail emails.
-  static const _shown = {14, _file, _legacy, _mail};
+  /// NIP-17 chat and file messages and reactions, NIP-04 messages and Nostr
+  /// Mail emails.
+  static const _shown = {14, _file, _legacy, _mail, _reaction};
 
   /// The server's own limit for other events (docs/protocol.md, section 1).
   static const maxAge = Duration(hours: 1);
-  static const _profileWait = Duration(seconds: 3);
+  static const _lookupWait = Duration(seconds: 3);
   static const _maxContent = 1000;
 
   @override
@@ -77,12 +80,11 @@ class DirectMessages implements MessageOpener {
     final login = [for (final key in payload.keys) ?logins[key]?.login]
         .firstOrNull;
     if (pairing == null || login == null) return payload;
+    final api = _device.api(pairing);
     final signer = _signerOf(login);
     final _Message? message;
     try {
-      final event = Nip01Event.fromJson(
-        given ?? await _device.api(pairing).message(id),
-      );
+      final event = Nip01Event.fromJson(given ?? await api.message(id));
       if (event.id != id || !event.hasValidId) return payload;
       message = switch (event.kind) {
         _giftWrap => await _unwrap(event, signer),
@@ -99,16 +101,31 @@ class DirectMessages implements MessageOpener {
       return null;
     }
     if (message.kind == _mail) return _email(payload, message, pairing.origin);
+    if (message.kind == _reaction && !await _reactionsOn(api, login.pubkey)) {
+      return null;
+    }
     final profile = payload.author == null
         ? await _profileOf(pairing.origin, message.sender)
         : null;
     return payload.copyWith(
+      type: message.kind == _reaction ? PayloadType.dmReaction : null,
       author: message.sender,
       name: profile?.name,
       picture: profile?.picture,
       content: message.kind == _file ? null : _cut(message.content),
       participants: message.participants,
     );
+  }
+
+  /// The server cannot tell a reaction from a message inside a gift wrap, so
+  /// the key's Reactions setting is read here. Off when it cannot be read, as
+  /// by default.
+  Future<bool> _reactionsOn(CladoniaApi api, String pubkey) async {
+    try {
+      return (await api.settings(pubkey).timeout(_lookupWait)).reactions;
+    } on Exception {
+      return false;
+    }
   }
 
   /// Mail from outside Nostr is signed by a bridge, which names the sender in
@@ -171,7 +188,7 @@ class DirectMessages implements MessageOpener {
     try {
       final profiles = await _profiles(origin)
           .fetch([pubkey])
-          .timeout(_profileWait);
+          .timeout(_lookupWait);
       return profiles[pubkey];
     } on Exception {
       return null;

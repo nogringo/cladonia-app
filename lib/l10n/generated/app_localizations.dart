@@ -1358,6 +1358,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, other{{count} private messages from {name}}}'**
   String notifyDmFromCount(int count, String name);
 
+  /// Notification title: a reaction (kind 7) sent in a private conversation (NIP-17), which this device decrypted. The reaction itself, such as an emoji, shows below. In a group it may be someone else's message, hence 'a' and not 'your'.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reacted to a private message'**
+  String notifyDmReaction(String name);
+
+  /// Notification title: several reactions in one private conversation, gathered in one notification with a line each.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} reactions to private messages}}'**
+  String notifyDmReactionCount(int count);
+
   /// Notification title: an email (Nostr Mail) this device decrypted. The body shows its subject and the start of its text. The name is the sender's Nostr name, or the From name or address of mail from outside Nostr.
   ///
   /// In en, this message translates to:

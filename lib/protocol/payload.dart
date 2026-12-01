@@ -11,6 +11,10 @@ enum PayloadType {
   /// An email (Nostr Mail): a gift wrap this device decrypted to a kind 1301.
   /// The server sends it as [dm].
   mail,
+
+  /// A reaction (kind 7) in a private conversation (NIP-17), which this device
+  /// decrypted. The server sends it as [dm].
+  dmReaction,
   summary,
   test,
 
