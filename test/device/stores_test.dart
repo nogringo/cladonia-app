@@ -51,39 +51,6 @@ void main() {
     });
   });
 
-  group('MovingStore', () {
-    late MemoryStore to;
-    late MemoryStore from;
-    late MovingStore store;
-
-    setUp(() {
-      to = MemoryStore();
-      from = MemoryStore();
-      store = MovingStore(to, from);
-    });
-
-    test('moves an entry on its first read', () async {
-      from.values['pairing'] = 'old';
-      expect(await store.read('pairing'), 'old');
-      expect(to.values, {'pairing': 'old'});
-      expect(from.values, isEmpty);
-    });
-
-    test('prefers what it already holds', () async {
-      to.values['pairing'] = 'new';
-      from.values['pairing'] = 'old';
-      expect(await store.read('pairing'), 'new');
-      expect(from.values, {'pairing': 'old'});
-    });
-
-    test('deletes from both, so nothing comes back', () async {
-      to.values['pairing'] = 'new';
-      from.values['pairing'] = 'old';
-      await store.delete('pairing');
-      expect(await store.read('pairing'), isNull);
-    });
-  });
-
   test('DeviceStore keeps only the keys and the pairing secret', () async {
     final secrets = MemoryStore();
     final data = MemoryStore();

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import '../login/key_login.dart';
@@ -95,14 +94,10 @@ class Reception {
 class DeviceStore {
   DeviceStore({required this._secrets, required this._data, this._random});
 
-  factory DeviceStore.system() {
-    final keychain = KeychainStore();
-    final legacy = KeychainStore.legacy();
-    return DeviceStore(
-      secrets: Platform.isMacOS ? MovingStore(keychain, legacy) : keychain,
-      data: MovingStore(FileStore(FileStore.appDirectory), legacy),
-    );
-  }
+  factory DeviceStore.system() => DeviceStore(
+    secrets: KeychainStore(),
+    data: FileStore(FileStore.appDirectory),
+  );
 
   final KeyValueStore _secrets;
   final KeyValueStore _data;

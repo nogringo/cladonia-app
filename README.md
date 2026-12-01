@@ -1,6 +1,6 @@
 # Cladonia: Nostr Notifications
 
-[Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app shows what reaches a key that has an account there, lets a key without one ask for it, and opens each event in the client you chose. It is not a Nostr client. You add a key by logging in with it (a remote signer, a signer app on Android, an nsec or an ncryptsec) or by scanning a pairing code from the website, and everything the app receives is encrypted for the device alone.
+[Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app shows what reaches a key that has an account there, lets a key without one ask for it, and opens each event in the client you chose. It does not replace your Nostr client: it has no feed, and you do not post from it. You add a key by logging in with it (a remote signer, a signer app on Android, an nsec or an ncryptsec) or by scanning a pairing code from the website, and everything the app receives is encrypted for the device alone.
 
 Status: in development. The first version targets Android (UnifiedPush, or a connection of its own without a distributor; published on Zapstore) and macOS. iOS, Windows and Linux come after.
 
@@ -38,6 +38,23 @@ flutter test
 Texts live in `lib/l10n/app_en.arb` and `app_fr.arb`; `flutter pub get` generates the Dart code in `lib/l10n/generated`. That code is in git: commit it with the change to the `.arb` files, since CI generates its own and would not notice stale files.
 
 The launcher icons come from the SVGs in `assets/icon`, drawn from the website's mark. After changing one, run `tool/app_icons.sh` (it needs `rsvg-convert`, from `brew install librsvg`).
+
+## Releasing
+
+Android release builds are signed with the key named in `android/key.properties` (ignored by git), and with the debug key when that file is missing:
+
+```
+storeFile=<keystore path, relative to android/app>
+storePassword=<password>
+keyAlias=<alias>
+keyPassword=<password>
+```
+
+Android refuses an update signed with another key, and Zapstore binds the listing to this one: keep the keystore and its passwords safe.
+
+To release, raise `version` in `pubspec.yaml` (the build number too) and push the tag `v<version>`. The Release workflow runs CI, builds a universal APK and an arm64 one with the keystore from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets, and attaches both to a GitHub release.
+
+Then publish to Zapstore from this folder with [zsp](https://github.com/zapstore/zsp) 2 or later: `zsp publish` reads [zapstore.yaml](zapstore.yaml) and signs with the remote signer given as `SIGN_WITH=bunker://...` in a `.env` that only you can read. The first time, run `zsp` alone: its wizard claims the app with the keystore. The listing's screenshots in `docs/screenshots` come from demo data: after a visible change, render the app's screens again with `flutter test tool/screenshots_test.dart`, and the notification shade with `ANDROID_SERIAL=<emulator> tool/notifications_screenshot.sh`. That script replaces the app on the device, so give it an emulator kept for screenshots, never one where the app is paired.
 
 ## Adding a Nostr client
 

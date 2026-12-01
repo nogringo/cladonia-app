@@ -1,0 +1,32 @@
+repository: https://github.com/nogringo/cladonia-app
+match: "-arm64\\.apk$"
+
+name: "Cladonia: Nostr Notifications"
+summary: Get notified when someone replies to you, mentions you, zaps you or sends you a private message on Nostr.
+description: |
+  Cladonia is free Nostr hosting: a relay and a Blossom server. With an account there, this app tells you when someone replies to you, mentions you, zaps you, reacts to or reposts your notes, or sends you a private message. It does not replace your Nostr app: tap a notification and the event opens in the one you already use.
+
+  - Log in with a signer app such as Amber, a remote signer, an nsec or an ncryptsec, or scan the pairing code shown on cladonia.net.
+  - No account yet? Ask for one from the app or accept an invitation, and get notified when it opens.
+  - Several accounts on one phone, each notification saying which one it concerns.
+  - Notifications grouped by thread, with the sender's name and picture. Mute an account or a thread right from a notification, and your public mute list applies too.
+  - Choose what notifies each account: replies, mentions, zaps, reactions, reposts, private messages, and who can notify you (everyone, the people you follow, or them and the people they follow).
+  - The notifications of the last 7 days stay in the app.
+  - Delivered through UnifiedPush when a distributor is installed, otherwise through a connection of the app's own. No Google services needed.
+  - On its way to your phone, a notification is encrypted so that only your phone can read it: the servers that carry it, a UnifiedPush server included, see nothing of it. Cladonia cannot read your private messages either, so they show as "New private message", with no sender.
+  - In English and French.
+
+  Free and open source, under the MIT license.
+license: MIT
+website: https://cladonia.net
+tags:
+  - nostr
+  - notifications
+  - unifiedpush
+supported_nips: ["01", "19", "21", "46", "49", "55", "98"]
+images:
+  - docs/screenshots/notifications.png
+  - docs/screenshots/home.png
+  - docs/screenshots/account-settings.png
+  - docs/screenshots/log-in.png
+  - docs/screenshots/delivery.png

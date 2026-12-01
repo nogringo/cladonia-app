@@ -22,11 +22,6 @@ class KeychainStore implements KeyValueStore {
         ),
       );
 
-  /// The plugin's default service, shared with every app that keeps it,
-  /// where builds before December 2026 kept all their entries. The same
-  /// store as [KeychainStore.new] off macOS.
-  KeychainStore.legacy() : this(service: AppleOptions.defaultAccountName);
-
   final FlutterSecureStorage _storage;
 
   @override
@@ -79,34 +74,5 @@ class FileStore implements KeyValueStore {
     } on PathNotFoundException {
       return;
     }
-  }
-}
-
-/// Moves each entry out of [_from] the first time it is read.
-class MovingStore implements KeyValueStore {
-  MovingStore(this._to, this._from);
-
-  final KeyValueStore _to;
-  final KeyValueStore _from;
-
-  @override
-  Future<String?> read(String key) async {
-    if (await _to.read(key) case final value?) return value;
-    final value = await _from.read(key);
-    if (value != null) {
-      await _to.write(key, value);
-      await _from.delete(key);
-    }
-    return value;
-  }
-
-  @override
-  Future<void> write(String key, String value) => _to.write(key, value);
-
-  /// From both, so that an entry never read since cannot come back.
-  @override
-  Future<void> delete(String key) async {
-    await _to.delete(key);
-    await _from.delete(key);
   }
 }

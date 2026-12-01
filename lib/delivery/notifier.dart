@@ -199,6 +199,7 @@ class SystemNotifier implements Notifier {
     final attachment = picture == null || android
         ? null
         : await _attachment(notification.id, picture);
+    if (android) await _createChannel();
     await _plugin.show(
       id: notification.id,
       title: text.title,
@@ -208,8 +209,6 @@ class SystemNotifier implements Notifier {
         android: AndroidNotificationDetails(
           _channel,
           _l10n().notificationChannel,
-          // Renames the channel after a change of language.
-          channelAction: AndroidNotificationChannelAction.update,
           importance: Importance.high,
           priority: Priority.high,
           category: AndroidNotificationCategory.social,
@@ -247,7 +246,6 @@ class SystemNotifier implements Notifier {
       android: AndroidNotificationDetails(
         _channel,
         _l10n().notificationChannel,
-        channelAction: AndroidNotificationChannelAction.update,
         category: AndroidNotificationCategory.social,
         subText: notification.text.subtitle,
         groupKey: notification.group,
@@ -256,6 +254,20 @@ class SystemNotifier implements Notifier {
       ),
     ),
   );
+
+  /// Creates the channel, or renames it after a change of language: the
+  /// details of a notification only do one or the other.
+  Future<void> _createChannel() async => _plugin
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >()
+      ?.createNotificationChannel(
+        AndroidNotificationChannel(
+          _channel,
+          _l10n().notificationChannel,
+          importance: Importance.high,
+        ),
+      );
 
   /// macOS takes a notification's picture from a file, which it moves into
   /// its own store.

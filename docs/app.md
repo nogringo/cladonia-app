@@ -2,7 +2,7 @@
 
 Status: draft, 2026-11-30. What the app expects from the server is in [protocol.md](protocol.md).
 
-The goal: the best Nostr app to receive notifications. It shows what reaches a member key on Cladonia, opens each event in the client the user chose, and lets a key without an account join. It is not a Nostr client.
+The goal: the best Nostr app to receive notifications. It shows what reaches a member key on Cladonia, opens each event in the client the user chose, and lets a key without an account join. It does not replace the user's Nostr client: it has no feed, and nothing is posted from it.
 
 Its name is "Cladonia" under the icon, and "Cladonia: Nostr Notifications" on store listings, so that searches for Nostr and notifications find it.
 
