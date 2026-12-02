@@ -339,7 +339,18 @@ class _NotificationTileState extends State<_NotificationTile> {
     final accounts = widget.accounts;
     final payload = _payload;
     final text = describe(payload, l10n, accountLabel: accounts.label);
-    final body = text.body;
+    // A long subject would fill both lines, and emails that share it would
+    // look the same.
+    final body = switch (payload) {
+      Payload(type: PayloadType.mail, :final subject?, :final content?) => [
+        _line(subject),
+        _line(content),
+      ],
+      _ => [
+        if (text.body case final body?)
+          Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ],
+    };
     final opener = widget.opener;
     final opens = switch (payload.type) {
       PayloadType.dm || PayloadType.dmReaction => opener.opensMessages,
@@ -359,13 +370,12 @@ class _NotificationTileState extends State<_NotificationTile> {
         icon: _iconOf(payload.type),
       ),
       title: Text(text.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: body == null && account == null
+      subtitle: body.isEmpty && account == null
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (body != null)
-                  Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ...body,
                 if (account != null)
                   Text(
                     account,
@@ -392,6 +402,9 @@ class _NotificationTileState extends State<_NotificationTile> {
     );
   }
 }
+
+Text _line(String text) =>
+    Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
 
 IconData _iconOf(PayloadType type) => switch (type) {
   PayloadType.reply => Icons.reply,

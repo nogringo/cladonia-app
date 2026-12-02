@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- In the app's list, an email with a long subject hid the start of its text, so emails on one subject looked the same. The subject and the text now have a line each.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

@@ -1,6 +1,8 @@
 import 'package:cladonia/device/device_store.dart';
+import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/models.dart';
+import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -267,6 +269,39 @@ void main() {
     expect(find.text('New private message'), findsOneWidget);
     expect(find.text('Alice'), findsOneWidget);
     expect(find.text('Show older notifications'), findsNothing);
+  });
+
+  testWidgets('emails with one long subject still show their own text', (
+    tester,
+  ) async {
+    const subject =
+        'Re: [relaystr/ndk] Nostr connect with Amber, a subject long enough '
+        'to fill two lines of the list on its own (Issue #511)';
+    final at = DateTime.now();
+    HistoryItem email(String id, String content) => HistoryItem(
+      payload: Payload(
+        version: 1,
+        keys: [_alice],
+        type: PayloadType.mail,
+        at: at,
+        id: id * 32,
+        name: 'Leo',
+        subject: subject,
+        content: content,
+        participants: [_alice, 'dd' * 32],
+      ),
+    );
+    await paired();
+    app.cache.items = [
+      email('01', 'Assigned #511 to @nogringo.'),
+      email('02', 'verification pending'),
+    ];
+    await app.start(tester);
+
+    expect(find.text('Email from Leo'), findsNWidgets(2));
+    expect(find.text(subject), findsNWidgets(2));
+    expect(find.text('Assigned #511 to @nogringo.'), findsOneWidget);
+    expect(find.text('verification pending'), findsOneWidget);
   });
 
   testWidgets('a notification in the list mutes its sender, with an undo', (
