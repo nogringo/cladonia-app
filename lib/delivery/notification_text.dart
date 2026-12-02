@@ -138,6 +138,70 @@ NotificationText describeConversation(
   );
 }
 
+/// One row of the app's list for the reactions, reposts or zaps that one note
+/// received, newest first: who, and what they said.
+NotificationText describeGroup(
+  List<Payload> events,
+  AppLocalizations l10n, {
+  required String Function(String pubkey) accountLabel,
+}) {
+  final newest = events.first;
+  final single = describe(newest, l10n, accountLabel: accountLabel);
+  if (events.length < 2) return single;
+  final people = <String, String>{};
+  for (final event in events) {
+    people.putIfAbsent(
+      event.author ?? event.name ?? '',
+      () => _nameOf(event, l10n),
+    );
+  }
+  final names = people.values.toList();
+  final who = switch (names) {
+    [final first, final second] => l10n.namesTwo(first, second),
+    [final first, final second, ...final others] => l10n.namesMore(
+      first,
+      second,
+      others.length,
+    ),
+    _ => names.first,
+  };
+  final many = names.length > 1;
+  final (title, body) = switch (newest.type) {
+    PayloadType.reaction => (
+      many ? l10n.notifyReactionMany(who) : l10n.notifyReaction(who),
+      {for (final event in events) ?_reaction(event.content)}.join(' '),
+    ),
+    PayloadType.repost => (
+      many ? l10n.notifyRepostMany(who) : l10n.notifyRepost(who),
+      null,
+    ),
+    PayloadType.zap => (
+      switch (events.fold(0, (sum, event) => sum + (event.amountMsat ?? 0))) {
+        final msat when msat >= 1000 =>
+          many
+              ? l10n.notifyZapMany(who, msat ~/ 1000)
+              : l10n.notifyZap(who, msat ~/ 1000),
+        _ =>
+          many ? l10n.notifyZapNoAmountMany(who) : l10n.notifyZapNoAmount(who),
+      },
+      switch (events.where((event) => _flat(event.content) != null)) {
+        final said when said.isEmpty => null,
+        final said when many => l10n.notifyLine(
+          _nameOf(said.first, l10n),
+          _flat(said.first.content)!,
+        ),
+        final said => said.first.content,
+      },
+    ),
+    _ => (single.title, single.body),
+  };
+  return NotificationText(
+    title: title,
+    subtitle: single.subtitle,
+    body: body == null || body.isEmpty ? null : body,
+  );
+}
+
 /// A like (NIP-25) says nothing more than its title.
 String? _reaction(String? content) =>
     content == '+' || content == '' ? null : content;

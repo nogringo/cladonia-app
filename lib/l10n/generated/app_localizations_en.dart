@@ -860,4 +860,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageName => 'English';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get newNotification => 'New';
+
+  @override
+  String get allAccounts => 'All accounts';
+
+  @override
+  String namesTwo(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String namesMore(String first, String second, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first, $second and $count others',
+      one: '$first, $second and 1 other',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifyReactionMany(String names) {
+    return '$names reacted';
+  }
+
+  @override
+  String notifyRepostMany(String names) {
+    return '$names reposted your note';
+  }
+
+  @override
+  String notifyZapMany(String names, int sats) {
+    final intl.NumberFormat satsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String satsString = satsNumberFormat.format(sats);
+
+    return '$names zapped $satsString sats';
+  }
+
+  @override
+  String notifyZapNoAmountMany(String names) {
+    return '$names zapped you';
+  }
+
+  @override
+  String groupShow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show all $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupHide => 'Collapse';
 }

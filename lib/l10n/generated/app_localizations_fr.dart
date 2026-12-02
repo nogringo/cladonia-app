@@ -868,4 +868,70 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get languageName => 'Français';
+
+  @override
+  String get today => 'Aujourd\'hui';
+
+  @override
+  String get yesterday => 'Hier';
+
+  @override
+  String get newNotification => 'Nouvelle';
+
+  @override
+  String get allAccounts => 'Tous les comptes';
+
+  @override
+  String namesTwo(String first, String second) {
+    return '$first et $second';
+  }
+
+  @override
+  String namesMore(String first, String second, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first, $second et $count autres',
+      one: '$first, $second et 1 autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String notifyReactionMany(String names) {
+    return '$names ont réagi';
+  }
+
+  @override
+  String notifyRepostMany(String names) {
+    return '$names ont republié votre note';
+  }
+
+  @override
+  String notifyZapMany(String names, int sats) {
+    final intl.NumberFormat satsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String satsString = satsNumberFormat.format(sats);
+
+    return '$names ont zappé $satsString sats';
+  }
+
+  @override
+  String notifyZapNoAmountMany(String names) {
+    return '$names vous ont zappé';
+  }
+
+  @override
+  String groupShow(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Voir les $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupHide => 'Replier';
 }

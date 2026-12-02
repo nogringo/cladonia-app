@@ -8,6 +8,7 @@ import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'desktop/mac_shell.dart';
 import 'history/history_controller.dart';
+import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'opening/event_opener.dart';
@@ -24,6 +25,7 @@ class CladoniaApp extends StatefulWidget {
     required this.delivery,
     required this.channels,
     required this.history,
+    required this.seen,
     required this.joining,
     required this.opener,
     required this.pictures,
@@ -37,6 +39,7 @@ class CladoniaApp extends StatefulWidget {
   final DeliveryController delivery;
   final ChannelController channels;
   final HistoryController history;
+  final SeenMark seen;
   final JoiningController joining;
   final EventOpener opener;
   final PicturesSetting pictures;
@@ -65,13 +68,25 @@ class _CladoniaAppState extends State<CladoniaApp> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
+      onInactive: () => unawaited(
+        widget.seen.leave(widget.history.items.firstOrNull?.payload.at),
+      ),
       onResume: () {
+        widget.seen.back();
+        unawaited(widget.delivery.clearShown());
         unawaited(widget.channels.resumed());
         unawaited(widget.delivery.loadArrival());
         unawaited(widget.history.refresh());
         unawaited(widget.opener.refreshSystemApp());
       },
     );
+    // Opened in front, from a notification or the launcher, rather than at
+    // login behind a closed window.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        unawaited(widget.delivery.clearShown());
+      }
+    });
   }
 
   @override
@@ -115,6 +130,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
           delivery: widget.delivery,
           channels: widget.channels,
           history: widget.history,
+          seen: widget.seen,
           joining: widget.joining,
           opener: widget.opener,
           pictures: widget.pictures,

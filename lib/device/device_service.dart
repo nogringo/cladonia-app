@@ -198,6 +198,10 @@ class DeviceService {
 
   Future<void> saveLastArrival(DateTime at) => _store.saveLastArrival(at);
 
+  Future<DateTime?> seenUpTo() => _store.seenUpTo();
+
+  Future<void> saveSeenUpTo(DateTime at) => _store.saveSeenUpTo(at);
+
   Future<DateTime?> historyUpTo() => _store.historyUpTo();
 
   Future<Map<String, Object?>> conversations() => _store.conversations();

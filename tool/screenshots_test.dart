@@ -142,6 +142,9 @@ void main() {
 
   testWidgets('home', (tester) async {
     final app = await paired(tester);
+    await app.store.saveSeenUpTo(
+      DateTime.now().subtract(const Duration(minutes: 20)).toUtc(),
+    );
     await app.start(tester);
     await shoot(tester, 'home');
   });
@@ -162,7 +165,9 @@ void main() {
     app.delivery.lastArrival.value = DateTime.now().subtract(
       const Duration(minutes: 2),
     );
-    await tester.tap(find.byTooltip('Delivery'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delivery'));
     await shoot(tester, 'delivery');
   });
 
@@ -184,6 +189,7 @@ List<Map<String, Object?>> _history(int now) {
     String? name,
     String? content,
     int? sats,
+    String? thread,
   }) {
     id++;
     final at = now - minutesAgo * 60;
@@ -196,6 +202,7 @@ List<Map<String, Object?>> _history(int now) {
         'type': type,
         'at': at,
         'id': id.toRadixString(16).padLeft(64, '0'),
+        'thread': ?thread,
         'name': ?name,
         'content': ?content,
         'amount_msat': ?(sats == null ? null : sats * 1000),
@@ -230,7 +237,20 @@ List<Map<String, Object?>> _history(int now) {
       content: 'Heading up the ridge on Saturday with the new map. Who is in?',
     ),
     // Tests have no emoji font.
-    row(_lena, 'reaction', minutesAgo: 110, name: 'Inès', content: '+'),
+    for (final (minutesAgo, name) in [
+      (110, 'Inès'),
+      (125, 'Noor'),
+      (150, 'Felix'),
+      (160, 'Ava'),
+    ])
+      row(
+        _lena,
+        'reaction',
+        minutesAgo: minutesAgo,
+        name: name,
+        content: '+',
+        thread: 'd4' * 32,
+      ),
     row(_maps, 'repost', minutesAgo: 190, name: 'Sam'),
     row(
       _maps,

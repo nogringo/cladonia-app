@@ -44,7 +44,9 @@ void main() {
   Future<void> open(WidgetTester tester, {LoginItem? loginItem}) async {
     await paired();
     await app.start(tester, loginItem: loginItem);
-    await tester.tap(find.byTooltip('Delivery'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delivery'));
     await tester.pumpAndSettle();
   }
 
@@ -95,7 +97,9 @@ void main() {
     await paired();
     await app.start(tester, loginItem: FakeLoginItem(true));
 
-    await tester.tap(find.byTooltip('Delivery'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delivery'));
     final screen = find.text('Last notification received');
     for (var frame = 0; frame < 10 && screen.evaluate().isEmpty; frame++) {
       await tester.pump();
@@ -185,7 +189,9 @@ void main() {
     app.channels.channel.value = Channel.connection;
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Delivery'));
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delivery'));
     final screen = find.text('Last notification received');
     for (var frame = 0; frame < 10 && screen.evaluate().isEmpty; frame++) {
       await tester.pump();

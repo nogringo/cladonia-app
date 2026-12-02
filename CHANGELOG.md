@@ -7,6 +7,14 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Added
 
 - The operator of a Cladonia server is notified of each access request, with who asks and their message. A tap opens the website's administration page, where the request is answered.
+- The list shows what arrived since you last left the app, in bold with a dot. Opening the app clears its notifications from the system's list.
+- The reactions, reposts and zaps that one note received in a day make one row in the list, such as "Alice, Bob and 3 others reacted". A tap lists each of them.
+- With several accounts, chips above the list show the notifications of one account, and each row shows the picture and name of the account it concerns.
+
+### Changed
+
+- The list has a heading for each day, and each row shows its time beside its title. A mark on each picture says what happened: a reply, a mention, a reaction, a repost, a zap or a message.
+- The Delivery screen moved into the settings, and the accounts button shows their pictures.
 
 ### Fixed
 

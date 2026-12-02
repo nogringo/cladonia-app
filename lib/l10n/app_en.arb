@@ -837,7 +837,7 @@
   },
   "deliveryTitle": "Delivery",
   "@deliveryTitle": {
-    "description": "Title of the screen that shows whether notifications reach this device, and tooltip of the button that opens it."
+    "description": "Title of the screen that shows whether notifications reach this device, and of the settings row that opens it."
   },
   "lastNotification": "Last notification received",
   "@lastNotification": {
@@ -1172,5 +1172,112 @@
   "languageName": "English",
   "@languageName": {
     "description": "The name of this file's language, written in that language, as the language dialog lists it. Not a translation of 'English'."
+  },
+  "today": "Today",
+  "@today": {
+    "description": "Heading of the home list above the notifications of today."
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "Heading of the home list above the notifications of yesterday. Older days show their weekday and date."
+  },
+  "newNotification": "New",
+  "@newNotification": {
+    "description": "Read by screen readers for the dot that marks a notification that arrived since the user last left the app."
+  },
+  "allAccounts": "All accounts",
+  "@allAccounts": {
+    "description": "First chip above the home list, with two accounts or more: shows the notifications of every account. Each other chip shows one account's."
+  },
+  "namesTwo": "{first} and {second}",
+  "@namesTwo": {
+    "description": "Two people who did the same thing, in the title of a row that gathers their reactions, reposts or zaps on one note.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "Alice"
+      },
+      "second": {
+        "type": "String",
+        "example": "Bob"
+      }
+    }
+  },
+  "namesMore": "{count, plural, =1{{first}, {second} and 1 other} other{{first}, {second} and {count} others}}",
+  "@namesMore": {
+    "description": "Three people or more who did the same thing, in the title of a row that gathers their reactions, reposts or zaps on one note: the two latest by name, and how many others.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "example": "Alice"
+      },
+      "second": {
+        "type": "String",
+        "example": "Bob"
+      },
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "notifyReactionMany": "{names} reacted",
+  "@notifyReactionMany": {
+    "description": "Row of the home list: several people reacted to one note. The names come from namesTwo or namesMore, so the verb is plural.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice and Bob"
+      }
+    }
+  },
+  "notifyRepostMany": "{names} reposted your note",
+  "@notifyRepostMany": {
+    "description": "Row of the home list: several people reposted one note. The names come from namesTwo or namesMore, so the verb is plural.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice and Bob"
+      }
+    }
+  },
+  "notifyZapMany": "{names} zapped {sats} sats",
+  "@notifyZapMany": {
+    "description": "Row of the home list: several people zapped one note, with the total in sats. The names come from namesTwo or namesMore, so the verb is plural.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice and Bob"
+      },
+      "sats": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "1000"
+      }
+    }
+  },
+  "notifyZapNoAmountMany": "{names} zapped you",
+  "@notifyZapNoAmountMany": {
+    "description": "Row of the home list: several people zapped one note, with no amount known. The names come from namesTwo or namesMore, so the verb is plural.",
+    "placeholders": {
+      "names": {
+        "type": "String",
+        "example": "Alice and Bob"
+      }
+    }
+  },
+  "groupShow": "{count, plural, other{Show all {count}}}",
+  "@groupShow": {
+    "description": "Read by screen readers on a row that gathers several reactions, reposts or zaps: a tap lists each of them below it.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "groupHide": "Collapse",
+  "@groupHide": {
+    "description": "Read by screen readers on a row whose reactions, reposts or zaps are listed below it: a tap hides them again."
   }
 }

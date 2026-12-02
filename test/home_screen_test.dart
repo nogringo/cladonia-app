@@ -5,6 +5,7 @@ import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/app_harness.dart';
@@ -263,12 +264,152 @@ void main() {
 
     await app.start(tester);
 
-    expect(find.text('Carol replied'), findsOneWidget);
+    Finder inTile(String title, String text) => find.descendant(
+      of: find.widgetWithText(ListTile, title),
+      matching: find.text(text),
+    );
     expect(find.text('Nice note'), findsOneWidget);
-    expect(find.text(shortNpub(bob)), findsOneWidget);
-    expect(find.text('New private message'), findsOneWidget);
-    expect(find.text('Alice'), findsOneWidget);
+    expect(inTile('Carol replied', shortNpub(bob)), findsOneWidget);
+    expect(inTile('New private message', 'Alice'), findsOneWidget);
     expect(find.text('Show older notifications'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Alice'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Carol replied'), findsNothing);
+    expect(
+      inTile('New private message', 'Alice'),
+      findsNothing,
+      reason: 'the chip says whose they are',
+    );
+    await tester.tap(find.text('All accounts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Carol replied'), findsOneWidget);
+  });
+
+  HistoryItem item(
+    String id,
+    PayloadType type, {
+    required DateTime at,
+    String? name,
+    String? author,
+    String? thread,
+  }) => HistoryItem(
+    payload: Payload(
+      version: 1,
+      keys: [_alice],
+      type: type,
+      at: at.toUtc(),
+      id: id * 32,
+      name: name,
+      author: author,
+      thread: thread,
+      link: 'nostr:nevent1example',
+    ),
+  );
+
+  testWidgets('reactions to one note make one row, which lists them on a '
+      'tap', (tester) async {
+    final now = DateTime.now();
+    final note = '0f' * 32;
+    await paired();
+    app.cache.items = [
+      for (final (id, name) in [
+        ('01', 'Carol'),
+        ('02', 'Dave'),
+        ('03', 'Erin'),
+      ])
+        item(
+          id,
+          PayloadType.reaction,
+          at: now,
+          name: name,
+          author: id * 32,
+          thread: note,
+        ),
+    ];
+    await app.start(tester);
+
+    expect(find.text('Carol, Dave and 1 other reacted'), findsOneWidget);
+    expect(find.text('Erin reacted'), findsNothing);
+
+    await tester.longPress(find.text('Carol, Dave and 1 other reacted'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mute this thread'), findsOneWidget);
+    expect(find.textContaining('Mute Carol'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Carol, Dave and 1 other reacted'));
+    await tester.pumpAndSettle();
+    expect(find.text('Carol reacted'), findsOneWidget);
+    expect(find.text('Erin reacted'), findsOneWidget);
+
+    await tester.tap(find.text('Carol, Dave and 1 other reacted'));
+    await tester.pumpAndSettle();
+    expect(find.text('Erin reacted'), findsNothing);
+  });
+
+  testWidgets('the list has a heading for each day', (tester) async {
+    final now = DateTime.now();
+    final earlier = DateTime(now.year, now.month, now.day - 3, 12);
+    await paired();
+    app.cache.items = [
+      item('01', PayloadType.reply, at: now, name: 'Carol'),
+      item(
+        '02',
+        PayloadType.reply,
+        at: DateTime(now.year, now.month, now.day - 1, 12),
+        name: 'Dave',
+      ),
+      item('03', PayloadType.reply, at: earlier, name: 'Erin'),
+    ];
+    await app.start(tester);
+
+    expect(find.text('Today'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(
+      find.text(DateFormat.MMMMEEEEd('en').format(earlier)),
+      findsOneWidget,
+    );
+    expect(find.text(DateFormat.jm('en').format(now)), findsOneWidget);
+  });
+
+  testWidgets('what arrived since the user left shows as new, and opening '
+      'the app clears the system notifications', (tester) async {
+    final now = DateTime.now();
+    await paired();
+    await app.store.saveSeenUpTo(
+      now.subtract(const Duration(minutes: 10)).toUtc(),
+    );
+    app.cache.items = [
+      item('01', PayloadType.reply, at: now, name: 'Carol'),
+      item(
+        '02',
+        PayloadType.reply,
+        at: now.subtract(const Duration(minutes: 20)),
+        name: 'Dave',
+      ),
+    ];
+    await app.start(tester);
+
+    Finder newIn(String title) => find.descendant(
+      of: find.widgetWithText(ListTile, title),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.label == 'New',
+      ),
+    );
+    expect(newIn('Carol replied'), findsOneWidget);
+    expect(newIn('Dave replied'), findsNothing);
+    final clears = app.notifier.clears;
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(newIn('Carol replied'), findsNothing);
+    expect(await app.store.seenUpTo(), now.toUtc());
+    expect(app.notifier.clears, clears + 1);
   });
 
   testWidgets('emails with one long subject still show their own text', (

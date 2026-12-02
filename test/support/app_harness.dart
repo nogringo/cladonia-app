@@ -18,6 +18,7 @@ import 'package:cladonia/device/this_device.dart';
 import 'package:cladonia/history/history_cache.dart';
 import 'package:cladonia/history/history_controller.dart';
 import 'package:cladonia/history/history_item.dart';
+import 'package:cladonia/history/seen_mark.dart';
 import 'package:cladonia/joining/joining_controller.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/login/signers.dart';
@@ -157,6 +158,14 @@ class FakeNotifier implements Notifier {
 
   @override
   Future<Set<int>> onScreen() async => {...screen};
+
+  int clears = 0;
+
+  @override
+  Future<void> clear() async {
+    clears++;
+    screen.clear();
+  }
 
   int relabels = 0;
 
@@ -388,6 +397,7 @@ class AppHarness {
     device: device,
     cache: cache,
   );
+  late final seen = SeenMark(device);
 
   Future<void> start(WidgetTester tester, {LoginItem? loginItem}) async {
     if (!server.handles('GET /api/device/notifications')) {
@@ -403,6 +413,7 @@ class AppHarness {
           : null,
     );
     await history.start();
+    await seen.load();
     await accounts.load();
     await opener.load();
     await pictures.load();
@@ -417,6 +428,7 @@ class AppHarness {
         delivery: delivery,
         channels: channels,
         history: history,
+        seen: seen,
         joining: joining,
         opener: opener,
         pictures: pictures,

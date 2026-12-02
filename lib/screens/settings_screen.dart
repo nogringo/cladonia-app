@@ -2,21 +2,33 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../delivery/channel_controller.dart';
+import '../delivery/delivery_controller.dart';
+import '../desktop/mac_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
 import '../settings/language_setting.dart';
 import '../settings/pictures_setting.dart';
+import 'delivery_screen.dart';
 import 'open_in_screen.dart';
 
 /// What belongs to this device rather than to its accounts.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
+    required this.delivery,
+    required this.channels,
     required this.opener,
     required this.pictures,
     required this.language,
+    this.loginItem,
   });
 
+  final DeliveryController delivery;
+  final ChannelController channels;
+
+  /// Set on a computer.
+  final LoginItemSetting? loginItem;
   final EventOpener opener;
   final PicturesSetting pictures;
   final LanguageSetting language;
@@ -32,6 +44,20 @@ class SettingsScreen extends StatelessWidget {
           bottom: 24 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
+          ListTile(
+            leading: const Icon(Icons.notifications_active_outlined),
+            title: Text(l10n.deliveryTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DeliveryScreen(
+                  delivery: delivery,
+                  channels: channels,
+                  loginItem: loginItem,
+                ),
+              ),
+            ),
+          ),
           if (opener.choosable)
             ListenableBuilder(
               listenable: opener,

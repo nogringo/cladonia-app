@@ -235,4 +235,60 @@ void main() {
     expect(unnamed.title, startsWith('npub1'));
     expect(unnamed.title, endsWith(' demande un compte'));
   });
+
+  group('a row of the list for one note', () {
+    final dave = 'dd' * 32;
+    final erin = 'ee' * 32;
+    NotificationText en(List<Payload> events) =>
+        describeGroup(events, AppLocalizationsEn(), accountLabel: _label);
+
+    test('names the two latest, counts the others, and lists reactions', () {
+      final text = en([
+        _payload(PayloadType.reaction, content: '🔥'),
+        _payload(PayloadType.reaction, name: 'Dave', author: dave),
+        _payload(PayloadType.reaction, name: 'Erin', author: erin),
+        _payload(PayloadType.reaction, name: 'Erin', author: erin),
+      ]);
+      expect(text.title, 'Carol, Dave and 1 other reacted');
+      expect(text.subtitle, 'Alice');
+      expect(text.body, '🔥');
+    });
+
+    test('one person twice reads like one event', () {
+      final text = en([
+        _payload(PayloadType.repost),
+        _payload(PayloadType.repost),
+      ]);
+      expect(text.title, 'Carol reposted your note');
+      expect(text.body, isNull);
+    });
+
+    test('zaps add up, and the latest message says who wrote it', () {
+      final text = en([
+        _payload(PayloadType.zap, amountMsat: 21000),
+        _payload(
+          PayloadType.zap,
+          name: 'Dave',
+          author: dave,
+          amountMsat: 1000000,
+          content: 'For the map',
+        ),
+      ]);
+      expect(text.title, 'Carol and Dave zapped 1,021 sats');
+      expect(text.body, 'Dave: For the map');
+    });
+
+    test('French puts the verb in the plural', () {
+      final text = describeGroup(
+        [
+          _payload(PayloadType.reaction),
+          _payload(PayloadType.reaction, name: 'Dave', author: dave),
+        ],
+        AppLocalizationsFr(),
+        accountLabel: _label,
+      );
+      expect(text.title, 'Carol et Dave ont réagi');
+      expect(text.body, isNull);
+    });
+  });
 }

@@ -81,6 +81,10 @@ class DeliveryController {
     if (pairing != null) await _device.api(pairing).requestTest();
   }
 
+  /// The app's window lists them now. The next event of a thread starts a
+  /// new notification.
+  Future<void> clearShown() => _notifier.clear();
+
   /// In the notification of its thread or conversation, which lists what
   /// it gathered since it appeared. Returns what showed, a direct message
   /// decrypted when it could be, or null for one that must not show.

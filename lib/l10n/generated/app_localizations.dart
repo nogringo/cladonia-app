@@ -1082,7 +1082,7 @@ abstract class AppLocalizations {
   /// **'The public mute list of this account applies too. Change it in your Nostr client.'**
   String get mutesPublicList;
 
-  /// Title of the screen that shows whether notifications reach this device, and tooltip of the button that opens it.
+  /// Title of the screen that shows whether notifications reach this device, and of the settings row that opens it.
   ///
   /// In en, this message translates to:
   /// **'Delivery'**
@@ -1423,6 +1423,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'English'**
   String get languageName;
+
+  /// Heading of the home list above the notifications of today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// Heading of the home list above the notifications of yesterday. Older days show their weekday and date.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get yesterday;
+
+  /// Read by screen readers for the dot that marks a notification that arrived since the user last left the app.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newNotification;
+
+  /// First chip above the home list, with two accounts or more: shows the notifications of every account. Each other chip shows one account's.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts'**
+  String get allAccounts;
+
+  /// Two people who did the same thing, in the title of a row that gathers their reactions, reposts or zaps on one note.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String namesTwo(String first, String second);
+
+  /// Three people or more who did the same thing, in the title of a row that gathers their reactions, reposts or zaps on one note: the two latest by name, and how many others.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{first}, {second} and 1 other} other{{first}, {second} and {count} others}}'**
+  String namesMore(String first, String second, int count);
+
+  /// Row of the home list: several people reacted to one note. The names come from namesTwo or namesMore, so the verb is plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} reacted'**
+  String notifyReactionMany(String names);
+
+  /// Row of the home list: several people reposted one note. The names come from namesTwo or namesMore, so the verb is plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} reposted your note'**
+  String notifyRepostMany(String names);
+
+  /// Row of the home list: several people zapped one note, with the total in sats. The names come from namesTwo or namesMore, so the verb is plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} zapped {sats} sats'**
+  String notifyZapMany(String names, int sats);
+
+  /// Row of the home list: several people zapped one note, with no amount known. The names come from namesTwo or namesMore, so the verb is plural.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} zapped you'**
+  String notifyZapNoAmountMany(String names);
+
+  /// Read by screen readers on a row that gathers several reactions, reposts or zaps: a tap lists each of them below it.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{Show all {count}}}'**
+  String groupShow(int count);
+
+  /// Read by screen readers on a row whose reactions, reposts or zaps are listed below it: a tap hides them again.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get groupHide;
 }
 
 class _AppLocalizationsDelegate

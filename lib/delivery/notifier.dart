@@ -85,6 +85,9 @@ abstract interface class Notifier {
   /// The ids of the notifications on the screen.
   Future<Set<int>> onScreen();
 
+  /// Takes the notifications off the screen, once the app shows them.
+  Future<void> clear();
+
   /// Gives the system the actions' titles again, after the language changed.
   Future<void> relabel();
 }
@@ -188,6 +191,24 @@ class SystemNotifier implements Notifier {
       };
     } on Exception {
       return {};
+    }
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      if (defaultTargetPlatform != TargetPlatform.android) {
+        await _plugin.cancelAll();
+        return;
+      }
+      // The connection service's own notice stays.
+      for (final active in await _plugin.getActiveNotifications()) {
+        if (active.id case final id? when active.channelId == _channel) {
+          await _plugin.cancel(id: id, tag: active.tag);
+        }
+      }
+    } on Exception {
+      // They stay until the user dismisses them.
     }
   }
 

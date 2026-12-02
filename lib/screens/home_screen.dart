@@ -9,6 +9,8 @@ import '../delivery/notification_text.dart';
 import '../desktop/mac_shell.dart';
 import '../history/history_controller.dart';
 import '../history/history_item.dart';
+import '../history/list_days.dart';
+import '../history/seen_mark.dart';
 import '../joining/joining_controller.dart';
 import '../joining/joining_screen.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -23,7 +25,6 @@ import '../settings/language_setting.dart';
 import '../settings/pictures_setting.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
-import 'delivery_screen.dart';
 import 'delivery_warnings.dart';
 import 'settings_screen.dart';
 import 'when.dart';
@@ -35,6 +36,7 @@ class HomeScreen extends StatelessWidget {
     required this.delivery,
     required this.channels,
     required this.history,
+    required this.seen,
     required this.joining,
     required this.opener,
     required this.pictures,
@@ -46,6 +48,7 @@ class HomeScreen extends StatelessWidget {
   final DeliveryController delivery;
   final ChannelController channels;
   final HistoryController history;
+  final SeenMark seen;
   final JoiningController joining;
   final EventOpener opener;
   final PicturesSetting pictures;
@@ -66,9 +69,8 @@ class HomeScreen extends StatelessWidget {
             title: Text(l10n.appTitle),
             actions: [
               if (hasKeys)
-                IconButton(
-                  icon: const Icon(Icons.people_outline),
-                  tooltip: l10n.accountsTitle,
+                _AccountsButton(
+                  accounts: accounts,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => AccountsScreen(
@@ -81,25 +83,14 @@ class HomeScreen extends StatelessWidget {
                 ),
               if (hasKeys)
                 IconButton(
-                  icon: const Icon(Icons.notifications_active_outlined),
-                  tooltip: l10n.deliveryTitle,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => DeliveryScreen(
-                        delivery: delivery,
-                        channels: channels,
-                        loginItem: loginItem,
-                      ),
-                    ),
-                  ),
-                ),
-              if (hasKeys)
-                IconButton(
                   icon: const Icon(Icons.settings_outlined),
                   tooltip: l10n.settingsTitle,
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => SettingsScreen(
+                        delivery: delivery,
+                        channels: channels,
+                        loginItem: loginItem,
                         opener: opener,
                         pictures: pictures,
                         language: language,
@@ -116,6 +107,7 @@ class HomeScreen extends StatelessWidget {
               accounts: accounts,
               channels: channels,
               history: history,
+              seen: seen,
               joining: joining,
               opener: opener,
             ),
@@ -126,11 +118,57 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _Notifications extends StatelessWidget {
+/// The accounts' own pictures, so that it is clear whose notifications these
+/// are.
+class _AccountsButton extends StatelessWidget {
+  const _AccountsButton({required this.accounts, required this.onPressed});
+
+  final AccountsController accounts;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    final keys = accounts.keys;
+    Widget face(String key, {required double radius}) {
+      final profile = accounts.profileOf(key);
+      return PersonAvatar(
+        name: profile?.name,
+        picture: profile?.picture,
+        radius: radius,
+      );
+    }
+
+    Widget ringed(String key) => Container(
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
+      child: face(key, radius: 12),
+    );
+    return IconButton(
+      tooltip: AppLocalizations.of(context).accountsTitle,
+      onPressed: onPressed,
+      icon: keys.length == 1
+          ? face(keys.first, radius: 14)
+          : SizedBox(
+              width: 46,
+              height: 28,
+              child: Stack(
+                children: [
+                  PositionedDirectional(start: 0, child: ringed(keys[1])),
+                  PositionedDirectional(end: 0, child: ringed(keys[0])),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+class _Notifications extends StatefulWidget {
   const _Notifications({
     required this.accounts,
     required this.channels,
     required this.history,
+    required this.seen,
     required this.joining,
     required this.opener,
   });
@@ -138,16 +176,43 @@ class _Notifications extends StatelessWidget {
   final AccountsController accounts;
   final ChannelController channels;
   final HistoryController history;
+  final SeenMark seen;
   final JoiningController joining;
   final EventOpener opener;
 
   @override
+  State<_Notifications> createState() => _NotificationsState();
+}
+
+class _NotificationsState extends State<_Notifications> {
+  /// The account whose notifications show, all of them while null.
+  String? _account;
+
+  /// The rows whose events are listed one by one.
+  final _open = <String>{};
+
+  @override
   Widget build(BuildContext context) {
+    final history = widget.history;
+    final joining = widget.joining;
     return ListenableBuilder(
-      listenable: Listenable.merge([history, opener, joining]),
+      listenable: Listenable.merge([
+        history,
+        widget.opener,
+        joining,
+        widget.seen,
+      ]),
       builder: (context, _) {
+        final keys = widget.accounts.keys;
+        final account = keys.contains(_account) ? _account : null;
         final items = history.items;
-        final warning = DeliveryWarnings(channels: channels);
+        final shown = account == null
+            ? items
+            : [
+                for (final item in items)
+                  if (item.payload.keys.contains(account)) item,
+              ];
+        final showAccount = keys.length > 1 && account == null;
         return RefreshIndicator(
           onRefresh: history.refresh,
           child: ListView(
@@ -156,24 +221,31 @@ class _Notifications extends StatelessWidget {
               bottom: 8 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              warning,
-              JoiningCards(joining: joining, accounts: accounts),
-              if (items.isEmpty && !joining.allOutsiders)
-                switch (history.status) {
-                  HistoryStatus.loading => const Padding(
+              DeliveryWarnings(channels: widget.channels),
+              JoiningCards(joining: joining, accounts: widget.accounts),
+              if (keys.length > 1)
+                _AccountFilter(
+                  accounts: widget.accounts,
+                  selected: account,
+                  onSelected: (key) => setState(() => _account = key),
+                ),
+              if (shown.isEmpty && !joining.allOutsiders)
+                switch ((items.isEmpty, history.status)) {
+                  (true, HistoryStatus.loading) => const Padding(
                     padding: EdgeInsets.all(32),
                     child: Center(child: CircularProgressIndicator()),
                   ),
-                  HistoryStatus.failed => _HistoryMessage.failed(history),
-                  HistoryStatus.ready => const _HistoryMessage.empty(),
+                  (true, HistoryStatus.failed) => _HistoryMessage.failed(
+                    history,
+                  ),
+                  _ => const _HistoryMessage.empty(),
                 },
-              for (final item in items)
-                _NotificationTile(
-                  item: item,
-                  accounts: accounts,
-                  opener: opener,
-                ),
-              if (items.isNotEmpty && history.hasMore)
+              for (final day in daysOf(shown)) ...[
+                _DayHeader(key: ValueKey('day ${day.date}'), date: day.date),
+                for (final row in day.rows)
+                  ..._rowOf(row, showAccount: showAccount),
+              ],
+              if (shown.isNotEmpty && history.hasMore)
                 Padding(
                   padding: const EdgeInsets.all(8),
                   child: Center(
@@ -187,6 +259,101 @@ class _Notifications extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  List<Widget> _rowOf(ListRow row, {required bool showAccount}) {
+    Widget tile(HistoryItem item, {bool indented = false}) => _NotificationTile(
+      key: ValueKey(item.eventId),
+      item: item,
+      accounts: widget.accounts,
+      opener: widget.opener,
+      isNew: widget.seen.isNew(item.payload.at),
+      showAccount: showAccount && !indented,
+      indented: indented,
+    );
+    if (row.items.length == 1) return [tile(row.newest)];
+    final open = _open.contains(row.key);
+    return [
+      _GroupTile(
+        key: ValueKey('row ${row.key}'),
+        items: row.items,
+        accounts: widget.accounts,
+        isNew: widget.seen.isNew(row.newest.payload.at),
+        showAccount: showAccount,
+        open: open,
+        onToggle: () =>
+            setState(() => open ? _open.remove(row.key) : _open.add(row.key)),
+      ),
+      if (open)
+        for (final item in row.items) tile(item, indented: true),
+    ];
+  }
+}
+
+class _AccountFilter extends StatelessWidget {
+  const _AccountFilter({
+    required this.accounts,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final AccountsController accounts;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Row(
+        spacing: 8,
+        children: [
+          ChoiceChip(
+            label: Text(AppLocalizations.of(context).allAccounts),
+            selected: selected == null,
+            showCheckmark: false,
+            onSelected: (_) => onSelected(null),
+          ),
+          for (final key in accounts.keys)
+            ChoiceChip(
+              avatar: PersonAvatar(
+                name: accounts.profileOf(key)?.name,
+                picture: accounts.profileOf(key)?.picture,
+                radius: 12,
+              ),
+              label: Text(accounts.label(key)),
+              selected: selected == key,
+              showCheckmark: false,
+              onSelected: (_) => onSelected(key),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({super.key, required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          formatDay(context, date),
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -235,34 +402,15 @@ class _HistoryMessage extends StatelessWidget {
   }
 }
 
-class _NotificationTile extends StatefulWidget {
-  const _NotificationTile({
-    required this.item,
-    required this.accounts,
-    required this.opener,
-  });
-
-  final HistoryItem item;
-  final AccountsController accounts;
-  final EventOpener opener;
-
-  @override
-  State<_NotificationTile> createState() => _NotificationTileState();
-}
-
-class _NotificationTileState extends State<_NotificationTile> {
+/// The mutes a row offers on a long press, or a right click.
+mixin _Mutes<T extends StatefulWidget> on State<T> {
   /// Where the menu opens: at the finger or the pointer, or in the middle
   /// when a screen reader asks for it.
   Offset? _pressedAt;
 
-  Payload get _payload => widget.item.payload;
+  AccountsController get _accounts;
 
-  String get _who {
-    final author = _payload.author;
-    return _payload.name ?? (author == null ? '' : shortNpub(author));
-  }
-
-  Future<void> _menu(List<MuteKind> mutes) async {
+  Future<void> _menu(Payload payload, List<MuteKind> mutes) async {
     final l10n = AppLocalizations.of(context);
     final box = context.findRenderObject()! as RenderBox;
     final overlay =
@@ -279,21 +427,20 @@ class _NotificationTileState extends State<_NotificationTile> {
           PopupMenuItem(
             value: kind,
             child: Text(switch (kind) {
-              MuteKind.account => l10n.muteAccountMenu(_who),
+              MuteKind.account => l10n.muteAccountMenu(_whoOf(payload)),
               MuteKind.thread => l10n.muteThreadMenu,
             }),
           ),
       ],
     );
-    if (kind != null && mounted) await _mute(kind);
+    if (kind != null && mounted) await _mute(payload, kind);
   }
 
-  Future<void> _mute(MuteKind kind) async {
+  Future<void> _mute(Payload payload, MuteKind kind) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final payload = _payload;
     try {
-      await widget.accounts.mute(payload, kind);
+      await _accounts.mute(payload, kind);
     } on Exception catch (error) {
       messenger.showSnackBar(
         SnackBar(
@@ -310,7 +457,7 @@ class _NotificationTileState extends State<_NotificationTile> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(switch (kind) {
-          MuteKind.account => l10n.mutedAccount(_who),
+          MuteKind.account => l10n.mutedAccount(_whoOf(payload)),
           MuteKind.thread => l10n.mutedThread,
         }),
         // The settings of the account can undo it later, too.
@@ -330,19 +477,69 @@ class _NotificationTileState extends State<_NotificationTile> {
     MuteKind kind,
   ) async {
     try {
-      await widget.accounts.unmute(payload, kind);
+      await _accounts.unmute(payload, kind);
     } on Exception {
       messenger.showSnackBar(SnackBar(content: Text(l10n.unmuteFailed)));
     }
   }
 
+  Widget _withMenu(ListTile tile, Payload payload, List<MuteKind> mutes) {
+    if (mutes.isEmpty) return tile;
+    return GestureDetector(
+      onSecondaryTapUp: (details) {
+        _pressedAt = details.globalPosition;
+        unawaited(_menu(payload, mutes));
+      },
+      child: Listener(
+        onPointerDown: (event) => _pressedAt = event.position,
+        child: tile,
+      ),
+    );
+  }
+}
+
+String _whoOf(Payload payload) {
+  final author = payload.author;
+  return payload.name ?? (author == null ? '' : shortNpub(author));
+}
+
+class _NotificationTile extends StatefulWidget {
+  const _NotificationTile({
+    super.key,
+    required this.item,
+    required this.accounts,
+    required this.opener,
+    required this.isNew,
+    required this.showAccount,
+    this.indented = false,
+  });
+
+  final HistoryItem item;
+  final AccountsController accounts;
+  final EventOpener opener;
+
+  /// Arrived since the user last left the app.
+  final bool isNew;
+
+  /// With several accounts, which of them it concerns.
+  final bool showAccount;
+
+  /// Listed under the row that gathers it.
+  final bool indented;
+
+  @override
+  State<_NotificationTile> createState() => _NotificationTileState();
+}
+
+class _NotificationTileState extends State<_NotificationTile> with _Mutes {
+  @override
+  AccountsController get _accounts => widget.accounts;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final accounts = widget.accounts;
-    final payload = _payload;
-    final text = describe(payload, l10n, accountLabel: accounts.label);
+    final payload = widget.item.payload;
+    final text = describe(payload, l10n, accountLabel: _accounts.label);
     // A long subject would fill both lines, and emails that share it would
     // look the same.
     final body = switch (payload) {
@@ -362,49 +559,228 @@ class _NotificationTileState extends State<_NotificationTile> {
       _ => payload.link != null,
     };
     final mutes = mutesOffered(payload);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    // With one account, it goes without saying.
-    final account = accounts.keys.length > 1 ? text.subtitle : null;
     final tile = ListTile(
-      leading: PersonAvatar(
-        name: payload.name,
-        picture: payload.picture,
-        icon: _iconOf(payload.type),
+      contentPadding: widget.indented
+          ? const EdgeInsetsDirectional.only(start: 40, end: 24)
+          : null,
+      leading: _avatarOf(payload),
+      title: _TitleRow(title: text.title, at: payload.at, isNew: widget.isNew),
+      subtitle: _subtitleOf(
+        body,
+        widget.showAccount ? _AccountTag(payload.keys, _accounts) : null,
       ),
-      title: Text(text.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: body.isEmpty && account == null
+      onTap: opens ? () => unawaited(opener.open(payload)) : null,
+      onLongPress: mutes.isEmpty
           ? null
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          : () => unawaited(_menu(payload, mutes)),
+    );
+    return _withMenu(tile, payload, mutes);
+  }
+}
+
+/// The reactions, reposts or zaps one note received in a day, listed one by
+/// one on a tap.
+class _GroupTile extends StatefulWidget {
+  const _GroupTile({
+    super.key,
+    required this.items,
+    required this.accounts,
+    required this.isNew,
+    required this.showAccount,
+    required this.open,
+    required this.onToggle,
+  });
+
+  /// Newest first.
+  final List<HistoryItem> items;
+  final AccountsController accounts;
+  final bool isNew;
+  final bool showAccount;
+  final bool open;
+  final VoidCallback onToggle;
+
+  @override
+  State<_GroupTile> createState() => _GroupTileState();
+}
+
+class _GroupTileState extends State<_GroupTile> with _Mutes {
+  @override
+  AccountsController get _accounts => widget.accounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final events = [for (final item in widget.items) item.payload];
+    final newest = events.first;
+    final text = describeGroup(events, l10n, accountLabel: _accounts.label);
+    final mutes = mutesOfferedFor(events);
+    final tile = ListTile(
+      leading: _avatarOf(newest),
+      title: _TitleRow(title: text.title, at: newest.at, isNew: widget.isNew),
+      // Under the time rather than beside it, so that times line up.
+      subtitle: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child:
+                _subtitleOf(
+                  [
+                    if (text.body case final body?)
+                      Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ],
+                  widget.showAccount
+                      ? _AccountTag(newest.keys, _accounts)
+                      : null,
+                ) ??
+                const SizedBox.shrink(),
+          ),
+          Icon(
+            widget.open ? Icons.expand_less : Icons.expand_more,
+            semanticLabel: widget.open
+                ? l10n.groupHide
+                : l10n.groupShow(events.length),
+          ),
+        ],
+      ),
+      onTap: widget.onToggle,
+      onLongPress: mutes.isEmpty ? null : () => unawaited(_menu(newest, mutes)),
+    );
+    return _withMenu(tile, newest, mutes);
+  }
+}
+
+/// The title, then the time, bold with a dot while it is new.
+class _TitleRow extends StatelessWidget {
+  const _TitleRow({required this.title, required this.at, required this.isNew});
+
+  final String title;
+  final DateTime at;
+  final bool isNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final bold = isNew ? const TextStyle(fontWeight: FontWeight.w700) : null;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: bold,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text.rich(
+          TextSpan(
+            children: [
+              if (isNew)
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 6),
+                    child: Semantics(
+                      label: AppLocalizations.of(context).newNotification,
+                      child: Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              TextSpan(text: formatTime(context, at)),
+            ],
+          ),
+          style: theme.textTheme.bodySmall
+              ?.copyWith(
+                color: isNew ? scheme.primary : scheme.onSurfaceVariant,
+              )
+              .merge(bold),
+        ),
+      ],
+    );
+  }
+}
+
+/// Which of the accounts a notification concerns, set apart from its text.
+class _AccountTag extends StatelessWidget {
+  const _AccountTag(this.keys, this.accounts);
+
+  final List<String> keys;
+  final AccountsController accounts;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outlineVariant),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(3, 2, 8, 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ...body,
-                if (account != null)
-                  Text(
-                    account,
+                for (final key in keys.take(2))
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 4),
+                    child: PersonAvatar(
+                      name: accounts.profileOf(key)?.name,
+                      picture: accounts.profileOf(key)?.picture,
+                      radius: 9,
+                    ),
+                  ),
+                Flexible(
+                  child: Text(
+                    keys.map(accounts.label).join(', '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: muted,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
+                ),
               ],
             ),
-      trailing: Text(formatWhen(context, payload.at), style: muted),
-      onTap: opens ? () => unawaited(opener.open(payload)) : null,
-      onLongPress: mutes.isEmpty ? null : () => unawaited(_menu(mutes)),
-    );
-    if (mutes.isEmpty) return tile;
-    return GestureDetector(
-      onSecondaryTapUp: (details) {
-        _pressedAt = details.globalPosition;
-        unawaited(_menu(mutes));
-      },
-      child: Listener(
-        onPointerDown: (event) => _pressedAt = event.position,
-        child: tile,
+          ),
+        ),
       ),
     );
   }
+}
+
+Widget? _subtitleOf(List<Widget> body, Widget? account) {
+  if (body.isEmpty && account == null) return null;
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [...body, ?account],
+  );
+}
+
+/// The sender's picture with what they did on its corner, or what it is
+/// alone when no one is named.
+Widget _avatarOf(Payload payload) {
+  final icon = _iconOf(payload.type);
+  final named = payload.name != null || payload.author != null;
+  return PersonAvatar(
+    name: payload.name,
+    picture: payload.picture,
+    icon: named ? Icons.person : icon,
+    badge: named ? TypeBadge(icon) : null,
+  );
 }
 
 Text _line(String text) =>

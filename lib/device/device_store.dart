@@ -111,6 +111,7 @@ class DeviceStore {
   static const _receptionEntry = 'reception';
   static const _upToEntry = 'history_up_to';
   static const _arrivalEntry = 'last_arrival';
+  static const _seenEntry = 'seen_up_to';
   static const _openEntry = 'open_choice';
   static const _conversationsEntry = 'conversations';
   static const _picturesEntry = 'show_pictures';
@@ -142,6 +143,7 @@ class DeviceStore {
     await _secrets.delete(_loginsEntry);
     await _data.delete(_upToEntry);
     await _data.delete(_arrivalEntry);
+    await _data.delete(_seenEntry);
     await _data.delete(_conversationsEntry);
   }
 
@@ -187,6 +189,18 @@ class DeviceStore {
 
   Future<void> saveLastArrival(DateTime at) =>
       _data.write(_arrivalEntry, '${at.millisecondsSinceEpoch}');
+
+  /// The arrival of the newest notification the list showed when the user
+  /// last left it.
+  Future<DateTime?> seenUpTo() async {
+    final micros = int.tryParse(await _data.read(_seenEntry) ?? '');
+    return micros == null
+        ? null
+        : DateTime.fromMicrosecondsSinceEpoch(micros, isUtc: true);
+  }
+
+  Future<void> saveSeenUpTo(DateTime at) =>
+      _data.write(_seenEntry, '${at.microsecondsSinceEpoch}');
 
   /// A connection until a UnifiedPush distributor gives an endpoint.
   Future<Reception> reception() async {

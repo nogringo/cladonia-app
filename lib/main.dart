@@ -23,6 +23,7 @@ import 'device/device_store.dart';
 import 'device/this_device.dart';
 import 'history/history_cache.dart';
 import 'history/history_controller.dart';
+import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';
 import 'login/signers.dart';
 import 'messages/direct_messages.dart';
@@ -92,6 +93,8 @@ Future<void> main(List<String> args) async {
   await pictures.load();
   final loginItem = mac == null ? null : LoginItemSetting(mac);
   await loginItem?.load();
+  final seen = SeenMark(parts.device);
+  await seen.load();
   await delivery.loadArrival();
   await channels.start();
   unawaited(history.start());
@@ -102,6 +105,7 @@ Future<void> main(List<String> args) async {
       delivery: delivery,
       channels: channels,
       history: history,
+      seen: seen,
       joining: joining,
       opener: parts.opener!,
       pictures: pictures,
