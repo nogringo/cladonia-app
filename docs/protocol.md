@@ -178,7 +178,7 @@ The pairing link names only the website. The app finds the rest from its host:
 | `https://<host>` | `wss://relay.<host>` | `wss://push.<host>` |
 | `http://<host>:<port>`, the server's local stack in development | `ws://<host>:7777` | `ws://<host>:7778` |
 
-The app shows each paired key with the name and picture of its kind 0, which it reads itself, with no AUTH: on the server's relay, and on the indexer relays `wss://purplepag.es` and `wss://user.kindpag.es`, as the server and its website do, since a key's kind 0 may never have been written on Cladonia. The newest event wins, its signature checked. The name is `display_name`, or `name` without one; the picture is kept only when it is an `https` URL.
+The app shows each paired key with the name and picture of its kind 0, and names the senders of the direct messages it decrypts (section 5) the same way. It reads these kinds 0 itself, with no AUTH, where their keys publish, as the server does: on the server's relay and on the indexer relays `wss://purplepag.es` and `wss://user.kindpag.es`, then on the write relays of the key's kind 10002 (NIP-65) found there, since a key's kind 0 may never have been written on Cladonia. The newest event wins, its signature checked. The app uses what arrived within 2.5 seconds, so a relay that never answers holds back no other, and the lookups that go on serve the next 10 minutes. The name is `display_name`, or `name` without one; the picture is kept only when it is an `https` URL.
 
 ## 9. Logging in and joining
 

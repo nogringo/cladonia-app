@@ -21,8 +21,8 @@ class ServerAddresses {
   final Uri push;
 }
 
-/// Where profiles are looked up besides the server's relay, as the server and
-/// its website do.
+/// Where profiles and the NIP-65 lists that lead to them are looked up besides
+/// the server's relay, as the server does (docs/protocol.md, section 8).
 const profileRelays = ['wss://purplepag.es', 'wss://user.kindpag.es'];
 
 /// Where a login goes while this device has no server: Cladonia, or the

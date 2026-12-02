@@ -183,10 +183,14 @@ class _Parts {
     final relays = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
     );
-    ProfileSource profiles(Uri origin) => RelayProfileSource(relays, [
-      ServerAddresses.of(origin).relay.toString(),
-      ...profileRelays,
-    ]);
+    final sources = <Uri, ProfileSource>{};
+    ProfileSource profiles(Uri origin) => sources.putIfAbsent(
+      origin,
+      () => OutboxProfileSource(relays, [
+        ServerAddresses.of(origin).relay.toString(),
+        ...profileRelays,
+      ]),
+    );
     final accounts = AccountsController(
       device: device,
       store: store,

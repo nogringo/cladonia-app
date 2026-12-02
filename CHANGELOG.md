@@ -7,6 +7,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Fixed
 
 - In the app's list, an email with a long subject hid the start of its text, so emails on one subject looked the same. The subject and the text now have a line each.
+- The names and pictures of your accounts, and of the people who send you private messages, could be missing. The app now also looks on the relays where each person says they publish, and no longer waits for a relay that does not answer.
 
 ## [0.3.0] - 2026-12-01
 

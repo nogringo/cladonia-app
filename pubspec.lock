@@ -193,6 +193,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.0"
+  dostr_blossom_url:
+    dependency: transitive
+    description:
+      name: dostr_blossom_url
+      sha256: "62c6bb9941d96fe7c381f2e126dc6961f6110515bdbf938c9ac6f938bf82d024"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   dostr_core:
     dependency: "direct main"
     description:
@@ -201,6 +209,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.1"
+  dostr_fetchers:
+    dependency: "direct main"
+    description:
+      name: dostr_fetchers
+      sha256: e6e789f0dcb0396234e396e4487b344c00c85e9b9b93fd34330fd557980dfa75
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
+  dostr_home_relays:
+    dependency: transitive
+    description:
+      name: dostr_home_relays
+      sha256: "90afecb4ca5e3843442b663798624b8db568ad6fd4aeced0b1513b213be52c7d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   dostr_nip01:
     dependency: "direct main"
     description:
@@ -273,6 +297,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.0"
+  dostr_url_set:
+    dependency: transitive
+    description:
+      name: dostr_url_set
+      sha256: "93718e2a41bb0cccd01a0b1167014f7823ad2c6be8bf6e8124cad22d25aa5ff0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   encrypter_plus:
     dependency: transitive
     description:

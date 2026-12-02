@@ -54,7 +54,7 @@ Future<void> main() async {
   final accounts = AccountsController(
     device: device,
     store: store,
-    profileSource: (_) => RelayProfileSource(relays, const []),
+    profileSource: (_) => OutboxProfileSource(relays, const []),
     signers: Signers(relays),
   );
   await accounts.load(refresh: false);

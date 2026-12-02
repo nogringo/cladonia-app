@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 
 import 'profile.dart';
 
@@ -8,38 +11,47 @@ abstract interface class ProfileSource {
   Future<Map<String, Profile>> fetch(List<String> pubkeys);
 }
 
-/// Reads kind 0 events on relays, newest first, with their signatures checked.
-class RelayProfileSource implements ProfileSource {
-  RelayProfileSource(RelayManager relays, List<String> urls)
-    : _reqs = RelayReqs(
-        relayManager: relays,
-        eventVerifier: const Bip340EventVerifier(),
-      ),
-      _urls = [for (final url in urls) ?RelayUrl.tryParse(url)];
+/// Reads kind 0 events where their keys publish (NIP-65, docs/protocol.md,
+/// section 8): on [urls], and on the write relays of the kinds 10002 found
+/// there. Signatures are checked.
+class OutboxProfileSource implements ProfileSource {
+  OutboxProfileSource(
+    RelayManager relays,
+    List<String> urls, {
+    this.answerWithin = const Duration(milliseconds: 2500),
+    Duration timeout = const Duration(seconds: 4),
+  }) {
+    final reqs = RelayReqs(
+      relayManager: relays,
+      eventVerifier: const Bip340EventVerifier(),
+    );
+    final known = [for (final url in urls) ?RelayUrl.tryParse(url)];
+    _metadata = MetadataFetcher(
+      reqs: reqs,
+      relays: known,
+      timeout: timeout,
+      nip65Fetcher: Nip65Fetcher(reqs: reqs, relays: known, timeout: timeout),
+    );
+  }
 
-  final RelayReqs _reqs;
-  final List<RelayUrl> _urls;
+  late final MetadataFetcher _metadata;
 
-  static const timeout = Duration(seconds: 4);
+  /// What arrived by then is returned. The lookups go on, and a later call
+  /// within 10 minutes reuses them.
+  final Duration answerWithin;
 
   @override
   Future<Map<String, Profile>> fetch(List<String> pubkeys) async {
-    if (pubkeys.isEmpty || _urls.isEmpty) return {};
-    final filter = Filter(kinds: [0], authors: pubkeys, limit: pubkeys.length);
-    final req = _reqs.req(
-      relays: {
-        for (final url in _urls) url: [filter],
-      },
-      timeout: timeout,
-    );
     final newest = <String, Nip01Event>{};
-    await for (final received in req.events) {
-      final event = received.event;
-      final known = newest[event.pubkey];
-      if (known == null || event.createdAt > known.createdAt) {
-        newest[event.pubkey] = event;
-      }
-    }
+    final watching = [
+      for (final pubkey in pubkeys.toSet())
+        _metadata
+            .watch(pubkey)
+            .forEach((event) => newest[pubkey] = event)
+            .catchError((Object _) {}),
+    ];
+    await Future.wait(watching)
+        .timeout(answerWithin, onTimeout: () => const []);
     return {
       for (final MapEntry(key: pubkey, value: event) in newest.entries)
         pubkey: ?Profile.parse(event.content),
