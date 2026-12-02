@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
+import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'desktop/mac_shell.dart';
 import 'history/history_controller.dart';
@@ -21,6 +22,7 @@ class CladoniaApp extends StatefulWidget {
     super.key,
     required this.accounts,
     required this.delivery,
+    required this.channels,
     required this.history,
     required this.joining,
     required this.opener,
@@ -33,6 +35,7 @@ class CladoniaApp extends StatefulWidget {
 
   final AccountsController accounts;
   final DeliveryController delivery;
+  final ChannelController channels;
   final HistoryController history;
   final JoiningController joining;
   final EventOpener opener;
@@ -63,7 +66,8 @@ class _CladoniaAppState extends State<CladoniaApp> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () {
-        unawaited(widget.delivery.resumed());
+        unawaited(widget.channels.resumed());
+        unawaited(widget.delivery.loadArrival());
         unawaited(widget.history.refresh());
         unawaited(widget.opener.refreshSystemApp());
       },
@@ -109,6 +113,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
         home: HomeScreen(
           accounts: widget.accounts,
           delivery: widget.delivery,
+          channels: widget.channels,
           history: widget.history,
           joining: widget.joining,
           opener: widget.opener,

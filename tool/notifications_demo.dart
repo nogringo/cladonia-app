@@ -68,7 +68,6 @@ Future<void> main() async {
     device: device,
     notifier: notifier,
     l10n: language.texts,
-    interactive: false,
     pictures: NetworkPictures(http.Client()),
   );
   runApp(const SizedBox());

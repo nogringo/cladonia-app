@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../delivery/delivery_controller.dart';
+import '../delivery/channel_controller.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'notice_card.dart';
 
@@ -12,11 +12,11 @@ import 'notice_card.dart';
 class DeliveryWarnings extends StatelessWidget {
   const DeliveryWarnings({
     super.key,
-    required this.delivery,
+    required this.channels,
     this.distributor = false,
   });
 
-  final DeliveryController delivery;
+  final ChannelController channels;
   final bool distributor;
 
   static final _distributors = Uri.https(
@@ -26,12 +26,12 @@ class DeliveryWarnings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final background = delivery.background;
+    final background = channels.background;
     if (background == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return ValueListenableBuilder(
-      valueListenable: delivery.risks,
+      valueListenable: channels.risks,
       builder: (context, risks, _) => Column(
         children: [
           if (risks.batteryOptimized)

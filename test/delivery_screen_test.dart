@@ -59,7 +59,7 @@ void main() {
 
     final at = DateTime.now();
     app.delivery.lastArrival.value = at;
-    app.delivery.channel.value = Channel.connection;
+    app.channels.channel.value = Channel.connection;
     await tester.pumpAndSettle();
 
     expect(find.text(DateFormat.jm('en').format(at)), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
     app = AppHarness(background: background, distributor: distributor);
     await open(tester);
 
-    app.delivery.channel.value = Channel.unifiedpush;
+    app.channels.channel.value = Channel.unifiedpush;
     await tester.pumpAndSettle();
 
     expect(find.text('UnifiedPush, through ntfy'), findsOneWidget);
@@ -163,7 +163,7 @@ void main() {
     app = AppHarness(background: background, distributor: FakeDistributor());
     await open(tester);
 
-    app.delivery.channel.value = Channel.connection;
+    app.channels.channel.value = Channel.connection;
     await tester.pumpAndSettle();
 
     expect(
@@ -182,7 +182,7 @@ void main() {
     app = AppHarness(background: background, distributor: FakeDistributor());
     await paired();
     await app.start(tester);
-    app.delivery.channel.value = Channel.connection;
+    app.channels.channel.value = Channel.connection;
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Delivery'));

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'accounts/accounts_controller.dart';
 import 'app.dart';
 import 'delivery/android_background.dart';
+import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'delivery/notification_actions.dart';
 import 'delivery/notifier.dart';
@@ -48,6 +49,7 @@ Future<void> main(List<String> args) async {
           distributor: android ? UnifiedPushDistributor() : null,
           interactive: false,
         )
+        .channels
         .listen();
     return;
   }
@@ -64,7 +66,7 @@ Future<void> main(List<String> args) async {
   final language = parts.language;
   final service = android ? AndroidBackgroundChannel(language.texts) : null;
   final unread = Unread();
-  final delivery = parts.delivery(
+  final (:delivery, :channels) = parts.delivery(
     distributor: android ? UnifiedPushDistributor() : null,
     background: service,
     interactive: true,
@@ -81,19 +83,24 @@ Future<void> main(List<String> args) async {
   service?.listen(
     onReceived: (payload) => unawaited(delivery.forwarded(payload)),
   );
-  language.addListener(() => unawaited(delivery.languageChanged()));
-  if (mac != null) _showInMenuBar(mac, unread, delivery, language);
+  language.addListener(() {
+    unawaited(parts.notifier.relabel());
+    unawaited(channels.languageChanged());
+  });
+  if (mac != null) _showInMenuBar(mac, unread, channels, language);
   final pictures = PicturesSetting(parts.device);
   await pictures.load();
   final loginItem = mac == null ? null : LoginItemSetting(mac);
   await loginItem?.load();
-  await delivery.start();
+  await delivery.loadArrival();
+  await channels.start();
   unawaited(history.start());
   unawaited(parts.accounts.load());
   runApp(
     CladoniaApp(
       accounts: parts.accounts,
       delivery: delivery,
+      channels: channels,
       history: history,
       joining: joining,
       opener: parts.opener!,
@@ -108,7 +115,7 @@ Future<void> main(List<String> args) async {
 void _showInMenuBar(
   MacShell mac,
   Unread unread,
-  DeliveryController delivery,
+  ChannelController channels,
   LanguageSetting language,
 ) {
   void sendTexts() {
@@ -133,7 +140,7 @@ void _showInMenuBar(
     ..addListener(show);
   // Kept for the life of the app, like the window it follows.
   AppLifecycleListener(onResume: unread.seen);
-  mac.listen(onWake: delivery.woke);
+  mac.listen(onWake: channels.woke);
 }
 
 /// The engine of the Android foreground service that keeps the connection
@@ -154,7 +161,10 @@ Future<void> connectionMain() async {
   accounts.addListener(() {
     if (accounts.loaded && accounts.pairing == null) unawaited(service.stop());
   });
-  await parts.delivery(interactive: false, onReceived: service.forward).start();
+  await parts
+      .delivery(interactive: false, onReceived: service.forward)
+      .channels
+      .start();
   await accounts.load();
 }
 
@@ -255,23 +265,35 @@ class _Parts {
   final EventOpener? opener;
   final ProfileSource Function(Uri origin) profiles;
 
-  DeliveryController delivery({
+  ({DeliveryController delivery, ChannelController channels}) delivery({
     Distributor? distributor,
     AndroidBackground? background,
     required bool interactive,
     void Function(Payload payload)? onReceived,
-  }) => DeliveryController(
-    accounts: accounts,
-    device: device,
-    notifier: notifier,
-    l10n: language.texts,
-    distributor: distributor,
-    background: background,
-    interactive: interactive,
-    onReceived: onReceived,
-    pictures: NetworkPictures(http.Client()),
-    messages: messages,
-  );
+  }) {
+    final delivery = DeliveryController(
+      accounts: accounts,
+      device: device,
+      notifier: notifier,
+      l10n: language.texts,
+      onReceived: onReceived,
+      pictures: NetworkPictures(http.Client()),
+      messages: messages,
+    );
+    final channels = ChannelController(
+      accounts: accounts,
+      device: device,
+      onMessage: delivery.received,
+      distributor: distributor,
+      background: background,
+      interactive: interactive,
+      onCatchUp: delivery.catchUp,
+      onPaired: interactive
+          ? () => unawaited(notifier.requestPermission())
+          : null,
+    );
+    return (delivery: delivery, channels: channels);
+  }
 
   late final messages = DirectMessages(
     device: device,

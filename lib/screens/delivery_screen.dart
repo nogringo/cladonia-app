@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/push_connection.dart';
 import '../desktop/mac_shell.dart';
@@ -15,9 +16,15 @@ enum _Test { idle, sending, sent, tooSoon, failed }
 
 /// Whether notifications reach this device, and how (app.md, section 4.6).
 class DeliveryScreen extends StatefulWidget {
-  const DeliveryScreen({super.key, required this.delivery, this.loginItem});
+  const DeliveryScreen({
+    super.key,
+    required this.delivery,
+    required this.channels,
+    this.loginItem,
+  });
 
   final DeliveryController delivery;
+  final ChannelController channels;
 
   /// Set on a computer, where notifications arrive only while the app runs.
   final LoginItemSetting? loginItem;
@@ -40,7 +47,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         _loadLoginItem();
       },
     );
-    widget.delivery.channel.addListener(_loadDistributor);
+    widget.channels.channel.addListener(_loadDistributor);
     _loadDistributor();
     _loadLoginItem();
   }
@@ -49,13 +56,13 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
 
   @override
   void dispose() {
-    widget.delivery.channel.removeListener(_loadDistributor);
+    widget.channels.channel.removeListener(_loadDistributor);
     _lifecycle.dispose();
     super.dispose();
   }
 
   void _loadDistributor() => unawaited(() async {
-    final name = await widget.delivery.distributorName();
+    final name = await widget.channels.distributorName();
     if (mounted) setState(() => _distributor = name);
   }());
 
@@ -78,6 +85,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final delivery = widget.delivery;
+    final channels = widget.channels;
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
@@ -95,7 +103,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           bottom: 24 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
-          DeliveryWarnings(delivery: delivery, distributor: true),
+          DeliveryWarnings(channels: channels, distributor: true),
           ValueListenableBuilder(
             valueListenable: delivery.lastArrival,
             builder: (context, at, _) => ListTile(
@@ -109,12 +117,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
             ),
           ),
           ValueListenableBuilder(
-            valueListenable: delivery.channel,
+            valueListenable: channels.channel,
             builder: (context, channel, _) => ListTile(
               leading: const Icon(Icons.swap_vert),
               title: Text(l10n.channelTitle),
               subtitle: _ChannelText(
-                delivery: delivery,
+                channels: channels,
                 channel: channel,
                 distributor: _distributor,
               ),
@@ -170,12 +178,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
 
 class _ChannelText extends StatelessWidget {
   const _ChannelText({
-    required this.delivery,
+    required this.channels,
     required this.channel,
     required this.distributor,
   });
 
-  final DeliveryController delivery;
+  final ChannelController channels;
   final Channel? channel;
   final String? distributor;
 
@@ -183,7 +191,7 @@ class _ChannelText extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final distributor = this.distributor;
-    final connection = delivery.connection;
+    final connection = channels.connection;
     switch (channel) {
       case Channel.unifiedpush:
         return Text(
@@ -191,7 +199,7 @@ class _ChannelText extends StatelessWidget {
               ? l10n.channelUnifiedPush
               : l10n.channelUnifiedPushThrough(distributor),
         );
-      case Channel.connection when delivery.background != null:
+      case Channel.connection when channels.background != null:
         return Text(l10n.channelConnectionBackground);
       case Channel.connection:
         return Column(

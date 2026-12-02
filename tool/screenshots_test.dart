@@ -158,7 +158,7 @@ void main() {
   testWidgets('delivery', (tester) async {
     final app = await paired(tester);
     await app.start(tester);
-    app.delivery.channel.value = Channel.unifiedpush;
+    app.channels.channel.value = Channel.unifiedpush;
     app.delivery.lastArrival.value = DateTime.now().subtract(
       const Duration(minutes: 2),
     );

@@ -363,7 +363,7 @@ void main() {
     await app.start(tester);
     expect(find.text('Notifications may stop'), findsNothing);
 
-    app.delivery.channel.value = Channel.connection;
+    app.channels.channel.value = Channel.connection;
     await tester.pumpAndSettle();
     expect(find.text('Notifications may stop'), findsOneWidget);
     await tester.tap(find.text('Allow in background'));
@@ -376,7 +376,7 @@ void main() {
     expect(find.text('Notifications may stop'), findsNothing);
 
     background.optimized = true;
-    app.delivery.channel.value = Channel.unifiedpush;
+    app.channels.channel.value = Channel.unifiedpush;
     await tester.pumpAndSettle();
     expect(find.text('Notifications may stop'), findsNothing);
   });

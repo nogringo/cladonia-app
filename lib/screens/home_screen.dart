@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
+import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/notification_text.dart';
 import '../desktop/mac_shell.dart';
@@ -32,6 +33,7 @@ class HomeScreen extends StatelessWidget {
     super.key,
     required this.accounts,
     required this.delivery,
+    required this.channels,
     required this.history,
     required this.joining,
     required this.opener,
@@ -42,6 +44,7 @@ class HomeScreen extends StatelessWidget {
 
   final AccountsController accounts;
   final DeliveryController delivery;
+  final ChannelController channels;
   final HistoryController history;
   final JoiningController joining;
   final EventOpener opener;
@@ -84,6 +87,7 @@ class HomeScreen extends StatelessWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => DeliveryScreen(
                         delivery: delivery,
+                        channels: channels,
                         loginItem: loginItem,
                       ),
                     ),
@@ -110,7 +114,7 @@ class HomeScreen extends StatelessWidget {
             (true, false) => _NoAccount(accounts: accounts),
             (true, true) => _Notifications(
               accounts: accounts,
-              delivery: delivery,
+              channels: channels,
               history: history,
               joining: joining,
               opener: opener,
@@ -125,14 +129,14 @@ class HomeScreen extends StatelessWidget {
 class _Notifications extends StatelessWidget {
   const _Notifications({
     required this.accounts,
-    required this.delivery,
+    required this.channels,
     required this.history,
     required this.joining,
     required this.opener,
   });
 
   final AccountsController accounts;
-  final DeliveryController delivery;
+  final ChannelController channels;
   final HistoryController history;
   final JoiningController joining;
   final EventOpener opener;
@@ -143,7 +147,7 @@ class _Notifications extends StatelessWidget {
       listenable: Listenable.merge([history, opener, joining]),
       builder: (context, _) {
         final items = history.items;
-        final warning = DeliveryWarnings(delivery: delivery);
+        final warning = DeliveryWarnings(channels: channels);
         return RefreshIndicator(
           onRefresh: history.refresh,
           child: ListView(

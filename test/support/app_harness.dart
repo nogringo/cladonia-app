@@ -7,6 +7,7 @@ import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:cladonia/accounts/accounts_controller.dart';
 import 'package:cladonia/app.dart';
 import 'package:cladonia/delivery/android_background.dart';
+import 'package:cladonia/delivery/channel_controller.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/delivery/unified_push.dart';
@@ -315,8 +316,8 @@ const testClients = [
   ),
 ];
 
-/// The whole app on a fake server, with a stream of incoming links. Delivery
-/// is not started: its connection has tests of its own.
+/// The whole app on a fake server, with a stream of incoming links. The
+/// channel is not started: it has tests of its own.
 class AppHarness {
   AppHarness({this.background, this.distributor});
 
@@ -355,6 +356,11 @@ class AppHarness {
     device: device,
     notifier: notifier,
     l10n: language.texts,
+  );
+  late final channels = ChannelController(
+    accounts: accounts,
+    device: device,
+    onMessage: delivery.received,
     background: background,
     distributor: distributor,
   );
@@ -409,6 +415,7 @@ class AppHarness {
       CladoniaApp(
         accounts: accounts,
         delivery: delivery,
+        channels: channels,
         history: history,
         joining: joining,
         opener: opener,
