@@ -56,6 +56,7 @@ void main() {
   Future<EventOpener> opener({
     DevicePlatform platform = DevicePlatform.macos,
     InstalledApps? apps,
+    Uri? site,
   }) async {
     final opener = EventOpener(
       store: store,
@@ -63,6 +64,7 @@ void main() {
       platform: platform,
       nostrApp: nostrApp,
       apps: apps,
+      site: () => site,
       launch: launcher.call,
     );
     await opener.load();
@@ -238,6 +240,18 @@ void main() {
       expect(await open.open(_payload(PayloadType.mail)), isTrue);
       expect(launcher.launched.single, Uri.parse('https://app.nostrmail.org'));
     });
+  });
+
+  test("an access request opens the website's administration page", () async {
+    final open = await opener(site: Uri.parse('https://cladonia.net'));
+    expect(await open.open(_payload(PayloadType.request)), isTrue);
+    expect(
+      launcher.launched.single,
+      Uri.parse('https://cladonia.net/account/admin'),
+    );
+
+    final unpaired = await opener();
+    expect(await unpaired.open(_payload(PayloadType.request)), isFalse);
   });
 
   test('a summary opens nothing', () async {

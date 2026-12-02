@@ -143,6 +143,7 @@ class EventOpener extends ChangeNotifier {
     required this.platform,
     this.nostrApp,
     this.apps,
+    this.site,
     this._launch = _launchExternally,
   });
 
@@ -165,6 +166,9 @@ class EventOpener extends ChangeNotifier {
   final DevicePlatform platform;
   final NostrApp? nostrApp;
   final InstalledApps? apps;
+
+  /// The website of the server this device is paired with, if it is.
+  final Uri? Function()? site;
 
   OpenChoice? _stored;
   String? _systemApp;
@@ -217,8 +221,16 @@ class EventOpener extends ChangeNotifier {
   Future<bool> open(Payload payload) => switch (payload.type) {
     PayloadType.dm || PayloadType.dmReaction => openMessages(),
     PayloadType.mail => openMail(),
+    PayloadType.request => openAdmin(),
     _ => openEvent(payload.link),
   };
+
+  /// The website's administration page, where an operator answers access
+  /// requests.
+  Future<bool> openAdmin() async {
+    final site = this.site?.call();
+    return site != null && await _launch(site.replace(path: '/account/admin'));
+  }
 
   /// Nmail when it is installed, its web app otherwise. Nostr clients do not
   /// read mail.

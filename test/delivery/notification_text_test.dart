@@ -219,4 +219,20 @@ void main() {
     );
     expect(refused.title, 'Votre demande de compte a été refusée');
   });
+
+  test('an access request says who asks, and with what message', () {
+    final asked = _en(
+      _payload(PayloadType.request, content: 'I study lichens'),
+    );
+    expect(asked.title, 'Carol asks for an account');
+    expect(asked.body, 'I study lichens');
+
+    final unnamed = describe(
+      _payload(PayloadType.request, name: null, author: _carol),
+      AppLocalizationsFr(),
+      accountLabel: _label,
+    );
+    expect(unnamed.title, startsWith('npub1'));
+    expect(unnamed.title, endsWith(' demande un compte'));
+  });
 }

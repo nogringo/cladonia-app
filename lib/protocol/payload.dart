@@ -23,6 +23,10 @@ enum PayloadType {
   welcome,
   refusal,
 
+  /// An access request, for a key of the server's operator
+  /// (docs/protocol.md, section 10).
+  request,
+
   /// A type this version of the app does not know yet.
   unknown;
 

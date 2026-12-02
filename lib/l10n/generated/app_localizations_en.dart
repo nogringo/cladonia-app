@@ -416,6 +416,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifyRefusalBody => 'Open the app to see when you can ask again.';
 
   @override
+  String notifyRequest(String name) {
+    return '$name asks for an account';
+  }
+
+  @override
   String get notifyUnknown => 'New notification';
 
   @override

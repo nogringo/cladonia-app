@@ -584,6 +584,16 @@
   "@notifyRefusalBody": {
     "description": "Notification text under the refusal title."
   },
+  "notifyRequest": "{name} asks for an account",
+  "@notifyRequest": {
+    "description": "Notification title, for an operator of the server: a key without an account sent an access request. The request's message shows under it.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "notifyUnknown": "New notification",
   "@notifyUnknown": {
     "description": "Notification title for a type this version of the app does not know."

@@ -109,6 +109,7 @@
   "notifyWelcomeBody": "Votre compte est ouvert. Les notifications de cette clé arrivent désormais ici.",
   "notifyRefusal": "Votre demande de compte a été refusée",
   "notifyRefusalBody": "Ouvrez l'application pour voir quand vous pourrez redemander.",
+  "notifyRequest": "{name} demande un compte",
   "notifyUnknown": "Nouvelle notification",
   "notificationChannel": "Notifications Nostr",
   "sendTest": "Envoyer une notification de test",

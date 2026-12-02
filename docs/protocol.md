@@ -1,6 +1,6 @@
 # What the app expects from the server
 
-Status: 2026-11-30, payload version 1. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
+Status: 2026-12-02, payload version 1. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
 
 ## 1. What sends a notification
 
@@ -15,7 +15,7 @@ An event notifies a key when the key has an open account on Cladonia and at leas
 | `zap` | Kind 9735: sender and message from the zap request, amount from `bolt11` | On |
 | `dm` | Kinds 1059 and 4 | On |
 
-Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, and the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`. The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
+Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, and `request`, sent to the operator's keys (section 10). The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
 
 ## 2. Pairing
 
@@ -148,7 +148,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `at`: when the event arrived, in Unix seconds.
 - Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. When the JSON would not fit, the content is cut first, then the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
 - A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more. The service never decrypts anything, and a wrap does not fit in 2,048 bytes: an app that holds the key reads the wrap from the history (section 7) and decrypts it itself.
-- The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`.
+- The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`. A `request` (section 10) names no event either: `author` is the key that asks, with its `name` and `picture`, and `content` is its message.
 
 ## 6. Delivery
 
@@ -166,7 +166,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
-- An entry is served only while its event is still stored, so a deleted event leaves the history too. The entries of joining have no event, and stay their 7 days.
+- An entry is served only while its event is still stored, so a deleted event leaves the history too. The entries of joining and of access requests have no event, and stay their 7 days.
 - The entry of a direct message (a gift wrap or a kind 4) also holds `event`: the event as the relay stores it (NIP-01 JSON), still encrypted. `GET /api/device/messages/{id}` returns that event alone, as `{ "event": {...} }`, while its entry is in the history of one of the device's keys, and `404` otherwise. An app uses it when a payload arrives: by then, the entry is already written.
 
 ## 8. Server addresses and profiles
@@ -199,3 +199,13 @@ Once it has paired a device, a key without an account gets three notifications, 
 | `invitation` | An account invites the key; `author` is the sponsor |
 | `welcome` | The key's account opens: its access request was accepted, or the operator granted it one. Accepting an invitation sends nothing, since the key did it itself |
 | `refusal` | The operator refused the key's access request |
+
+## 10. Access requests
+
+The keys the server names as its operators (`API_OPERATORS`) answer access requests on the website, at `<origin>/account/admin`. Once one of them has paired a device, it gets a `request` each time a key sends an access request, whatever its settings:
+
+- `author` is the key that asks, with the `name` and `picture` of its kind 0 when the service found one, and `content` is the request's message.
+- Nothing comes for a request withdrawn before the service read it, nor for an operator's own request.
+- These count in the burst limit (section 6), since anyone can make a key to send a request.
+
+A tap opens the administration page in the browser.

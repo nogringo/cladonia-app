@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- The operator of a Cladonia server is notified of each access request, with who asks and their message. A tap opens the website's administration page, where the request is answered.
+
 ### Fixed
 
 - In the app's list, an email with a long subject hid the start of its text, so emails on one subject looked the same. The subject and the text now have a line each.

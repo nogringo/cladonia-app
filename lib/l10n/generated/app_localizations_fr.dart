@@ -421,6 +421,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ouvrez l\'application pour voir quand vous pourrez redemander.';
 
   @override
+  String notifyRequest(String name) {
+    return '$name demande un compte';
+  }
+
+  @override
   String get notifyUnknown => 'Nouvelle notification';
 
   @override

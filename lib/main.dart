@@ -197,7 +197,9 @@ class _Parts {
       profileSource: profiles,
       signers: Signers(relays),
     );
-    final opener = window ? await _opener(store, thisDevice.platform) : null;
+    final opener = window
+        ? await _opener(store, thisDevice.platform, site: () => accounts.origin)
+        : null;
     final notifier = SystemNotifier(language.texts);
     await notifier.initialize(
       onChoice: (choice) {
@@ -225,8 +227,9 @@ class _Parts {
 
   static Future<EventOpener> _opener(
     DeviceStore store,
-    DevicePlatform platform,
-  ) async {
+    DevicePlatform platform, {
+    required Uri? Function() site,
+  }) async {
     final channel = switch (platform) {
       DevicePlatform.android => 'cladonia/background',
       _ => 'cladonia/desktop',
@@ -237,6 +240,7 @@ class _Parts {
       platform: platform,
       nostrApp: PlatformNostrApp(channel),
       apps: PlatformApps(channel),
+      site: site,
     );
     await opener.load();
     return opener;
