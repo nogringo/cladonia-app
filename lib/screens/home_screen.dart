@@ -806,7 +806,8 @@ IconData _iconOf(PayloadType type) => switch (type) {
   PayloadType.reaction || PayloadType.dmReaction => Icons.favorite_border,
   PayloadType.repost => Icons.repeat,
   PayloadType.zap => Icons.bolt,
-  PayloadType.dm || PayloadType.mail => Icons.mail_outline,
+  PayloadType.dm => Icons.chat_bubble_outline,
+  PayloadType.mail => Icons.mail_outline,
   _ => Icons.notifications_none,
 };
 

@@ -11,6 +11,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Changed
 
 - A `nostr:` link in a note's text shows as `@name` when it names a key, and as a shortened code when it points to a note, in the list and in notifications, instead of the whole link.
+- A private message has its own badge in the list, a speech bubble, so it no longer looks like an email.
 
 ## [0.4.0] - 2026-12-02
 
