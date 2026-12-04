@@ -479,6 +479,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get showOlder => 'Afficher les notifications plus anciennes';
 
   @override
+  String get openNotificationAction => 'Ouvrir';
+
+  @override
   String get muteAccountAction => 'Masquer le compte';
 
   @override

@@ -658,6 +658,10 @@
   "@showOlder": {
     "description": "Button at the end of the list that loads the next page of the last 7 days."
   },
+  "openNotificationAction": "Open",
+  "@openNotificationAction": {
+    "description": "On Linux, the name of what a click on a notification does: open its event. Some desktops show it as a button."
+  },
   "muteAccountAction": "Mute account",
   "@muteAccountAction": {
     "description": "Action of a notification: stops the notifications from its sender, for the accounts it concerns. Kept short: Android shows it as a button."

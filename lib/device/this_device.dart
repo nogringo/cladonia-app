@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 
@@ -18,6 +20,12 @@ class ThisDevice {
         DevicePlatform.macos,
         (await info.macOsInfo).computerName,
       ),
+      TargetPlatform.windows => (
+        DevicePlatform.windows,
+        (await info.windowsInfo).computerName,
+      ),
+      // device_info_plus names the distribution, not the computer.
+      TargetPlatform.linux => (DevicePlatform.linux, Platform.localHostname),
       final other => throw UnsupportedError('$other is not supported yet'),
     };
     final trimmed = name.trim();

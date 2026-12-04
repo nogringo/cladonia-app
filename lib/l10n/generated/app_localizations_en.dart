@@ -474,6 +474,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showOlder => 'Show older notifications';
 
   @override
+  String get openNotificationAction => 'Open';
+
+  @override
   String get muteAccountAction => 'Mute account';
 
   @override

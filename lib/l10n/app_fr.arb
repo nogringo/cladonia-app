@@ -126,6 +126,7 @@
   "historyFailed": "Les notifications n'ont pas pu être chargées. Vérifiez la connexion.",
   "retry": "Réessayer",
   "showOlder": "Afficher les notifications plus anciennes",
+  "openNotificationAction": "Ouvrir",
   "muteAccountAction": "Masquer le compte",
   "muteThreadAction": "Masquer le fil",
   "muteAccountFailed": "Impossible de masquer {name}",

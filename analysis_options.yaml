@@ -6,3 +6,5 @@ analyzer:
     - android/**
     - macos/**
     - lib/l10n/generated/**
+    - windows/**
+    - linux/**

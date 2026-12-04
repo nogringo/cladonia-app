@@ -2,6 +2,12 @@
 
 All notable changes to the app are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Windows and Linux: each GitHub release now has a zip for Windows and an archive for Linux, both for x64 computers. The app receives notifications while its window is open: there is no tray icon or launch at login on these systems yet, so closing the window stops them. To add an account, log in or paste the pairing link from the website: opening a `cladonia://` link does not reach the app there yet. On Linux, the app keeps its keys in the Secret Service (GNOME Keyring or KWallet), which must be running.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
