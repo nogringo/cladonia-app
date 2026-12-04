@@ -136,7 +136,8 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
   "author": "<hex>",
   "name": "Alice",
   "picture": "https://...",
-  "content": "The start of the note...",
+  "content": "The start of the note... :lichen:",
+  "emojis": {"lichen": "https://..."},
   "amount_msat": 21000,
   "link": "nostr:nevent1...",
   "count": 12
@@ -146,7 +147,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `v`: the format version, 1 today. An app that meets a higher version shows what it understands.
 - `keys`: the device's keys this event notifies. A device paired with several of them gets one payload naming them all, with the highest-ranked type among them (`dm`, then `reply`, `zap`, `mention`, `repost`, `reaction`).
 - `at`: when the event arrived, in Unix seconds.
-- Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. When the JSON would not fit, the content is cut first, then the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
+- Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. `emojis` gives the image of each custom emoji (NIP-30) that `content` names as `:shortcode:`, by shortcode, taken from the `emoji` tags of the event (of the zap request for a zap); only HTTPS images are kept. When the JSON would not fit, the content is cut first (the emojis it no longer names go with it), then the emojis, the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
 - A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more. The service never decrypts anything, and a wrap does not fit in 2,048 bytes: an app that holds the key reads the wrap from the history (section 7) and decrypts it itself.
 - The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`. A `request` (section 10) names no event either: `author` is the key that asks, with its `name` and `picture`, and `content` is its message.
 

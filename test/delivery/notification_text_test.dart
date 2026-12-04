@@ -273,6 +273,30 @@ void main() {
       expect(text.body, '🔥');
     });
 
+    test('keeps the image of every custom emoji', () {
+      final text = en([
+        _payload(
+          PayloadType.reaction,
+          content: ':a:',
+        ).copyWith(emojis: {'a': 'https://example.com/new-a.png'}),
+        _payload(
+          PayloadType.reaction,
+          name: 'Dave',
+          author: dave,
+          content: ':a: :b:',
+        ).copyWith(
+          emojis: {
+            'a': 'https://example.com/old-a.png',
+            'b': 'https://example.com/b.png',
+          },
+        ),
+      ]);
+      expect(text.emojis, {
+        'a': 'https://example.com/new-a.png',
+        'b': 'https://example.com/b.png',
+      });
+    });
+
     test('one person twice reads like one event', () {
       final text = en([
         _payload(PayloadType.repost),

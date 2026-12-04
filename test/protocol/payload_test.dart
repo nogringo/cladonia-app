@@ -73,6 +73,27 @@ void main() {
     expect(again.address, 'bob@example.com');
   });
 
+  test('custom emojis come by shortcode, and nothing else passes for them', () {
+    final json = {
+      'v': 1,
+      'keys': ['ab' * 32],
+      'type': 'reaction',
+      'at': 0,
+      'content': ':purple:',
+      'emojis': {'purple': 'https://example.com/purple.png'},
+    };
+    final payload = Payload.fromJson(json);
+    expect(payload.emojis, {'purple': 'https://example.com/purple.png'});
+    expect(Payload.fromJson(payload.toJson()).emojis, payload.emojis);
+    expect(
+      () => Payload.fromJson({
+        ...json,
+        'emojis': {'purple': 1},
+      }),
+      throwsFormatException,
+    );
+  });
+
   test('a later version keeps what the app understands', () {
     final payload = Payload.fromJson({
       'v': 2,

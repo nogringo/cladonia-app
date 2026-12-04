@@ -314,6 +314,26 @@ void main() {
       expect(opened.participants, [alice.publicKey, me.publicKey]..sort());
     });
 
+    test('keeps the image of the custom emoji it names', () async {
+      reactions(true);
+      final wrap = await _wrap(
+        alice,
+        me.publicKey,
+        ':purple:',
+        kind: 7,
+        tags: [
+          ['emoji', 'purple', 'https://example.com/purple.png'],
+          ['emoji', 'unused', 'https://example.com/unused.png'],
+          ['emoji', 'plain', 'http://example.com/plain.png'],
+        ],
+      );
+      served(wrap);
+      final opened = await messages().open(notified(wrap));
+
+      expect(opened!.content, ':purple:');
+      expect(opened.emojis, {'purple': 'https://example.com/purple.png'});
+    });
+
     test('stays hidden while reactions are off, or unknown', () async {
       final wrap = await _wrap(alice, me.publicKey, '+', kind: 7);
       served(wrap);

@@ -54,6 +54,7 @@ class Payload {
     this.name,
     this.picture,
     this.content,
+    this.emojis,
     this.amountMsat,
     this.link,
     this.count,
@@ -82,6 +83,13 @@ class Payload {
         name: _optional(json, 'name'),
         picture: _optional(json, 'picture'),
         content: _optional(json, 'content'),
+        emojis: switch (json['emojis']) {
+          null => null,
+          Map<String, Object?> emojis
+              when emojis.values.every((url) => url is String) =>
+            Map.unmodifiable(emojis.cast<String, String>()),
+          _ => throw const FormatException('emojis has the wrong type'),
+        },
         amountMsat: _optional(json, 'amount_msat'),
         link: _optional(json, 'link'),
         count: _optional(json, 'count'),
@@ -124,6 +132,10 @@ class Payload {
   final String? name;
   final String? picture;
   final String? content;
+
+  /// The image URL of each custom emoji (NIP-30) that [content] names, by
+  /// shortcode.
+  final Map<String, String>? emojis;
   final int? amountMsat;
 
   /// A `nostr:` link (NIP-21) that opens the event in a client.
@@ -154,6 +166,7 @@ class Payload {
     'name': ?name,
     'picture': ?picture,
     'content': ?content,
+    'emojis': ?emojis,
     'amount_msat': ?amountMsat,
     'link': ?link,
     'count': ?count,
@@ -169,6 +182,7 @@ class Payload {
     String? name,
     String? picture,
     String? content,
+    Map<String, String>? emojis,
     List<String>? participants,
     String? subject,
     String? address,
@@ -183,6 +197,7 @@ class Payload {
     name: name ?? this.name,
     picture: picture ?? this.picture,
     content: content ?? this.content,
+    emojis: emojis ?? this.emojis,
     amountMsat: amountMsat,
     link: link,
     count: count,

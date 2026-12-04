@@ -107,12 +107,14 @@ class DirectMessages implements MessageOpener {
     final profile = payload.author == null
         ? await _profileOf(pairing.origin, message.sender)
         : null;
+    final content = message.kind == _file ? null : _cut(message.content);
     return payload.copyWith(
       type: message.kind == _reaction ? PayloadType.dmReaction : null,
       author: message.sender,
       name: profile?.name,
       picture: profile?.picture,
-      content: message.kind == _file ? null : _cut(message.content),
+      content: content,
+      emojis: message.emojisNamedIn(content),
       participants: message.participants,
     );
   }
@@ -226,6 +228,28 @@ class _Message {
   final String content;
   final List<List<String>> tags;
   final List<String> participants;
+
+  /// The custom emojis (NIP-30) that [text] names, by shortcode, as the
+  /// server gives them for public events.
+  Map<String, String>? emojisNamedIn(String? text) {
+    if (text == null) return null;
+    final emojis = {
+      for (final tag in tags)
+        if (tag case ['emoji', final code, final url, ...]
+            when _shortcode.hasMatch(code) &&
+                text.contains(':$code:') &&
+                _isHttps(url))
+          code: url,
+    };
+    return emojis.isEmpty ? null : emojis;
+  }
+
+  static final _shortcode = RegExp(r'^[A-Za-z0-9_-]+$');
+
+  static bool _isHttps(String url) => switch (Uri.tryParse(url)) {
+    Uri(scheme: 'https', :final host) => host.isNotEmpty,
+    _ => false,
+  };
 
   String? tag(String name) => [
     for (final tag in tags)

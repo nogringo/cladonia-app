@@ -412,6 +412,41 @@ void main() {
     expect(app.notifier.clears, clears + 1);
   });
 
+  testWidgets('a custom emoji shows its image, or its shortcode without '
+      'pictures', (tester) async {
+    const url = 'https://example.com/purple.png';
+    final reaction = item(
+      '01',
+      PayloadType.reaction,
+      at: DateTime.now(),
+      name: 'Levi',
+      author: '01' * 32,
+      thread: '0f' * 32,
+    );
+    await paired();
+    app.cache.items = [
+      HistoryItem(
+        payload: reaction.payload.copyWith(
+          content: ':purple:',
+          emojis: {'purple': url},
+        ),
+      ),
+    ];
+    final image = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is NetworkImage &&
+          (widget.image as NetworkImage).url == url,
+    );
+    await app.start(tester);
+    expect(image, findsOneWidget);
+
+    await app.store.saveShowPictures(false);
+    await app.start(tester);
+    expect(image, findsNothing);
+    expect(find.text(':purple:'), findsOneWidget);
+  });
+
   testWidgets('emails with one long subject still show their own text', (
     tester,
   ) async {

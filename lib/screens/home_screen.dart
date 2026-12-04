@@ -28,6 +28,7 @@ import '../settings/pictures_setting.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
 import 'delivery_warnings.dart';
+import 'emoji_text.dart';
 import 'settings_screen.dart';
 import 'when.dart';
 
@@ -563,7 +564,7 @@ class _NotificationTileState extends State<_NotificationTile> with _Mutes {
       ],
       _ => [
         if (text.body case final body?)
-          Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+          EmojiText(body, emojis: text.emojis, maxLines: 2),
       ],
     };
     final opener = widget.opener;
@@ -640,7 +641,7 @@ class _GroupTileState extends State<_GroupTile> with _Mutes {
                 _subtitleOf(
                   [
                     if (text.body case final body?)
-                      Text(body, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      EmojiText(body, emojis: text.emojis, maxLines: 2),
                   ],
                   widget.showAccount
                       ? _AccountTag(newest.keys, _accounts)

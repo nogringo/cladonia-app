@@ -7,6 +7,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Added
 
 - The operator of a Cladonia server answers access requests in the app: a card on the home screen counts the requests that wait, and the Access requests screen shows who asks and their message, to accept or refuse, with the requests already answered below. A tap on a request's notification opens it. It needs the operator's key logged in in the app; a key paired from the website still answers on the website.
+- Custom emojis (NIP-30) show as their pictures in the list, in reactions, notes, zap messages and private messages, unless pictures are turned off. It needs a server that sends them; notifications still show the shortcode, such as `:purple:`.
 
 ### Changed
 

@@ -13,6 +13,7 @@ class NotificationText {
     this.subtitle,
     this.body,
     this.lines = const [],
+    this.emojis = const {},
   });
 
   final String title;
@@ -25,6 +26,10 @@ class NotificationText {
 
   /// One per event of a thread, newest first, when there are several.
   final List<String> lines;
+
+  /// The image URL of each custom emoji (NIP-30) the body names, by
+  /// shortcode.
+  final Map<String, String> emojis;
 }
 
 NotificationText describe(
@@ -78,6 +83,7 @@ NotificationText describe(
     title: title,
     subtitle: accounts.isEmpty ? null : accounts,
     body: body,
+    emojis: payload.emojis ?? const {},
   );
 }
 
@@ -201,6 +207,7 @@ NotificationText describeGroup(
     title: title,
     subtitle: single.subtitle,
     body: body == null || body.isEmpty ? null : body,
+    emojis: {for (final event in events.reversed) ...?event.emojis},
   );
 }
 
