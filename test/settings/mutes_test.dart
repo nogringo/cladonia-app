@@ -34,9 +34,8 @@ void main() {
     ]);
   });
 
-  test('a direct message, a summary and a test offer nothing', () {
+  test('a summary, a test and an unknown type offer nothing', () {
     for (final type in [
-      PayloadType.dm,
       PayloadType.summary,
       PayloadType.test,
       PayloadType.unknown,
@@ -47,5 +46,27 @@ void main() {
         reason: type.name,
       );
     }
+  });
+
+  test('a private message offers its sender once the device read it', () {
+    expect(mutesOffered(_payload(PayloadType.dm)), isEmpty);
+    for (final type in [
+      PayloadType.dm,
+      PayloadType.dmReaction,
+      PayloadType.mail,
+    ]) {
+      expect(mutesOffered(_payload(type, author: author, thread: thread)), [
+        MuteKind.account,
+      ], reason: type.name);
+    }
+  });
+
+  test('an email from outside Nostr does not offer its bridge', () {
+    final bridged = _payload(
+      PayloadType.mail,
+      author: author,
+    ).copyWith(address: 'bob@example.com');
+
+    expect(mutesOffered(bridged), isEmpty);
   });
 }

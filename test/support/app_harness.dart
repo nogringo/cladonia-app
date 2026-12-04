@@ -24,6 +24,7 @@ import 'package:cladonia/joining/joining_controller.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/login/signers.dart';
 import 'package:cladonia/messages/direct_messages.dart';
+import 'package:cladonia/messages/message_deletion.dart';
 import 'package:cladonia/opening/clients.dart';
 import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
@@ -138,6 +139,19 @@ class FakeOpener implements MessageOpener {
     opened.add(payload.id ?? '');
     events.add(event);
     return answer(payload);
+  }
+}
+
+class FakeDeleter implements MessageDeleter {
+  final deleted = <Payload>[];
+
+  /// Thrown by the next deletions, while set.
+  DeletionException? failure;
+
+  @override
+  Future<void> delete(Payload payload) async {
+    if (failure case final failure?) throw failure;
+    deleted.add(payload);
   }
 }
 
@@ -399,6 +413,7 @@ class AppHarness {
   late final adminTaps = AdminTaps(device);
 
   final cache = MemoryHistoryCache();
+  final deleter = FakeDeleter();
   late final history = HistoryController(
     accounts: accounts,
     device: device,
@@ -440,6 +455,7 @@ class AppHarness {
         admin: admin,
         adminTaps: adminTaps,
         opener: opener,
+        deleter: deleter,
         pictures: pictures,
         language: language,
         loginItem: loginItemSetting,

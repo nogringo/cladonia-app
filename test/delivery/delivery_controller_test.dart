@@ -3,13 +3,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cladonia/delivery/delivery_controller.dart';
+import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/messages/direct_messages.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/base64url.dart';
-import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,7 +78,10 @@ void main() {
     expect(shown.text.subtitle, contains('Alice'));
     expect(shown.payload.link, 'nostr:nevent1example');
     expect(shown.group, _alice);
-    expect(shown.mutes, [MuteKind.account, MuteKind.thread]);
+    expect(shown.actions, [
+      NotificationAction.muteAccount,
+      NotificationAction.muteThread,
+    ]);
   });
 
   test(
@@ -90,7 +93,7 @@ void main() {
 
       expect(app.notifier.shown.single.text.title, 'New private message');
       expect(app.notifier.shown.single.payload.link, isNull);
-      expect(app.notifier.shown.single.mutes, isEmpty);
+      expect(app.notifier.shown.single.actions, isEmpty);
     },
   );
 
@@ -106,11 +109,15 @@ void main() {
         name: 'Bob',
         content: 'Lunch?',
         participants: [_alice, _bob],
+        wrapped: true,
       );
       await delivery.received(_message('dm'));
       expect(app.notifier.shown.single.text.title, 'Private message from Bob');
       expect(app.notifier.shown.single.text.body, 'Lunch?');
-      expect(app.notifier.shown.single.mutes, isEmpty);
+      expect(app.notifier.shown.single.actions, [
+        NotificationAction.muteAccount,
+        NotificationAction.delete,
+      ]);
       // The list takes it decrypted, so it is not decrypted again.
       expect(received.single.content, 'Lunch?');
 

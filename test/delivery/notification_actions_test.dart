@@ -4,6 +4,7 @@ import 'package:cladonia/delivery/notification_actions.dart';
 import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
+import 'package:cladonia/messages/message_deletion.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -46,12 +47,12 @@ void main() {
       final choice = NotificationChoice.of(_response())!;
 
       expect(choice.id, 42);
-      expect(choice.mute, isNull);
+      expect(choice.action, isNull);
       expect(choice.payload.link, 'nostr:nevent1example');
       expect(choice.payload.keys, [_alice, _bob]);
     });
 
-    test('the mute its action names', () {
+    test('the action it names', () {
       NotificationChoice? action(String id) => NotificationChoice.of(
         _response(
           type: NotificationResponseType.selectedNotificationAction,
@@ -59,8 +60,9 @@ void main() {
         ),
       );
 
-      expect(action('mute_account')!.mute, MuteKind.account);
-      expect(action('mute_thread')!.mute, MuteKind.thread);
+      expect(action('mute_account')!.action, NotificationAction.muteAccount);
+      expect(action('mute_thread')!.action, NotificationAction.muteThread);
+      expect(action('delete')!.action, NotificationAction.delete);
       expect(action('reply'), isNull);
     });
 
@@ -94,20 +96,15 @@ void main() {
       final choice = clicked(windowsLaunch(42, _reply))!;
 
       expect(choice.id, 42);
-      expect(choice.mute, isNull);
+      expect(choice.action, isNull);
       expect(choice.payload.link, 'nostr:nevent1example');
       expect(choice.payload.keys, [_alice, _bob]);
     });
 
-    test('the mute of the action clicked', () {
-      expect(
-        clicked(windowsLaunch(42, _reply, MuteKind.account))!.mute,
-        MuteKind.account,
-      );
-      expect(
-        clicked(windowsLaunch(42, _reply, MuteKind.thread))!.mute,
-        MuteKind.thread,
-      );
+    test('the action clicked', () {
+      for (final action in NotificationAction.values) {
+        expect(clicked(windowsLaunch(42, _reply, action))!.action, action);
+      }
     });
 
     test('nothing for what this version did not show', () {
@@ -131,11 +128,16 @@ void main() {
       );
     });
 
-    Future<void> choose(MuteKind kind) => muteFromNotification(
-      NotificationChoice(id: 42, payload: _reply, mute: kind),
+    Future<bool> choose(MuteKind kind) => actOnNotification(
+      NotificationChoice(
+        id: 42,
+        payload: _reply,
+        action: NotificationAction.mute(kind),
+      ),
       device: app.device,
       notifier: app.notifier,
       l10n: AppLocalizationsEn(),
+      deleter: app.deleter,
     );
 
     test('mutes the thread for every key the notification names', () async {
@@ -143,7 +145,7 @@ void main() {
         ..on('POST /api/device/keys/$_alice/mutes', (_) => empty())
         ..on('POST /api/device/keys/$_bob/mutes', (_) => empty());
 
-      await choose(MuteKind.thread);
+      expect(await choose(MuteKind.thread), isTrue);
 
       expect(
         [for (final r in app.server.requests) app.server.bodyOf(r)],
@@ -161,13 +163,13 @@ void main() {
         (_) => throw Exception('offline'),
       );
 
-      await choose(MuteKind.account);
+      expect(await choose(MuteKind.account), isFalse);
 
       final shown = app.notifier.shown.single;
       expect(shown.id, 42);
       expect(shown.text.title, 'Could not mute Carol');
       expect(shown.text.body, 'The server could not be reached. Try again.');
-      expect(shown.mutes, [MuteKind.account]);
+      expect(shown.actions, [NotificationAction.muteAccount]);
       expect(shown.payload.author, _carol);
     });
 
@@ -182,6 +184,56 @@ void main() {
       final shown = app.notifier.shown.single;
       expect(shown.text.title, 'Could not mute this thread');
       expect(shown.text.body, contains('1,000'));
+    });
+  });
+
+  group('a delete action', () {
+    late AppHarness app;
+    final message = Payload(
+      version: 1,
+      keys: [_alice],
+      type: PayloadType.dm,
+      at: DateTime.utc(2026, 12, 4),
+      id: '03' * 32,
+      author: _carol,
+      name: 'Carol',
+      content: 'Win 100,000 euros at https://example.com',
+      participants: [_alice, _carol],
+      wrapped: true,
+    );
+
+    setUp(() => app = AppHarness());
+
+    Future<bool> choose() => actOnNotification(
+      NotificationChoice(
+        id: 42,
+        payload: message,
+        action: NotificationAction.delete,
+      ),
+      device: app.device,
+      notifier: app.notifier,
+      l10n: AppLocalizationsEn(),
+      deleter: app.deleter,
+    );
+
+    test('deletes the message it shows', () async {
+      expect(await choose(), isTrue);
+
+      expect(app.deleter.deleted.single.id, message.id);
+      expect(app.notifier.shown, isEmpty);
+    });
+
+    test('comes back to try again when the signer refuses', () async {
+      app.deleter.failure = const DeletionException(DeletionFailure.signer);
+
+      expect(await choose(), isFalse);
+
+      final shown = app.notifier.shown.single;
+      expect(shown.id, 42);
+      expect(shown.text.title, 'Could not delete the message');
+      expect(shown.text.body, 'Your signer did not sign the deletion.');
+      expect(shown.actions, [NotificationAction.delete]);
+      expect(shown.payload.id, message.id);
     });
   });
 }

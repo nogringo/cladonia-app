@@ -178,6 +178,30 @@ void main() {
     expect(events(), ['02']);
   });
 
+  test('a message deleted here leaves the list at once', () async {
+    answer([_row(10, '01')]);
+    await paired();
+    history.received(_push('02'));
+
+    history.hide('02' * 32);
+    await pumpEventQueue();
+
+    expect(events(), ['01']);
+    expect(app.cache.items.map((item) => item.hidden), [true, false]);
+  });
+
+  test('a message deleted from a notification leaves the list at the next '
+      'refresh, though it came by push', () async {
+    answer([_row(10, '01', ago: const Duration(hours: 1))]);
+    await paired();
+    history.received(_push('02'));
+
+    await app.device.markDeleted('02' * 32);
+    await history.refresh();
+
+    expect(events(), ['01']);
+  });
+
   test('older pages load on demand', () async {
     final rows = [
       for (var i = 0; i < 60; i++)

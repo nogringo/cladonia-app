@@ -7,6 +7,7 @@ import '../device/device_service.dart';
 import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messages/direct_messages.dart';
+import '../messages/message_deletion.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
@@ -114,7 +115,14 @@ class DeliveryController {
         ),
         group: payload.keys.firstOrNull ?? 'cladonia',
         payload: payload,
-        mutes: mutesOfferedFor(conversation.events),
+        actions: [
+          for (final kind in mutesOfferedFor(conversation.events))
+            NotificationAction.mute(kind),
+          // A notification that gathered several messages names only the
+          // newest: the list deletes them one by one.
+          if (conversation.count == 1 && canDelete(payload))
+            NotificationAction.delete,
+        ],
         picture: await _picture(payload),
       ),
     );

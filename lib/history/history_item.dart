@@ -25,8 +25,9 @@ class HistoryItem {
   /// arrived by push and was not read from the history yet.
   final int? serverId;
 
-  /// A direct message this device decrypted and keeps out of the list: its
-  /// own copy, an old message written again, or no message at all.
+  /// A direct message this device keeps out of the list: its own copy, an
+  /// old message written again, no message at all, a sender the key's
+  /// filter leaves out, or a message deleted from here.
   final bool hidden;
 
   String get eventId => payload.id!;

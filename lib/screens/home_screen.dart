@@ -7,6 +7,7 @@ import '../admin/admin_controller.dart';
 import '../admin/admin_screen.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
+import '../delivery/notifier.dart';
 import '../delivery/notification_text.dart';
 import '../desktop/desktop_shell.dart';
 import '../history/history_controller.dart';
@@ -16,6 +17,7 @@ import '../history/seen_mark.dart';
 import '../joining/joining_controller.dart';
 import '../joining/joining_screen.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../messages/message_deletion.dart';
 import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
 import '../profiles/profile.dart';
@@ -43,6 +45,7 @@ class HomeScreen extends StatelessWidget {
     required this.joining,
     required this.admin,
     required this.opener,
+    required this.deleter,
     required this.pictures,
     required this.language,
     this.loginItem,
@@ -56,6 +59,7 @@ class HomeScreen extends StatelessWidget {
   final JoiningController joining;
   final AdminController admin;
   final EventOpener opener;
+  final MessageDeleter deleter;
   final PicturesSetting pictures;
   final LanguageSetting language;
 
@@ -118,6 +122,7 @@ class HomeScreen extends StatelessWidget {
               joining: joining,
               admin: admin,
               opener: opener,
+              deleter: deleter,
             ),
           },
         );
@@ -180,6 +185,7 @@ class _Notifications extends StatefulWidget {
     required this.joining,
     required this.admin,
     required this.opener,
+    required this.deleter,
   });
 
   final AccountsController accounts;
@@ -189,6 +195,7 @@ class _Notifications extends StatefulWidget {
   final JoiningController joining;
   final AdminController admin;
   final EventOpener opener;
+  final MessageDeleter deleter;
 
   @override
   State<_Notifications> createState() => _NotificationsState();
@@ -282,7 +289,9 @@ class _NotificationsState extends State<_Notifications> {
       key: ValueKey(item.eventId),
       item: item,
       accounts: widget.accounts,
+      history: widget.history,
       opener: widget.opener,
+      deleter: widget.deleter,
       isNew: widget.seen.isNew(item.payload.at),
       showAccount: showAccount && !indented,
       indented: indented,
@@ -417,38 +426,92 @@ class _HistoryMessage extends StatelessWidget {
   }
 }
 
-/// The mutes a row offers on a long press, or a right click.
-mixin _Mutes<T extends StatefulWidget> on State<T> {
+/// What a row offers on a long press, or a right click: mutes, and the
+/// deletion of a private message.
+mixin _RowMenu<T extends StatefulWidget> on State<T> {
   /// Where the menu opens: at the finger or the pointer, or in the middle
   /// when a screen reader asks for it.
   Offset? _pressedAt;
 
   AccountsController get _accounts;
 
-  Future<void> _menu(Payload payload, List<MuteKind> mutes) async {
+  /// Set where a row can be deleted.
+  MessageDeleter? get _deleter => null;
+  HistoryController? get _history => null;
+
+  Future<void> _menu(Payload payload, List<NotificationAction> actions) async {
     final l10n = AppLocalizations.of(context);
     final box = context.findRenderObject()! as RenderBox;
     final overlay =
         Overlay.of(context).context.findRenderObject()! as RenderBox;
     final at = _pressedAt ?? box.localToGlobal(box.size.center(Offset.zero));
-    final kind = await showMenu<MuteKind>(
+    final action = await showMenu<NotificationAction>(
       context: context,
       position: RelativeRect.fromRect(
         at & Size.zero,
         Offset.zero & overlay.size,
       ),
       items: [
-        for (final kind in mutes)
+        for (final action in actions)
           PopupMenuItem(
-            value: kind,
-            child: Text(switch (kind) {
-              MuteKind.account => l10n.muteAccountMenu(_whoOf(payload)),
-              MuteKind.thread => l10n.muteThreadMenu,
+            value: action,
+            child: Text(switch (action) {
+              NotificationAction.muteAccount => l10n.muteAccountMenu(
+                _whoOf(payload),
+              ),
+              NotificationAction.muteThread => l10n.muteThreadMenu,
+              NotificationAction.delete => l10n.deleteMessageMenu,
             }),
           ),
       ],
     );
-    if (kind != null && mounted) await _mute(payload, kind);
+    if (action == null || !mounted) return;
+    if (action.muteKind case final kind?) {
+      await _mute(payload, kind);
+    } else {
+      await _delete(payload);
+    }
+  }
+
+  Future<void> _delete(Payload payload) async {
+    final deleter = _deleter;
+    final id = payload.id;
+    if (deleter == null || id == null) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteMessageTitle),
+        content: Text(l10n.deleteMessageBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.deleteMessageConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await deleter.delete(payload);
+    } on DeletionException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(switch (error.failure) {
+            DeletionFailure.noLogin => l10n.deleteErrorNoLogin,
+            DeletionFailure.signer => l10n.deleteErrorSigner,
+            DeletionFailure.relay => l10n.muteErrorNetwork,
+          }),
+        ),
+      );
+      return;
+    }
+    _history?.hide(id);
   }
 
   Future<void> _mute(Payload payload, MuteKind kind) async {
@@ -498,12 +561,16 @@ mixin _Mutes<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Widget _withMenu(ListTile tile, Payload payload, List<MuteKind> mutes) {
-    if (mutes.isEmpty) return tile;
+  Widget _withMenu(
+    ListTile tile,
+    Payload payload,
+    List<NotificationAction> actions,
+  ) {
+    if (actions.isEmpty) return tile;
     return GestureDetector(
       onSecondaryTapUp: (details) {
         _pressedAt = details.globalPosition;
-        unawaited(_menu(payload, mutes));
+        unawaited(_menu(payload, actions));
       },
       child: Listener(
         onPointerDown: (event) => _pressedAt = event.position,
@@ -523,7 +590,9 @@ class _NotificationTile extends StatefulWidget {
     super.key,
     required this.item,
     required this.accounts,
+    required this.history,
     required this.opener,
+    required this.deleter,
     required this.isNew,
     required this.showAccount,
     this.indented = false,
@@ -531,7 +600,9 @@ class _NotificationTile extends StatefulWidget {
 
   final HistoryItem item;
   final AccountsController accounts;
+  final HistoryController history;
   final EventOpener opener;
+  final MessageDeleter deleter;
 
   /// Arrived since the user last left the app.
   final bool isNew;
@@ -546,9 +617,15 @@ class _NotificationTile extends StatefulWidget {
   State<_NotificationTile> createState() => _NotificationTileState();
 }
 
-class _NotificationTileState extends State<_NotificationTile> with _Mutes {
+class _NotificationTileState extends State<_NotificationTile> with _RowMenu {
   @override
   AccountsController get _accounts => widget.accounts;
+
+  @override
+  MessageDeleter get _deleter => widget.deleter;
+
+  @override
+  HistoryController get _history => widget.history;
 
   @override
   Widget build(BuildContext context) {
@@ -573,7 +650,10 @@ class _NotificationTileState extends State<_NotificationTile> with _Mutes {
       PayloadType.mail => true,
       _ => payload.link != null,
     };
-    final mutes = mutesOffered(payload);
+    final actions = [
+      for (final kind in mutesOffered(payload)) NotificationAction.mute(kind),
+      if (canDelete(payload)) NotificationAction.delete,
+    ];
     final tile = ListTile(
       contentPadding: widget.indented
           ? const EdgeInsetsDirectional.only(start: 40, end: 24)
@@ -585,11 +665,11 @@ class _NotificationTileState extends State<_NotificationTile> with _Mutes {
         widget.showAccount ? _AccountTag(payload.keys, _accounts) : null,
       ),
       onTap: opens ? () => unawaited(opener.open(payload)) : null,
-      onLongPress: mutes.isEmpty
+      onLongPress: actions.isEmpty
           ? null
-          : () => unawaited(_menu(payload, mutes)),
+          : () => unawaited(_menu(payload, actions)),
     );
-    return _withMenu(tile, payload, mutes);
+    return _withMenu(tile, payload, actions);
   }
 }
 
@@ -618,7 +698,7 @@ class _GroupTile extends StatefulWidget {
   State<_GroupTile> createState() => _GroupTileState();
 }
 
-class _GroupTileState extends State<_GroupTile> with _Mutes {
+class _GroupTileState extends State<_GroupTile> with _RowMenu {
   @override
   AccountsController get _accounts => widget.accounts;
 
@@ -628,7 +708,9 @@ class _GroupTileState extends State<_GroupTile> with _Mutes {
     final events = [for (final item in widget.items) item.payload];
     final newest = events.first;
     final text = describeGroup(events, l10n, accountLabel: _accounts.label);
-    final mutes = mutesOfferedFor(events);
+    final actions = [
+      for (final kind in mutesOfferedFor(events)) NotificationAction.mute(kind),
+    ];
     final tile = ListTile(
       leading: _avatarOf(newest),
       title: _TitleRow(title: text.title, at: newest.at, isNew: widget.isNew),
@@ -658,9 +740,11 @@ class _GroupTileState extends State<_GroupTile> with _Mutes {
         ],
       ),
       onTap: widget.onToggle,
-      onLongPress: mutes.isEmpty ? null : () => unawaited(_menu(newest, mutes)),
+      onLongPress: actions.isEmpty
+          ? null
+          : () => unawaited(_menu(newest, actions)),
     );
-    return _withMenu(tile, newest, mutes);
+    return _withMenu(tile, newest, actions);
   }
 }
 

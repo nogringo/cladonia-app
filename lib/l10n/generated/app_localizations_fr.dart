@@ -522,6 +522,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get undo => 'Annuler';
 
   @override
+  String get deleteMessageAction => 'Supprimer';
+
+  @override
+  String get deleteMessageMenu => 'Supprimer ce message';
+
+  @override
+  String get deleteMessageTitle => 'Supprimer ce message ?';
+
+  @override
+  String get deleteMessageBody =>
+      'Il quitte Cladonia et vos relais de messages privés : vos applications Nostr ne l\'afficheront plus. C\'est définitif.';
+
+  @override
+  String get deleteMessageConfirm => 'Supprimer';
+
+  @override
+  String get deleteMessageFailed => 'Impossible de supprimer le message';
+
+  @override
+  String get deleteErrorNoLogin =>
+      'Connectez-vous avec ce compte dans Cladonia pour supprimer ses messages.';
+
+  @override
+  String get deleteErrorSigner =>
+      'Votre signataire n\'a pas signé la suppression.';
+
+  @override
   String get unmute => 'Réafficher';
 
   @override
@@ -575,7 +602,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sendersNote =>
-      'Les messages privés qui cachent leur expéditeur passent quel que soit ce choix. Pour ne plus en recevoir, désactivez Messages privés plus haut.';
+      'Un appareil où ce compte est connecté trie aussi ses messages privés, car lui seul voit qui les envoie. Ailleurs, et pour les e-mails, tout le monde passe.';
 
   @override
   String get crowdedTitle => 'Fils bondés';

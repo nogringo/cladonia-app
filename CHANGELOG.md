@@ -7,6 +7,12 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Added
 
 - Windows and Linux: each GitHub release now has a zip for Windows and an archive for Linux, both for x64 computers. As on a Mac, closing the window keeps the app running in the system tray, where a badge on its icon says that notifications wait and its menu opens the window, turns on the launch at login or quits the app. Launched at login, it starts in the tray, without its window. The website's `cladonia://` pairing links open the app, which registers itself for them each time it starts. On Linux, this also adds it to the applications menu. The app keeps its keys there in the Secret Service (GNOME Keyring or KWallet), which must be running, and its tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without them, closing the window quits the app.
+- A private message can be deleted, from its notification or from a long press on it in the list (after a confirmation). The app signs the deletion with your account and sends it to the Cladonia relay and to your private message relays, so your Nostr apps stop showing it. Your signer is asked to sign deletions (kind 5) and relay logins (kind 22242), which it may not have allowed yet.
+- A private message's notification and its row in the list offer to mute its sender.
+
+### Changed
+
+- The "Who can notify you" setting now applies to private messages on a device where the account is logged in: a message from someone outside it no longer notifies, nor shows in the list. The same goes for muted accounts. Cladonia cannot see who sends a private message, so the app reads the whole filter and sorts the messages itself. Emails still come from anyone, but not from muted accounts. It needs a server that gives the filter; until then, everyone gets through as before.
 
 ## [0.5.0] - 2026-12-04
 

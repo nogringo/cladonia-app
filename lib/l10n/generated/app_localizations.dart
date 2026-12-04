@@ -926,6 +926,54 @@ abstract class AppLocalizations {
   /// **'Undo'**
   String get undo;
 
+  /// Action of a notification for a private message: deletes it from the server and the account's private message relays. Kept short: Android shows it as a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteMessageAction;
+
+  /// Menu item on a private message in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message'**
+  String get deleteMessageMenu;
+
+  /// Title of the dialog that confirms deleting a private message.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get deleteMessageTitle;
+
+  /// Body of the dialog that confirms deleting a private message.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves Cladonia and your private message relays, so your Nostr apps stop showing it. This cannot be undone.'**
+  String get deleteMessageBody;
+
+  /// Button of the dialog that deletes the private message.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteMessageConfirm;
+
+  /// Title of the notification that replaces one whose delete action failed, and message shown in the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the message'**
+  String get deleteMessageFailed;
+
+  /// Why a deletion failed: the account is no longer logged in on this device, so nothing can sign it.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in with this account in Cladonia to delete its messages.'**
+  String get deleteErrorNoLogin;
+
+  /// Why a deletion failed: the signer (signer app, remote signer) refused or did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signer did not sign the deletion.'**
+  String get deleteErrorSigner;
+
   /// Button next to a muted account or thread, in the account's settings.
   ///
   /// In en, this message translates to:
@@ -1025,7 +1073,7 @@ abstract class AppLocalizations {
   /// Below the choice of senders: gift wraps pass whatever the choice, since their sender is hidden, and the Private messages switch (typeDirectMessages) is the way to stop them.
   ///
   /// In en, this message translates to:
-  /// **'Private messages that hide their sender get through whatever you choose. To stop them, turn off Private messages above.'**
+  /// **'A device where this account is logged in also sorts its private messages, since only that device can see who sent them. Elsewhere, and for emails, everyone gets through.'**
   String get sendersNote;
 
   /// Heading of the limit on tagged accounts, and title of the dialog that changes it.

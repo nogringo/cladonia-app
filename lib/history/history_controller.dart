@@ -71,7 +71,7 @@ class HistoryController extends ChangeNotifier {
     } on Exception {
       cached = [];
     }
-    _use(_tidy(cached, _keys));
+    _use(_tidy(_withoutDeleted(cached, await _deleted()), _keys));
     if (_items.isNotEmpty) _status = HistoryStatus.ready;
     notifyListeners();
     _accounts.addListener(_follow);
@@ -114,6 +114,36 @@ class HistoryController extends ChangeNotifier {
       _loadingMore = false;
     }
   }
+
+  /// A direct message deleted from this device leaves the list at once.
+  void hide(String id) {
+    if (!_all.any((item) => item.eventId == id && !item.hidden)) return;
+    _set(_withoutDeleted(_all, {id}));
+  }
+
+  /// Any engine may have deleted messages, such as from a notification.
+  Future<Set<String>> _deleted() async {
+    try {
+      return await _device.deletedMessages();
+    } on Exception {
+      return const {};
+    }
+  }
+
+  static List<HistoryItem> _withoutDeleted(
+    List<HistoryItem> items,
+    Set<String> deleted,
+  ) => [
+    for (final item in items)
+      if (deleted.contains(item.eventId) && !item.hidden)
+        HistoryItem(
+          payload: item.payload,
+          serverId: item.serverId,
+          hidden: true,
+        )
+      else
+        item,
+  ];
 
   /// What this device received, by push or over its connection, already
   /// decrypted when it is a direct message the notification could read.
@@ -171,6 +201,7 @@ class HistoryController extends ChangeNotifier {
       notifyListeners();
       return;
     }
+    final deleted = await _deleted();
     if (!_isCurrent(pairing.credential)) return;
     final known = {for (final item in _all) item.eventId: item};
     final fetched = [
@@ -196,7 +227,7 @@ class HistoryController extends ChangeNotifier {
     _unread.clear();
     _hasMore = full;
     _status = HistoryStatus.ready;
-    _set([...fetched, ...arrived]);
+    _set(_withoutDeleted([...fetched, ...arrived], deleted));
   }
 
   void _remember(List<HistoryEntry> entries) {

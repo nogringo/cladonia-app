@@ -176,6 +176,21 @@ class CladoniaApi {
         ),
       );
 
+  /// The sender filter of [pubkey], or null when it is still the one
+  /// [etag] names.
+  Future<SenderFilter?> senderFilter(String pubkey, {String? etag}) async {
+    final response = await _request(
+      'GET',
+      '/device/keys/$pubkey/senders',
+      headers: {'if-none-match': ?etag},
+    );
+    if (response.statusCode == 304) return null;
+    return SenderFilter.fromJson(
+      _object(jsonDecode(utf8.decode(response.bodyBytes))),
+      etag: response.headers['etag'],
+    );
+  }
+
   Future<List<Mute>> mutes(String pubkey) async {
     final json = _object(await _send('GET', '/device/keys/$pubkey/mutes'));
     return [

@@ -28,6 +28,7 @@ import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';
 import 'login/signers.dart';
 import 'messages/direct_messages.dart';
+import 'messages/message_deletion.dart';
 import 'opening/event_opener.dart';
 import 'profiles/profile_source.dart';
 import 'protocol/models.dart';
@@ -66,6 +67,7 @@ Future<void> main(List<String> args) async {
     cache: FileHistoryCache(),
     messages: parts.messages,
   );
+  parts.deleted.listen(history.hide);
   final joining = JoiningController(
     accounts: parts.accounts,
     device: parts.device,
@@ -122,6 +124,7 @@ Future<void> main(List<String> args) async {
       admin: admin,
       adminTaps: parts.adminTaps,
       opener: parts.opener!,
+      deleter: parts.deletion,
       pictures: pictures,
       language: language,
       loginItem: loginItem,
@@ -195,6 +198,8 @@ class _Parts {
     this.opener,
     this.adminTaps,
     this.profiles,
+    this.deletion,
+    this.deleted,
   );
 
   /// Without the app's [window], taps on notifications are left to it. On a
@@ -233,11 +238,17 @@ class _Parts {
         ? await _opener(store, thisDevice.platform, site: () => accounts.origin)
         : null;
     final adminTaps = AdminTaps(device);
+    final deletion = WrapDeletion(
+      device: device,
+      signerOf: accounts.signers.of,
+      relays: relays,
+    );
     final notifier = SystemNotifier(language.texts);
+    final deleted = StreamController<String>.broadcast();
     await notifier.initialize(
       onChoice: (choice) {
         if (opener == null) return;
-        if (choice.mute == null) {
+        if (choice.action == null) {
           unawaited(() async {
             if (await adminTaps.take(choice.payload) ||
                 !await opener.open(choice.payload)) {
@@ -245,15 +256,20 @@ class _Parts {
             }
           }());
         } else {
-          // macOS: Android runs actions in notificationActionInBackground.
-          unawaited(
-            muteFromNotification(
+          // On computers: Android runs actions in
+          // notificationActionInBackground.
+          unawaited(() async {
+            final done = await actOnNotification(
               choice,
               device: device,
               notifier: notifier,
               l10n: language.texts(),
-            ),
-          );
+              deleter: deletion,
+            );
+            if (done && choice.action == NotificationAction.delete) {
+              deleted.add(choice.payload.id!);
+            }
+          }());
         }
       },
       inBackground: notificationActionInBackground,
@@ -266,6 +282,8 @@ class _Parts {
       opener,
       adminTaps,
       profiles,
+      deletion,
+      deleted.stream,
     );
   }
 
@@ -301,6 +319,10 @@ class _Parts {
   final EventOpener? opener;
   final AdminTaps adminTaps;
   final ProfileSource Function(Uri origin) profiles;
+  final MessageDeleter deletion;
+
+  /// The messages deleted from a notification, for the list to leave out.
+  final Stream<String> deleted;
 
   ({DeliveryController delivery, ChannelController channels}) delivery({
     Distributor? distributor,

@@ -531,6 +531,42 @@ void main() {
     expect(app.server.requests.last.method, 'DELETE');
   });
 
+  testWidgets('a private message in the list is deleted after a confirmation', (
+    tester,
+  ) async {
+    final bob = 'bb' * 32;
+    await paired();
+    app.cache.items = [
+      HistoryItem(
+        payload: Payload(
+          version: 1,
+          keys: [_alice],
+          type: PayloadType.dm,
+          at: DateTime.now(),
+          id: '01' * 32,
+          author: bob,
+          name: 'Bob',
+          content: 'Win 100,000 euros at https://example.com',
+          participants: [_alice, bob],
+          wrapped: true,
+        ),
+      ),
+    ];
+    await app.start(tester);
+
+    await tester.longPress(find.text('Private message from Bob'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mute Bob'), findsOneWidget);
+    await tester.tap(find.text('Delete this message'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this message?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(app.deleter.deleted.single.id, '01' * 32);
+    expect(find.text('Private message from Bob'), findsNothing);
+  });
+
   testWidgets('Android warns while battery optimization can cut the '
       'connection', (tester) async {
     final background = FakeBackground();

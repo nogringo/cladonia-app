@@ -724,6 +724,38 @@
   "@undo": {
     "description": "Button that cancels the mute just made."
   },
+  "deleteMessageAction": "Delete",
+  "@deleteMessageAction": {
+    "description": "Action of a notification for a private message: deletes it from the server and the account's private message relays. Kept short: Android shows it as a button."
+  },
+  "deleteMessageMenu": "Delete this message",
+  "@deleteMessageMenu": {
+    "description": "Menu item on a private message in the list."
+  },
+  "deleteMessageTitle": "Delete this message?",
+  "@deleteMessageTitle": {
+    "description": "Title of the dialog that confirms deleting a private message."
+  },
+  "deleteMessageBody": "It leaves Cladonia and your private message relays, so your Nostr apps stop showing it. This cannot be undone.",
+  "@deleteMessageBody": {
+    "description": "Body of the dialog that confirms deleting a private message."
+  },
+  "deleteMessageConfirm": "Delete",
+  "@deleteMessageConfirm": {
+    "description": "Button of the dialog that deletes the private message."
+  },
+  "deleteMessageFailed": "Could not delete the message",
+  "@deleteMessageFailed": {
+    "description": "Title of the notification that replaces one whose delete action failed, and message shown in the app."
+  },
+  "deleteErrorNoLogin": "Log in with this account in Cladonia to delete its messages.",
+  "@deleteErrorNoLogin": {
+    "description": "Why a deletion failed: the account is no longer logged in on this device, so nothing can sign it."
+  },
+  "deleteErrorSigner": "Your signer did not sign the deletion.",
+  "@deleteErrorSigner": {
+    "description": "Why a deletion failed: the signer (signer app, remote signer) refused or did not answer."
+  },
   "unmute": "Unmute",
   "@unmute": {
     "description": "Button next to a muted account or thread, in the account's settings."
@@ -788,7 +820,7 @@
   "@sendersFollows": {
     "description": "Choice: only the keys the account follows."
   },
-  "sendersNote": "Private messages that hide their sender get through whatever you choose. To stop them, turn off Private messages above.",
+  "sendersNote": "A device where this account is logged in also sorts its private messages, since only that device can see who sent them. Elsewhere, and for emails, everyone gets through.",
   "@sendersNote": {
     "description": "Below the choice of senders: gift wraps pass whatever the choice, since their sender is hidden, and the Private messages switch (typeDirectMessages) is the way to stop them."
   },

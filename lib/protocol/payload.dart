@@ -61,6 +61,7 @@ class Payload {
     this.participants,
     this.subject,
     this.address,
+    this.wrapped = false,
   });
 
   factory Payload.fromJson(Map<String, Object?> json) {
@@ -101,6 +102,7 @@ class Payload {
         },
         subject: _optional(json, 'subject'),
         address: _optional(json, 'address'),
+        wrapped: json['wrapped'] == true,
       );
     }
     throw const FormatException('not a notification payload');
@@ -155,6 +157,10 @@ class Payload {
   /// signs with its own key.
   final String? address;
 
+  /// A gift wrap this device decrypted, which its recipient can delete
+  /// (NIP-59). The server never sends it.
+  final bool wrapped;
+
   Map<String, Object?> toJson() => {
     'v': version,
     'keys': keys,
@@ -173,6 +179,7 @@ class Payload {
     'participants': ?participants,
     'subject': ?subject,
     'address': ?address,
+    if (wrapped) 'wrapped': true,
   };
 
   Payload copyWith({
@@ -186,6 +193,7 @@ class Payload {
     List<String>? participants,
     String? subject,
     String? address,
+    bool? wrapped,
   }) => Payload(
     version: version,
     keys: keys ?? this.keys,
@@ -204,6 +212,7 @@ class Payload {
     participants: participants ?? this.participants,
     subject: subject ?? this.subject,
     address: address ?? this.address,
+    wrapped: wrapped ?? this.wrapped,
   );
 }
 

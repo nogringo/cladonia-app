@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'base64url.dart';
 import 'payload.dart';
 import 'web_push.dart';
@@ -274,6 +277,107 @@ class KeySettings {
     'direct_messages': directMessages,
     'senders': senders.name,
     'max_p_tags': maxPTags,
+  };
+}
+
+/// What a key lets through among the direct messages a device decrypts,
+/// whose senders the server cannot see (docs/protocol.md, section 4).
+class SenderFilter {
+  SenderFilter({
+    required this.senders,
+    this.allowed,
+    this.muted = const {},
+    this.etag,
+  });
+
+  factory SenderFilter.fromJson(Map<String, Object?> json, {String? etag}) =>
+      switch (json) {
+        {'senders': String senders, 'muted': List<Object?> muted}
+            when muted.every((key) => key is String) =>
+          SenderFilter(
+            senders: Senders.values.firstWhere(
+              (value) => value.name == senders,
+              orElse: () => throw FormatException('unknown senders $senders'),
+            ),
+            allowed: switch (json['allowed']) {
+              null => null,
+              String allowed => base64.decode(allowed),
+              _ => throw const FormatException('allowed has the wrong type'),
+            },
+            muted: Set.unmodifiable(muted.cast<String>()),
+            etag: switch (json['etag']) {
+              String stored => stored,
+              _ => etag,
+            },
+          ),
+        _ => throw const FormatException('invalid sender filter'),
+      };
+
+  /// Bytes kept of each key in [allowed].
+  static const prefixBytes = 8;
+
+  final Senders senders;
+
+  /// The first [prefixBytes] of each key that passes [senders], sorted, end
+  /// to end. Null when everyone passes.
+  final Uint8List? allowed;
+
+  /// In hex.
+  final Set<String> muted;
+
+  /// Sent back with the next request, which the server answers with nothing
+  /// while the filter has not changed.
+  final String? etag;
+
+  /// Whether a direct message of [sender] shows, by the [senders] setting
+  /// too when [bySenders].
+  bool lets(String sender, {bool bySenders = true}) =>
+      !muted.contains(sender) && (!bySenders || _allows(sender));
+
+  bool _allows(String sender) {
+    final allowed = this.allowed;
+    if (allowed == null) return true;
+    final prefix = _prefixOf(sender);
+    if (prefix == null) return false;
+    var low = 0;
+    var high = allowed.length ~/ prefixBytes - 1;
+    while (low <= high) {
+      final middle = (low + high) >> 1;
+      final order = _compare(allowed, middle * prefixBytes, prefix);
+      if (order == 0) return true;
+      if (order < 0) {
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return false;
+  }
+
+  static List<int>? _prefixOf(String key) {
+    if (key.length < prefixBytes * 2) return null;
+    final bytes = <int>[];
+    for (var i = 0; i < prefixBytes; i++) {
+      final byte = int.tryParse(key.substring(i * 2, i * 2 + 2), radix: 16);
+      if (byte == null) return null;
+      bytes.add(byte);
+    }
+    return bytes;
+  }
+
+  static int _compare(Uint8List allowed, int start, List<int> prefix) {
+    for (var i = 0; i < prefixBytes; i++) {
+      final order = allowed[start + i] - prefix[i];
+      if (order != 0) return order;
+    }
+    return 0;
+  }
+
+  Map<String, Object?> toJson() => {
+    'senders': senders.name,
+    'allowed': allowed == null ? null : base64.encode(allowed!),
+    'muted': muted.toList(),
+    'etag': ?etag,
   };
 }
 

@@ -517,6 +517,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undo => 'Undo';
 
   @override
+  String get deleteMessageAction => 'Delete';
+
+  @override
+  String get deleteMessageMenu => 'Delete this message';
+
+  @override
+  String get deleteMessageTitle => 'Delete this message?';
+
+  @override
+  String get deleteMessageBody =>
+      'It leaves Cladonia and your private message relays, so your Nostr apps stop showing it. This cannot be undone.';
+
+  @override
+  String get deleteMessageConfirm => 'Delete';
+
+  @override
+  String get deleteMessageFailed => 'Could not delete the message';
+
+  @override
+  String get deleteErrorNoLogin =>
+      'Log in with this account in Cladonia to delete its messages.';
+
+  @override
+  String get deleteErrorSigner => 'Your signer did not sign the deletion.';
+
+  @override
   String get unmute => 'Unmute';
 
   @override
@@ -569,7 +595,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendersNote =>
-      'Private messages that hide their sender get through whatever you choose. To stop them, turn off Private messages above.';
+      'A device where this account is logged in also sorts its private messages, since only that device can see who sent them. Elsewhere, and for emails, everyone gets through.';
 
   @override
   String get crowdedTitle => 'Crowded threads';

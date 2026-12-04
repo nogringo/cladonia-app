@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:cladonia/delivery/conversations.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
+import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/delivery/pictures.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
-import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -184,7 +184,7 @@ void main() {
         'Bob replied: First line',
       ]);
       expect(second.text.body, 'Carol zapped you');
-      expect(second.mutes, [MuteKind.thread]);
+      expect(second.actions, [NotificationAction.muteThread]);
       expect(second.group, _alice);
     });
 
@@ -207,9 +207,9 @@ void main() {
         _event(PayloadType.reaction, author: _bob, thread: _root),
       );
 
-      expect(app.notifier.shown.last.mutes, [
-        MuteKind.account,
-        MuteKind.thread,
+      expect(app.notifier.shown.last.actions, [
+        NotificationAction.muteAccount,
+        NotificationAction.muteThread,
       ]);
     });
 

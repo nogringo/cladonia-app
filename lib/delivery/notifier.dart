@@ -10,13 +10,38 @@ import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import 'notification_text.dart';
 
+/// What a notification offers besides opening.
+enum NotificationAction {
+  muteAccount('mute_account'),
+  muteThread('mute_thread'),
+  delete('delete');
+
+  const NotificationAction(this.id);
+
+  final String id;
+
+  static NotificationAction mute(MuteKind kind) => switch (kind) {
+    MuteKind.account => muteAccount,
+    MuteKind.thread => muteThread,
+  };
+
+  static NotificationAction? byId(String? id) =>
+      values.where((action) => action.id == id).firstOrNull;
+
+  MuteKind? get muteKind => switch (this) {
+    muteAccount => MuteKind.account,
+    muteThread => MuteKind.thread,
+    delete => null,
+  };
+}
+
 class ShownNotification {
   const ShownNotification({
     required this.id,
     required this.text,
     required this.group,
     required this.payload,
-    this.mutes = const [],
+    this.actions = const [],
     this.picture,
   });
 
@@ -30,8 +55,7 @@ class ShownNotification {
   /// chosen: the newest event of a thread.
   final Payload payload;
 
-  /// The actions it offers.
-  final List<MuteKind> mutes;
+  final List<NotificationAction> actions;
 
   /// The sender's profile picture, as a PNG.
   final Uint8List? picture;
@@ -42,7 +66,7 @@ class NotificationChoice {
   const NotificationChoice({
     required this.id,
     required this.payload,
-    this.mute,
+    this.action,
   });
 
   /// Null for what this version of the app did not show.
@@ -60,11 +84,9 @@ class NotificationChoice {
       case NotificationResponseType.selectedNotification:
         return NotificationChoice(id: id, payload: payload);
       case NotificationResponseType.selectedNotificationAction:
-        final mute = MuteKind.values
-            .where((kind) => _actionId(kind) == response.actionId)
-            .firstOrNull;
-        if (mute == null) return null;
-        return NotificationChoice(id: id, payload: payload, mute: mute);
+        final action = NotificationAction.byId(response.actionId);
+        if (action == null) return null;
+        return NotificationChoice(id: id, payload: payload, action: action);
       case NotificationResponseType.notificationDismissed:
         return null;
     }
@@ -85,7 +107,7 @@ class NotificationChoice {
         return NotificationChoice(
           id: id,
           payload: Payload.fromJson(payload),
-          mute: MuteKind.values.asNameMap()[launch['mute']],
+          action: NotificationAction.byId(launch['action'] as String?),
         );
       }
     } on FormatException {
@@ -98,7 +120,7 @@ class NotificationChoice {
   final Payload payload;
 
   /// Null for a tap on the notification itself.
-  final MuteKind? mute;
+  final NotificationAction? action;
 }
 
 abstract interface class Notifier {
@@ -129,11 +151,13 @@ class SystemNotifier implements Notifier {
   static const _channel = 'events';
 
   /// macOS knows the actions of a notification by its category, declared
-  /// once for all.
+  /// once for all: each set a notification may offer.
   static const _categories = [
-    [MuteKind.account, MuteKind.thread],
-    [MuteKind.account],
-    [MuteKind.thread],
+    [NotificationAction.muteAccount, NotificationAction.muteThread],
+    [NotificationAction.muteAccount],
+    [NotificationAction.muteThread],
+    [NotificationAction.muteAccount, NotificationAction.delete],
+    [NotificationAction.delete],
   ];
 
   /// Whether the Linux notification server reads the body as markup.
@@ -192,12 +216,12 @@ class SystemNotifier implements Notifier {
       requestBadgePermission: false,
       requestSoundPermission: false,
       notificationCategories: [
-        for (final kinds in _categories)
+        for (final actions in _categories)
           DarwinNotificationCategory(
-            _categoryOf(kinds)!,
+            _categoryOf(actions)!,
             actions: [
-              for (final kind in kinds)
-                DarwinNotificationAction.plain(_actionId(kind), _titleOf(kind)),
+              for (final action in actions)
+                DarwinNotificationAction.plain(action.id, _titleOf(action)),
             ],
           ),
       ],
@@ -312,14 +336,14 @@ class SystemNotifier implements Notifier {
             _ => null,
           },
           actions: [
-            for (final kind in notification.mutes)
-              AndroidNotificationAction(_actionId(kind), _titleOf(kind)),
+            for (final action in notification.actions)
+              AndroidNotificationAction(action.id, _titleOf(action)),
           ],
         ),
         macOS: DarwinNotificationDetails(
           subtitle: text.subtitle,
           threadIdentifier: notification.group,
-          categoryIdentifier: _categoryOf(notification.mutes),
+          categoryIdentifier: _categoryOf(notification.actions),
           attachments: [
             if (pictureFile != null) DarwinNotificationAttachment(pictureFile),
           ],
@@ -332,11 +356,8 @@ class SystemNotifier implements Notifier {
             _ => null,
           },
           actions: [
-            for (final kind in notification.mutes)
-              LinuxNotificationAction(
-                key: _actionId(kind),
-                label: _titleOf(kind),
-              ),
+            for (final action in notification.actions)
+              LinuxNotificationAction(key: action.id, label: _titleOf(action)),
           ],
         ),
         windows: WindowsNotificationDetails(
@@ -351,13 +372,13 @@ class SystemNotifier implements Notifier {
               ),
           ],
           actions: [
-            for (final kind in notification.mutes)
+            for (final action in notification.actions)
               WindowsAction(
-                content: _titleOf(kind),
+                content: _titleOf(action),
                 arguments: windowsLaunch(
                   notification.id,
                   notification.payload,
-                  kind,
+                  action,
                 ),
               ),
           ],
@@ -421,18 +442,17 @@ class SystemNotifier implements Notifier {
     }
   }
 
-  String _titleOf(MuteKind kind) => switch (kind) {
-    MuteKind.account => _l10n().muteAccountAction,
-    MuteKind.thread => _l10n().muteThreadAction,
+  String _titleOf(NotificationAction action) => switch (action) {
+    NotificationAction.muteAccount => _l10n().muteAccountAction,
+    NotificationAction.muteThread => _l10n().muteThreadAction,
+    NotificationAction.delete => _l10n().deleteMessageAction,
   };
 }
 
-String _actionId(MuteKind kind) => 'mute_${kind.name}';
-
 /// What a Windows notification, or one of its actions, hands back when
 /// clicked: Windows keeps nothing else of it.
-String windowsLaunch(int id, Payload payload, [MuteKind? mute]) =>
-    jsonEncode({'id': id, 'mute': ?mute?.name, 'payload': payload.toJson()});
+String windowsLaunch(int id, Payload payload, [NotificationAction? action]) =>
+    jsonEncode({'id': id, 'action': ?action?.id, 'payload': payload.toJson()});
 
 /// The app's icon, in notifications on Linux and Windows.
 const _appIcon = 'assets/icon/app.png';
@@ -450,5 +470,5 @@ String _escapeMarkup(String text) => text
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;');
 
-String? _categoryOf(List<MuteKind> kinds) =>
-    kinds.isEmpty ? null : 'mute_${kinds.map((kind) => kind.name).join('_')}';
+String? _categoryOf(List<NotificationAction> actions) =>
+    actions.isEmpty ? null : actions.map((action) => action.id).join('+');

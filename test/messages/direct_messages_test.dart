@@ -13,6 +13,7 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_nip01/dostr_nip01.dart';
 import 'package:dostr_signer/dostr_signer.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import '../support/app_harness.dart';
 import '../support/fake_server.dart';
@@ -162,7 +163,8 @@ void main() {
     expect(opened.content, 'See you at noon');
     expect(opened.participants, [alice.publicKey, me.publicKey]..sort());
     expect(opened.id, wrap.id);
-    expect(server.requests.single.headers['authorization'], 'Bearer secret');
+    expect(opened.wrapped, isTrue);
+    expect(server.requests.first.headers['authorization'], 'Bearer secret');
   });
 
   test('a file message names its sender, not its link', () async {
@@ -271,6 +273,7 @@ void main() {
     );
     expect(opened!.content, 'Old school');
     expect(opened.name, 'Alice');
+    expect(opened.wrapped, isFalse, reason: 'it belongs to its author');
     expect(profiles.asked, isEmpty);
   });
 
@@ -427,5 +430,103 @@ on Friday?
     final opened = await messages().open(notified(wrap));
     expect(opened!.content, '${'a' * 999}👋...');
     expect(jsonEncode(opened.toJson()), contains('👋'));
+  });
+
+  group("the key's sender filter", () {
+    late Bip340Signer stranger;
+    String prefixOf(String key) => key.substring(0, 16);
+
+    /// [allowed] keys, null for everyone, as the server sends them.
+    void filter({
+      List<String>? allowed,
+      List<String> muted = const [],
+      String etag = '"v1"',
+    }) => server.on('GET /api/device/keys/${me.publicKey}/senders', (request) {
+      if (request.headers['if-none-match'] == etag) {
+        return http.Response('', 304, headers: {'etag': etag});
+      }
+      final prefixes = [for (final key in allowed ?? <String>[]) prefixOf(key)]
+        ..sort();
+      return http.Response(
+        jsonEncode({
+          'senders': 'trusted',
+          'allowed': allowed == null
+              ? null
+              : base64.encode([
+                  for (final prefix in prefixes)
+                    for (var i = 0; i < 16; i += 2)
+                      int.parse(prefix.substring(i, i + 2), radix: 16),
+                ]),
+          'muted': muted,
+        }),
+        200,
+        headers: {'content-type': 'application/json', 'etag': etag},
+      );
+    });
+
+    Future<Payload?> from(Bip340Signer sender, {int kind = 14}) async {
+      final wrap = await _wrap(sender, me.publicKey, 'Hi', kind: kind);
+      served(wrap);
+      return messages().open(notified(wrap));
+    }
+
+    setUp(() => stranger = _newSigner());
+
+    test('lets through only the keys it allows', () async {
+      filter(allowed: [alice.publicKey, _newSigner().publicKey]);
+
+      expect((await from(alice))!.author, alice.publicKey);
+      expect(await from(stranger), isNull);
+    });
+
+    test('leaves out muted senders', () async {
+      filter(muted: [alice.publicKey]);
+
+      expect(await from(alice), isNull);
+      expect((await from(stranger))!.author, stranger.publicKey);
+    });
+
+    test('lets emails from strangers through, but not muted ones', () async {
+      filter(allowed: [alice.publicKey], muted: [_newSigner().publicKey]);
+      final email = 'Subject: Hello\r\n\r\nA first email';
+      final wrap = await _wrap(stranger, me.publicKey, email, kind: 1301);
+      served(wrap);
+      expect((await messages().open(notified(wrap)))!.type, PayloadType.mail);
+
+      filter(muted: [stranger.publicKey], etag: '"v2"');
+      expect(await messages().open(notified(wrap)), isNull);
+    });
+
+    test('is kept, and asked again with its etag', () async {
+      filter(allowed: [alice.publicKey]);
+      await from(alice);
+
+      final filters = await store.senderFilters();
+      expect(filters[me.publicKey]!.etag, '"v1"');
+      // A new engine, with nothing in memory: the server says it is unchanged.
+      expect(await from(stranger), isNull);
+      final asked = server.requests
+          .where((request) => request.url.path.endsWith('/senders'))
+          .toList();
+      expect(asked.last.headers['if-none-match'], '"v1"');
+    });
+
+    test(
+      'serves as it was last read while the server cannot be reached',
+      () async {
+        filter(allowed: [alice.publicKey]);
+        await from(alice);
+        server.on(
+          'GET /api/device/keys/${me.publicKey}/senders',
+          (_) => throw Exception('offline'),
+        );
+
+        expect(await from(stranger), isNull);
+      },
+    );
+
+    test('lets everyone through until it is read once', () async {
+      expect((await from(stranger))!.author, stranger.publicKey);
+    });
   });
 }

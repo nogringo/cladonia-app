@@ -209,6 +209,34 @@ class DeviceService {
   Future<void> saveConversations(Map<String, Object?> conversations) =>
       _store.saveConversations(conversations);
 
+  Future<Map<String, SenderFilter>> senderFilters() => _store.senderFilters();
+
+  Future<void> saveSenderFilter(String pubkey, SenderFilter filter) async =>
+      _store.saveSenderFilters({
+        ...await _store.senderFilters(),
+        pubkey: filter,
+      });
+
+  Future<Set<String>> deletedMessages() async =>
+      (await _store.deletedMessages()).toSet();
+
+  /// The list keeps out what was deleted, by any engine, until the server's
+  /// history no longer names it.
+  Future<void> markDeleted(String id) async {
+    final ids = [
+      for (final other in await _store.deletedMessages())
+        if (other != id) other,
+      id,
+    ];
+    await _store.saveDeletedMessages(
+      ids.length > _keptDeletions
+          ? ids.sublist(ids.length - _keptDeletions)
+          : ids,
+    );
+  }
+
+  static const _keptDeletions = 500;
+
   Future<bool> showPictures() => _store.showPictures();
 
   Future<void> saveShowPictures(bool show) => _store.saveShowPictures(show);

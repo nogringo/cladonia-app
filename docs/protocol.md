@@ -88,6 +88,7 @@ Every route below takes `Authorization: Bearer <credential>`. The credential ope
 | `GET /api/device/keys/{pubkey}/mutes` | `{ mutes: [{ kind, target, created_at }] }` |
 | `POST /api/device/keys/{pubkey}/mutes` | `{ kind, target }`: `204`, or `409` past 1,000 mutes |
 | `DELETE /api/device/keys/{pubkey}/mutes/{kind}/{target}` | `204` |
+| `GET /api/device/keys/{pubkey}/senders` | `{ senders, allowed, muted }` (section 4), with an `ETag`: `304` to `If-None-Match` while it has not changed |
 | `GET /api/device/keys/{pubkey}/devices` | `{ devices: [{ id, name, platform, channel, paired_at, seen_at }] }` |
 | `DELETE /api/device/keys/{pubkey}/devices/{id}` | Removes one of the key's devices: `204` |
 
@@ -110,10 +111,25 @@ Settings belong to the key and apply to all its devices:
 }
 ```
 
-- `senders`: `everyone`, `trusted` (the keys the key follows and the keys they follow) or `follows`. While the key's follow list is empty or unknown, everyone passes. Gift wraps always pass, since their sender is hidden. The sender of a zap is the author of its zap request.
+- `senders`: `everyone`, `trusted` (the keys the key follows and the keys they follow) or `follows`. While the key's follow list is empty or unknown, everyone passes. The server lets every gift wrap through, since their sender is hidden: the app filters them (below). The sender of a zap is the author of its zap request.
 - `max_p_tags`: from 1 to 10,000. An event that tags more keys notifies only as a reply.
 
 Mutes come from two places: the public part of the key's kind 10000 (accounts, threads, hashtags and words), which the server reads by itself, and the mutes made from the app. A mute made from the app has a `kind`, `account` or `thread`, and a `target`: a public key or an event id, 32 bytes in hex. A muted thread covers every event whose root (the NIP-10 `root` marker, or the NIP-22 `E` tag) is that event. These mutes stay on Cladonia, for notifications only. The private part of a kind 10000 is encrypted to its key, so Cladonia cannot apply it.
+
+The server cannot see who wrote a gift wrap, so an app that decrypts one applies the senders setting and the muted accounts itself, from `GET /api/device/keys/{pubkey}/senders`:
+
+```json
+{
+  "senders": "trusted",
+  "allowed": "<base64>",
+  "muted": ["<hex>"]
+}
+```
+
+- `allowed`: the keys that pass `senders`, each cut to its first 8 bytes, sorted and joined end to end, in base64. `null` when everyone passes: `senders` is `everyone`, or the key's follow list is empty or unknown. A web of trust holds tens of thousands of keys, and finding a key that shares its first 8 bytes with one of them takes about 2^47 tries.
+- `muted`: the accounts muted from the app and in the public part of the key's kind 10000, in hex.
+
+The answer carries an `ETag`, and is `304` to an `If-None-Match` that names it. The app asks for the whole filter rather than about one sender, so that the server never learns who writes to the key, which NIP-17 hides.
 
 ## 5. Payloads
 

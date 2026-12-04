@@ -12,13 +12,14 @@ import '../profiles/profile_source.dart';
 import '../protocol/api.dart';
 import '../protocol/payload.dart';
 import 'mail_preview.dart';
+import 'sender_filters.dart';
 
 abstract interface class MessageOpener {
   /// [payload] with the sender and the text of its direct message, or that
   /// same [payload] when this device cannot decrypt it. Null when it must not
-  /// show: the device's own copy, an old message written again, or a wrap
-  /// that decrypts to no message at all. Without [event], the event is read
-  /// from the service.
+  /// show: the device's own copy, an old message written again, a wrap that
+  /// decrypts to no message at all, or a sender the key's filter leaves out.
+  /// Without [event], the event is read from the service.
   Future<Payload?> open(Payload payload, {Map<String, Object?>? event});
 }
 
@@ -31,9 +32,10 @@ class DirectMessages implements MessageOpener {
     required this._profiles,
     this._verifier = const Bip340EventVerifier(),
     this._timeout = const Duration(seconds: 5),
-  });
+  }) : _filters = SenderFilters(_device);
 
   final DeviceService _device;
+  final SenderFilters _filters;
   final NostrSigner Function(KeyLogin login) _signerOf;
   final ProfileSource Function(Uri origin) _profiles;
   final EventVerifier _verifier;
@@ -83,9 +85,11 @@ class DirectMessages implements MessageOpener {
     final api = _device.api(pairing);
     final signer = _signerOf(login);
     final _Message? message;
+    final bool wrapped;
     try {
       final event = Nip01Event.fromJson(given ?? await api.message(id));
       if (event.id != id || !event.hasValidId) return payload;
+      wrapped = event.kind == _giftWrap;
       message = switch (event.kind) {
         _giftWrap => await _unwrap(event, signer),
         _legacy => await _nip04(event, signer),
@@ -97,10 +101,13 @@ class DirectMessages implements MessageOpener {
     if (message == null ||
         message.sender == login.pubkey ||
         !_shown.contains(message.kind) ||
-        message.createdAt.isBefore(payload.at.subtract(maxAge))) {
+        message.createdAt.isBefore(payload.at.subtract(maxAge)) ||
+        !await _lets(api, login.pubkey, message)) {
       return null;
     }
-    if (message.kind == _mail) return _email(payload, message, pairing.origin);
+    if (message.kind == _mail) {
+      return _email(payload, message, pairing.origin, wrapped: wrapped);
+    }
     if (message.kind == _reaction && !await _reactionsOn(api, login.pubkey)) {
       return null;
     }
@@ -116,7 +123,17 @@ class DirectMessages implements MessageOpener {
       content: content,
       emojis: message.emojisNamedIn(content),
       participants: message.participants,
+      wrapped: wrapped,
     );
+  }
+
+  /// The server lets every gift wrap through, since it cannot see who wrote
+  /// it (docs/protocol.md, section 4). Email from strangers is the rule, so
+  /// only mutes apply to it.
+  Future<bool> _lets(CladoniaApi api, String pubkey, _Message message) async {
+    final filter = await _filters.of(api, pubkey);
+    return filter == null ||
+        filter.lets(message.sender, bySenders: message.kind != _mail);
   }
 
   /// The server cannot tell a reaction from a message inside a gift wrap, so
@@ -132,7 +149,12 @@ class DirectMessages implements MessageOpener {
 
   /// Mail from outside Nostr is signed by a bridge, which names the sender in
   /// `mail-from` (Nostr Mail core).
-  Future<Payload> _email(Payload payload, _Message message, Uri origin) async {
+  Future<Payload> _email(
+    Payload payload,
+    _Message message,
+    Uri origin, {
+    required bool wrapped,
+  }) async {
     final preview = MailPreview.parse(message.content);
     final mailFrom = message.tag('mail-from');
     final profile = mailFrom == null
@@ -149,6 +171,7 @@ class DirectMessages implements MessageOpener {
       content: text == null ? null : _cut(text),
       address: address,
       participants: message.participants,
+      wrapped: wrapped,
     );
   }
 

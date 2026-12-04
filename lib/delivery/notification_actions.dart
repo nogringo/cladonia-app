@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'package:dostr_core/dostr_core.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 
@@ -7,6 +8,8 @@ import '../device/device_service.dart';
 import '../device/device_store.dart';
 import '../device/this_device.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../login/signers.dart';
+import '../messages/message_deletion.dart';
 import '../profiles/profile.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
@@ -15,26 +18,45 @@ import '../settings/mutes.dart';
 import 'notification_text.dart';
 import 'notifier.dart';
 
-/// Mutes what a notification's action names, for the keys it concerns. When
-/// the server refuses or cannot be reached, the notification comes back with
-/// that action alone, to try again.
-Future<void> muteFromNotification(
+/// Runs the action a notification's [choice] names, for the keys it
+/// concerns. When it fails, the notification comes back with that action
+/// alone, to try again. Returns whether the action was done.
+Future<bool> actOnNotification(
   NotificationChoice choice, {
   required DeviceService device,
   required Notifier notifier,
   required AppLocalizations l10n,
+  required MessageDeleter deleter,
 }) async {
-  final kind = choice.mute;
+  final action = choice.action;
   final payload = choice.payload;
-  final target = kind == null ? null : muteTarget(payload, kind);
-  if (kind == null || target == null) return;
-  try {
-    await device.mute(payload.keys, kind, target);
-  } on Exception catch (error) {
-    await notifier.show(
-      ShownNotification(
-        id: choice.id,
-        text: NotificationText(
+  final NotificationText failure;
+  switch (action) {
+    case null:
+      return false;
+    case NotificationAction.delete:
+      try {
+        await deleter.delete(payload);
+        return true;
+      } on DeletionException catch (error) {
+        failure = NotificationText(
+          title: l10n.deleteMessageFailed,
+          body: switch (error.failure) {
+            DeletionFailure.noLogin => l10n.deleteErrorNoLogin,
+            DeletionFailure.signer => l10n.deleteErrorSigner,
+            DeletionFailure.relay => l10n.muteErrorNetwork,
+          },
+        );
+      }
+    case NotificationAction.muteAccount || NotificationAction.muteThread:
+      final kind = action.muteKind!;
+      final target = muteTarget(payload, kind);
+      if (target == null) return false;
+      try {
+        await device.mute(payload.keys, kind, target);
+        return true;
+      } on Exception catch (error) {
+        failure = NotificationText(
           title: switch (kind) {
             MuteKind.account => l10n.muteAccountFailed(
               payload.name ?? shortNpub(target),
@@ -44,13 +66,19 @@ Future<void> muteFromNotification(
           body: error is ApiException && error.statusCode == 409
               ? l10n.muteErrorTooMany
               : l10n.muteErrorNetwork,
-        ),
-        group: payload.keys.firstOrNull ?? 'cladonia',
-        payload: payload,
-        mutes: [kind],
-      ),
-    );
+        );
+      }
   }
+  await notifier.show(
+    ShownNotification(
+      id: choice.id,
+      text: failure,
+      group: payload.keys.firstOrNull ?? 'cladonia',
+      payload: payload,
+      actions: [action],
+    ),
+  );
+  return false;
 }
 
 /// Where Android runs the actions of a notification: an engine of its own,
@@ -61,7 +89,7 @@ Future<void> notificationActionInBackground(
 ) async {
   DartPluginRegistrant.ensureInitialized();
   final choice = NotificationChoice.of(response);
-  if (choice == null || choice.mute == null) return;
+  if (choice == null || choice.action == null) return;
   final device = DeviceService(
     DeviceStore.system(),
     client: http.Client(),
@@ -74,10 +102,22 @@ Future<void> notificationActionInBackground(
     onChoice: (_) {},
     inBackground: notificationActionInBackground,
   );
-  await muteFromNotification(
-    choice,
-    device: device,
-    notifier: notifier,
-    l10n: language.texts(),
+  final relays = RelayManager(
+    nostrTransportFactory: webSocketTransportFactory(),
   );
+  try {
+    await actOnNotification(
+      choice,
+      device: device,
+      notifier: notifier,
+      l10n: language.texts(),
+      deleter: WrapDeletion(
+        device: device,
+        signerOf: Signers(relays).of,
+        relays: relays,
+      ),
+    );
+  } finally {
+    await relays.dispose();
+  }
 }

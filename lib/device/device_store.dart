@@ -116,6 +116,8 @@ class DeviceStore {
   static const _conversationsEntry = 'conversations';
   static const _picturesEntry = 'show_pictures';
   static const _languageEntry = 'language';
+  static const _filtersEntry = 'sender_filters';
+  static const _deletedEntry = 'deleted_messages';
 
   /// Generated on first use and kept for the life of the installation.
   Future<DeviceKeys> keys() async {
@@ -145,6 +147,8 @@ class DeviceStore {
     await _data.delete(_arrivalEntry);
     await _data.delete(_seenEntry);
     await _data.delete(_conversationsEntry);
+    await _data.delete(_filtersEntry);
+    await _data.delete(_deletedEntry);
   }
 
   /// How the app signs for its keys, by key in hex. A key paired from the
@@ -236,6 +240,48 @@ class DeviceStore {
 
   Future<void> saveConversations(Map<String, Object?> conversations) =>
       _data.write(_conversationsEntry, jsonEncode(conversations));
+
+  /// The last sender filter read for each key. Several engines write them.
+  Future<Map<String, SenderFilter>> senderFilters() async {
+    final stored = await _data.read(_filtersEntry);
+    if (stored == null) return {};
+    try {
+      return {
+        for (final MapEntry(:key, :value) in _decode(stored).entries)
+          if (value is Map<String, Object?>) key: SenderFilter.fromJson(value),
+      };
+    } on FormatException {
+      return {};
+    }
+  }
+
+  Future<void> saveSenderFilters(Map<String, SenderFilter> filters) =>
+      _data.write(
+        _filtersEntry,
+        jsonEncode({
+          for (final MapEntry(:key, :value) in filters.entries)
+            key: value.toJson(),
+        }),
+      );
+
+  /// The ids of the gift wraps deleted from this device, newest last, so
+  /// that every engine keeps them out of the list.
+  Future<List<String>> deletedMessages() async {
+    final stored = await _data.read(_deletedEntry);
+    if (stored == null) return [];
+    try {
+      return [
+        if (jsonDecode(stored) case List<Object?> ids)
+          for (final id in ids)
+            if (id is String) id,
+      ];
+    } on FormatException {
+      return [];
+    }
+  }
+
+  Future<void> saveDeletedMessages(List<String> ids) =>
+      _data.write(_deletedEntry, jsonEncode(ids));
 
   /// Whether the app loads profile pictures, on by default.
   Future<bool> showPictures() async =>
