@@ -6,7 +6,6 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 
 import '../device/device_service.dart';
 import '../login/key_login.dart';
-import '../profiles/profile.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import '../protocol/server.dart';
@@ -56,23 +55,31 @@ bool canReportSpam(Payload payload) =>
     payload.type != PayloadType.zap &&
     payload.author != null;
 
-/// What this device signs about an event that reached its keys.
+/// What this device does about an event that reached its keys.
 abstract interface class Moderation {
-  /// Deletes a gift wrap. Throws a [PublishException].
+  /// Moves a gift wrap to the trash of its keys on the server, and deletes it
+  /// from their other NIP-17 relays. Throws a [PublishException], or an
+  /// [ApiException] when the server did not move it.
   Future<void> delete(Payload payload);
 
-  /// Takes an event out of the inboxes of its keys on the server. Throws a
-  /// [PublishException].
+  /// Moves an event out of the inboxes of its keys on the server, into their
+  /// trash. Throws an [ApiException].
   Future<void> remove(Payload payload);
 
+  /// Brings back to the inboxes what [delete] or [remove] moved to the trash.
+  /// Throws an [ApiException], 409 when an inbox has no room for it.
+  Future<void> restore(Payload payload);
+
   /// Removes an event that [canReportSpam] accepts, mutes its author and
-  /// reports it as spam. Throws a [PublishException], or what a failed mute
-  /// throws.
+  /// reports it as spam. Throws a [PublishException], or what a failed
+  /// removal or mute throws.
   Future<void> reportSpam(Payload payload);
 }
 
-/// Signs with the logins of the event's keys, and publishes on the server's
-/// relay, which must take each request, authenticating there (NIP-42).
+/// Moves events to the trash and back with the device's credential, which
+/// needs no signature (protocol.md, section 10). What a login signs goes to
+/// the relays: the deletion of a wrap where the server's trash does not
+/// reach, and reports.
 class RelayModeration implements Moderation {
   RelayModeration({
     required this._device,
@@ -110,101 +117,109 @@ class RelayModeration implements Moderation {
   static const _report = 1984;
   static const _giftWrap = '1059';
 
-  /// A kind 5 signed by the key in the wrap's `p` tag, naming the wrap's id,
-  /// the only id a relay holds. It also goes to the key's NIP-17 relays (kind
-  /// 10050), where the sender may have left the same wrap.
+  /// A key logged in here also signs a kind 5 naming the wrap's id, the only
+  /// id a relay holds, for its NIP-17 relays (kind 10050), where the sender
+  /// may have left the same wrap. The server's relay is left out, on every
+  /// path: there the kind 5 would delete the wrap for good, past the trash.
   @override
   Future<void> delete(Payload payload) async {
-    final (:home, :id, :logins) = await _signingFor(payload);
-    final login = logins.first;
-    await _withSigners([login], (signers) async {
-      await _publish(
-        signers[login.pubkey]!,
-        _request(login.pubkey, _deletion, [
-          ['e', id],
-          ['k', _giftWrap],
-        ]),
-        home: home,
-        elsewhere: () => _dmRelays(home, login.pubkey),
-      );
-    });
+    final id = payload.id!;
+    final signing = await _signing(payload);
+    if (signing == null) {
+      await _device.trash(payload.keys, id);
+    } else {
+      final (:home, :login) = signing;
+      await _withSigner(login, (signer) async {
+        final lookup = _dmRelays(home, login.pubkey);
+        final request = await _sign(
+          signer,
+          _request(login.pubkey, _deletion, [
+            ['e', id],
+            ['k', _giftWrap],
+          ]),
+          lookup,
+        );
+        await _ignoringOnFailure(lookup, _device.trash(payload.keys, id));
+        await _publish(
+          signer,
+          request,
+          others: [
+            for (final url in await lookup)
+              if (!_onServer(url, home)) url,
+          ],
+        );
+      });
+    }
     await _device.markDeleted(id);
   }
 
   @override
   Future<void> remove(Payload payload) async {
-    final (:home, :id, :logins) = await _signingFor(payload);
-    await _withSigners(logins, (signers) => _removeWith(signers, home, id));
+    final id = payload.id!;
+    await _device.trash(payload.keys, id);
+    await _device.markDeleted(id);
+  }
+
+  @override
+  Future<void> restore(Payload payload) async {
+    final id = payload.id!;
+    await _device.restore(payload.keys, id);
+    await _device.unmarkDeleted(id);
   }
 
   /// The report goes to the server's relay, whose moderators read it, and to
-  /// the reporter's write relays (NIP-65), where clients look for it.
+  /// the reporter's write relays (NIP-65), where clients look for it. It is
+  /// signed first, so that a refusing signer leaves the event where it was.
   @override
   Future<void> reportSpam(Payload payload) async {
     final author = payload.author!;
-    final (:home, :id, :logins) = await _signingFor(payload);
-    final reporter = logins.first.pubkey;
-    await _withSigners(logins, (signers) async {
-      await _removeWith(signers, home, id);
-      await _device.mute(payload.keys, MuteKind.account, author);
-      await _publish(
-        signers[reporter]!,
-        _request(reporter, _report, [
-          ['e', id, 'spam'],
+    final (:home, :login) =
+        await _signing(payload) ??
+        (throw const PublishException(PublishFailure.noLogin));
+    await _withSigner(login, (signer) async {
+      final lookup = _writeRelays(home, login.pubkey);
+      final report = await _sign(
+        signer,
+        _request(login.pubkey, _report, [
+          ['e', payload.id!, 'spam'],
           ['p', author],
         ]),
+        lookup,
+      );
+      await _ignoringOnFailure(lookup, () async {
+        await remove(payload);
+        await _device.mute(payload.keys, MuteKind.account, author);
+      }());
+      await _publish(
+        signer,
+        report,
         home: home,
-        elsewhere: () => _writeRelays(home, reporter),
+        others: [
+          for (final url in await lookup)
+            if (url != home) url,
+        ],
       );
     });
   }
 
-  /// A kind 5 that a key writes on its own path takes out events that others
-  /// wrote. Unlike the inbox path, that path cannot be turned off
-  /// (protocol.md, section 11).
-  Future<void> _removeWith(
-    Map<String, NostrSigner> signers,
-    RelayUrl home,
-    String id,
-  ) async {
-    for (final MapEntry(key: pubkey, value: signer) in signers.entries) {
-      await _publish(
-        signer,
-        _request(pubkey, _deletion, [
-          ['e', id],
-        ]),
-        home: RelayUrl.parse('$home/${npubOf(pubkey)}'),
-      );
-    }
-    await _device.markDeleted(id);
-  }
-
-  Future<({RelayUrl home, String id, List<KeyLogin> logins})> _signingFor(
-    Payload payload,
-  ) async {
-    final id = payload.id;
+  /// The server's relay, and the first of the event's keys logged in here.
+  Future<({RelayUrl home, KeyLogin login})?> _signing(Payload payload) async {
     final pairing = await _device.pairing();
     final stored = await _device.logins();
-    final logins = [for (final key in payload.keys) ?stored[key]?.login];
-    if (id == null || pairing == null || logins.isEmpty) {
-      throw const PublishException(PublishFailure.noLogin);
-    }
-    return (home: _relayOf(pairing.origin), id: id, logins: logins);
+    final login = [for (final key in payload.keys) ?stored[key]?.login];
+    if (pairing == null || login.isEmpty) return null;
+    return (home: _relayOf(pairing.origin), login: login.first);
   }
 
-  Future<void> _withSigners(
-    List<KeyLogin> logins,
-    Future<void> Function(Map<String, NostrSigner> signers) action,
+  Future<void> _withSigner(
+    KeyLogin login,
+    Future<void> Function(NostrSigner signer) action,
   ) async {
-    final signers = {
-      for (final login in logins) login.pubkey: _signerOf(login),
-    };
+    final signer = _signerOf(login);
     try {
-      await action(signers);
+      await action(signer);
     } finally {
-      for (final signer in signers.values) {
-        unawaited(signer.dispose());
-      }
+      unawaited(signer.dispose());
     }
   }
 
@@ -214,35 +229,53 @@ class RelayModeration implements Moderation {
     List<List<String>> tags,
   ) => Nip01Event(pubkey: pubkey, kind: kind, tags: tags, content: '');
 
-  /// Signs [event], publishes it on [home], which must take it, and on the
-  /// relays [elsewhere] looks up, as far as they do.
-  Future<void> _publish(
+  /// Signs [event] while [lookup] finds its relays.
+  Future<Nip01Event> _sign(
     NostrSigner signer,
-    Nip01Event event, {
-    required RelayUrl home,
-    Future<List<RelayUrl>> Function()? elsewhere,
-  }) async {
-    final lookup = elsewhere?.call();
-    final Nip01Event signed;
+    Nip01Event event,
+    Future<List<RelayUrl>> lookup,
+  ) async {
     try {
-      signed = await signer.sign(event).timeout(timeout);
+      return await signer.sign(event).timeout(timeout);
     } on Exception {
       // Its relays may be gone by the time it ends.
-      lookup?.ignore();
+      lookup.ignore();
       throw const PublishException(PublishFailure.signer);
     }
-    final atHome = _publishes
-        .publish(
-          signed,
-          relays: [home],
-          auth: AuthPolicy.require(signer),
-          timeout: timeout,
-        )
-        .done;
-    final others = [
-      for (final url in await lookup ?? const <RelayUrl>[])
-        if (url != home) url,
-    ];
+  }
+
+  /// Awaits [step], leaving [lookup] alone if it fails: its relays may be
+  /// gone by the time it ends.
+  static Future<void> _ignoringOnFailure(
+    Future<List<RelayUrl>> lookup,
+    Future<void> step,
+  ) async {
+    try {
+      await step;
+    } on Object {
+      lookup.ignore();
+      rethrow;
+    }
+  }
+
+  /// Publishes [signed] on [home], which must take it, and on [others], as
+  /// far as they do.
+  Future<void> _publish(
+    NostrSigner signer,
+    Nip01Event signed, {
+    RelayUrl? home,
+    List<RelayUrl> others = const [],
+  }) async {
+    final atHome = home == null
+        ? null
+        : _publishes
+              .publish(
+                signed,
+                relays: [home],
+                auth: AuthPolicy.require(signer),
+                timeout: timeout,
+              )
+              .done;
     final there = others.isEmpty
         ? Future<void>.value()
         : _publishes
@@ -254,15 +287,22 @@ class RelayModeration implements Moderation {
               )
               .done
               .then((_) {});
-    final outcomes = await atHome.timeout(
+    final outcomes = await atHome?.timeout(
       timeout * 3,
       onTimeout: () => const {},
     );
     // The signer answers their authentication until they are done.
     await there.timeout(timeout * 3, onTimeout: () {});
-    if (outcomes[home]?.accepted != true) {
+    if (home != null && outcomes?[home]?.accepted != true) {
       throw const PublishException(PublishFailure.relay);
     }
+  }
+
+  /// Whether [url] is a path of the server's relay at [home].
+  static bool _onServer(RelayUrl url, RelayUrl home) {
+    final relay = Uri.parse(url);
+    final server = Uri.parse(home);
+    return relay.host == server.host && relay.port == server.port;
   }
 
   List<RelayUrl> _known(RelayUrl home) => [

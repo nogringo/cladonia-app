@@ -121,6 +121,18 @@ class HistoryController extends ChangeNotifier {
     _set(_withoutDeleted(_all, {id}));
   }
 
+  /// An event whose removal was undone comes back.
+  void unhide(String id) {
+    if (!_all.any((item) => item.eventId == id && item.hidden)) return;
+    _set([
+      for (final item in _all)
+        if (item.eventId == id)
+          HistoryItem(payload: item.payload, serverId: item.serverId)
+        else
+          item,
+    ]);
+  }
+
   /// Any engine may have deleted or removed events, such as from a
   /// notification.
   Future<Set<String>> _deleted() async {

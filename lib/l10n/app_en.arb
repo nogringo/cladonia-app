@@ -722,11 +722,23 @@
   },
   "undo": "Undo",
   "@undo": {
-    "description": "Button that cancels the mute just made."
+    "description": "Button that cancels the mute, the removal or the deletion just made."
+  },
+  "movedToTrash": "Moved to your trash on Cladonia",
+  "@movedToTrash": {
+    "description": "Confirmation after removing an event or deleting a private message from the list, with an undo button. The trash is on the server, where the website lists it."
+  },
+  "restoreFailed": "Could not bring it back. Try again from your trash on the Cladonia website.",
+  "@restoreFailed": {
+    "description": "Error when the undo after a removal or a deletion failed."
+  },
+  "restoreErrorFull": "Could not bring it back: your inbox on Cladonia is full.",
+  "@restoreErrorFull": {
+    "description": "Error when the undo after a removal failed because the account's inbox quota is full."
   },
   "deleteMessageAction": "Delete",
   "@deleteMessageAction": {
-    "description": "Action of a notification for a private message: deletes it from the server and the account's private message relays. Kept short: Android shows it as a button."
+    "description": "Action of a notification for a private message: moves it to the account's trash on the server and deletes it from the account's other private message relays. Kept short: Android shows it as a button."
   },
   "deleteMessageMenu": "Delete this message",
   "@deleteMessageMenu": {
@@ -736,7 +748,7 @@
   "@deleteMessageTitle": {
     "description": "Title of the dialog that confirms deleting a private message."
   },
-  "deleteMessageBody": "It leaves Cladonia and your private message relays, so your Nostr apps stop showing it. This cannot be undone.",
+  "deleteMessageBody": "It goes to your trash on Cladonia, where you can restore it for a while, and leaves your other private message relays for good, so your Nostr apps stop showing it.",
   "@deleteMessageBody": {
     "description": "Body of the dialog that confirms deleting a private message."
   },
@@ -748,17 +760,13 @@
   "@deleteMessageFailed": {
     "description": "Title of the notification that replaces one whose delete action failed, and message shown in the app."
   },
-  "deleteErrorNoLogin": "Log in with this account in Cladonia to delete its messages.",
-  "@deleteErrorNoLogin": {
-    "description": "Why a deletion failed: the account is no longer logged in on this device, so nothing can sign it."
-  },
   "deleteErrorSigner": "Your signer did not sign the deletion.",
   "@deleteErrorSigner": {
     "description": "Why a deletion failed: the signer (signer app, remote signer) refused or did not answer."
   },
   "removeAction": "Remove",
   "@removeAction": {
-    "description": "Action that takes an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server. Kept short: Android shows it as a button."
+    "description": "Action that moves an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server, into its trash. Kept short: Android shows it as a button."
   },
   "reportSpamAction": "Report spam",
   "@reportSpamAction": {
@@ -766,23 +774,11 @@
   },
   "removeMenu": "Remove from inbox",
   "@removeMenu": {
-    "description": "Menu item on an event in the list (reply, mention, reaction, repost, zap, NIP-04 private message): takes it out of the account's inbox on the server."
+    "description": "Menu item on an event in the list (reply, mention, reaction, repost, zap, NIP-04 private message): moves it out of the account's inbox on the server, into its trash, without a confirmation."
   },
   "reportSpamMenu": "Report as spam",
   "@reportSpamMenu": {
     "description": "Menu item on an event in the list (reply, mention, reaction, repost, NIP-04 private message): takes it out of the inbox, mutes its author and reports it as spam."
-  },
-  "removeTitle": "Remove from your inbox?",
-  "@removeTitle": {
-    "description": "Title of the dialog that confirms taking an event out of the inbox."
-  },
-  "removeBody": "It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.",
-  "@removeBody": {
-    "description": "Body of the dialog that confirms taking an event out of the inbox."
-  },
-  "removeConfirm": "Remove",
-  "@removeConfirm": {
-    "description": "Button of the dialog that takes the event out of the inbox."
   },
   "reportSpamTitle": "Report as spam?",
   "@reportSpamTitle": {
@@ -810,13 +806,13 @@
   "@reportSpamFailed": {
     "description": "Title of the notification that replaces one whose report spam action failed."
   },
-  "inboxErrorNoLogin": "Log in with this account in Cladonia to remove or report what it receives.",
+  "inboxErrorNoLogin": "Log in with this account in Cladonia to report what it receives.",
   "@inboxErrorNoLogin": {
-    "description": "Why removing or reporting failed: the account is no longer logged in on this device, so nothing can sign it."
+    "description": "Why reporting failed: the account is no longer logged in on this device, so nothing can sign the report."
   },
   "inboxErrorSigner": "Your signer did not sign the request.",
   "@inboxErrorSigner": {
-    "description": "Why removing or reporting failed: the signer (signer app, remote signer) refused or did not answer."
+    "description": "Why reporting failed: the signer (signer app, remote signer) refused or did not answer."
   },
   "unmute": "Unmute",
   "@unmute": {

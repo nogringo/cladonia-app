@@ -88,6 +88,8 @@ Every route below takes `Authorization: Bearer <credential>`. The credential ope
 | `GET /api/device/keys/{pubkey}/mutes` | `{ mutes: [{ kind, target, created_at }] }` |
 | `POST /api/device/keys/{pubkey}/mutes` | `{ kind, target }`: `204`, or `409` past 1,000 mutes |
 | `DELETE /api/device/keys/{pubkey}/mutes/{kind}/{target}` | `204` |
+| `POST /api/device/keys/{pubkey}/inbox/remove` | `{ ids }`, at most 200 event ids in hex: moves the key's inbox pins on them to its trash (section 11), `204`. The others are skipped |
+| `POST /api/device/keys/{pubkey}/inbox/restore` | `{ ids }`: brings them back out of the trash, all or none: `204`, `409` when the inbox quota has no room for them, or `403` when the key's account is closed |
 | `GET /api/device/keys/{pubkey}/senders` | `{ senders, allowed, muted }` (section 4), with an `ETag`: `304` to `If-None-Match` while it has not changed |
 | `GET /api/device/keys/{pubkey}/devices` | `{ devices: [{ id, name, platform, channel, paired_at, seen_at }] }` |
 | `DELETE /api/device/keys/{pubkey}/devices/{id}` | Removes one of the key's devices: `204` |
@@ -183,7 +185,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
-- An entry is served only while its event is still stored, so a deleted event leaves the history too. The entries of joining and of access requests have no event, and stay their 7 days.
+- An entry is served only while its event is still stored and out of the key's trash (section 11), so a deleted or trashed event leaves the history too, and a restored one comes back. The entries of joining and of access requests have no event, and stay their 7 days.
 - The entry of a direct message (a gift wrap or a kind 4) also holds `event`: the event as the relay stores it (NIP-01 JSON), still encrypted. `GET /api/device/messages/{id}` returns that event alone, as `{ "event": {...} }`, while its entry is in the history of one of the device's keys, and `404` otherwise. An app uses it when a payload arrives: by then, the entry is already written.
 
 ## 8. Server addresses and profiles
@@ -235,8 +237,8 @@ A tap opens the app's Access requests screen when the operator's key is logged i
 
 ## 11. Writing on the relay
 
-The app writes three requests on the server's relay (section 8), signed with the key's login. The relay asks every writer to authenticate (NIP-42), so the app answers as that key, and counts a request as done only when the relay answers `OK` true.
+The app takes events out of an inbox with the device's credential, which needs no signature, and signs two requests with the key's login.
 
-- **Deleting a direct message**: a kind 5 with `["e", <gift wrap id>]` and `["k", "1059"]`, on the root. The relay deletes a gift wrap whose `p` tag names the signer (NIP-59), whatever key signed the wrap.
-- **Removing an event from the inbox**: a kind 5 with `["e", <id>]`, on the key's own path, `<relay>/<npub>` with the key's NIP-19 npub in lowercase, which unlike `<relay>/<npub>/inbox` cannot be turned off. Signed and written there by the key itself, it takes the key's pin off an event someone else wrote, of any kind but a gift wrap: the event leaves the key's inbox at once, and the relay deletes it when no other key pins it. The relay does not keep the request, and answers `OK` true to a key with an account even when it no longer pinned the event. Copies on other relays stay, and an event sent to the relay again comes back.
-- **Reporting spam**: a kind 1984 (NIP-56) with `["e", <id>, "spam"]` and `["p", <author>]`, on the root. Every kind 1984 the relay stores joins the operators' moderation queue. The app also publishes it on the key's NIP-65 write relays.
+- **Removing an event from the inbox**: `POST /api/device/keys/{pubkey}/inbox/remove` (section 3) moves the key's inbox pins to its trash, for any kind of event, gift wraps included. A pin in the trash serves nothing, counts in no quota and leaves the history (section 7). The key brings it back with `/inbox/restore`, or from the trash on the website, for 30 days. Then the pin goes for good: the relay deletes the event when no other key pins it, and deletes a gift wrap as its recipient's kind 5 would, so it is never stored again. While a pin is in the trash, the event sent to the relay again leaves it there. Copies on other relays stay.
+- **Deleting a direct message**: the app moves the gift wrap to the trash as above. When one of its keys is logged in, it also signs a kind 5 with `["e", <gift wrap id>]` and `["k", "1059"]`, and publishes it on the relays of the key's kind 10050 where the sender may have left the same wrap. A relay deletes a gift wrap whose `p` tag names the signer of the kind 5 (NIP-59), whatever key signed the wrap. The server's relay is left out, on every path: there the kind 5 would delete the wrap at once, past the trash.
+- **Reporting spam**: a kind 1984 (NIP-56) with `["e", <id>, "spam"]` and `["p", <author>]`, on the root of the server's relay (section 8). The relay asks every writer to authenticate (NIP-42), so the app answers as that key, and counts the report as done only when the relay answers `OK` true. Every kind 1984 the relay stores joins the operators' moderation queue. The app also publishes it on the key's NIP-65 write relays.

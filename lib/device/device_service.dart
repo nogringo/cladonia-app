@@ -223,17 +223,21 @@ class DeviceService {
   /// The list keeps out what was deleted, by any engine, until the server's
   /// history no longer names it.
   Future<void> markDeleted(String id) async {
-    final ids = [
-      for (final other in await _store.deletedMessages())
-        if (other != id) other,
-      id,
-    ];
+    final ids = [...await _otherDeletions(id), id];
     await _store.saveDeletedMessages(
       ids.length > _keptDeletions
           ? ids.sublist(ids.length - _keptDeletions)
           : ids,
     );
   }
+
+  Future<void> unmarkDeleted(String id) async =>
+      _store.saveDeletedMessages(await _otherDeletions(id));
+
+  Future<List<String>> _otherDeletions(String id) async => [
+    for (final other in await _store.deletedMessages())
+      if (other != id) other,
+  ];
 
   static const _keptDeletions = 500;
 
@@ -317,6 +321,14 @@ class DeviceService {
 
   Future<void> unmute(Iterable<String> keys, MuteKind kind, String target) =>
       _forEachKey(keys, (api, key) => api.unmute(key, kind, target));
+
+  /// Moves [id] out of the inbox of each of [keys] this device still holds,
+  /// into its trash.
+  Future<void> trash(Iterable<String> keys, String id) =>
+      _forEachKey(keys, (api, key) => api.trash(key, [id]));
+
+  Future<void> restore(Iterable<String> keys, String id) =>
+      _forEachKey(keys, (api, key) => api.restore(key, [id]));
 
   Future<void> _forEachKey(
     Iterable<String> keys,

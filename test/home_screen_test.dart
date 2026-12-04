@@ -2,6 +2,7 @@ import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/profiles/profile.dart';
+import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -519,7 +520,9 @@ void main() {
     await tester.longPress(find.text('Carol mentioned you'));
     await tester.pumpAndSettle();
     expect(find.text('Mute this thread'), findsOneWidget);
-    // Paired from the website: nothing here signs for the key.
+    // Paired from the website: nothing here signs for the key, which the
+    // trash does not need.
+    expect(find.text('Remove from inbox'), findsOneWidget);
     expect(find.text('Report as spam'), findsNothing);
     await tester.tap(find.text('Mute Carol'));
     await tester.pumpAndSettle();
@@ -534,9 +537,8 @@ void main() {
     expect(app.server.requests.last.method, 'DELETE');
   });
 
-  testWidgets('a private message in the list is deleted after a confirmation', (
-    tester,
-  ) async {
+  testWidgets('a private message in the list is deleted after a '
+      'confirmation, with an undo', (tester) async {
     final bob = 'bb' * 32;
     await paired();
     app.cache.items = [
@@ -568,6 +570,50 @@ void main() {
 
     expect(app.moderation.deleted.single.id, '01' * 32);
     expect(find.text('Private message from Bob'), findsNothing);
+    expect(find.text('Moved to your trash on Cladonia'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(app.moderation.restored.single.id, '01' * 32);
+    expect(find.text('Private message from Bob'), findsOneWidget);
+  });
+
+  testWidgets('a reply in the list leaves at once, and an undo says when it '
+      'cannot come back', (tester) async {
+    await paired();
+    app.cache.items = [
+      HistoryItem(
+        payload: Payload(
+          version: 1,
+          keys: [_alice],
+          type: PayloadType.reply,
+          at: DateTime.now(),
+          id: '01' * 32,
+          thread: '02' * 32,
+          author: 'bb' * 32,
+          name: 'Bob',
+          content: 'Win 100,000 euros at https://example.com',
+        ),
+      ),
+    ];
+    await app.start(tester);
+
+    await tester.longPress(find.text('Bob replied'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from inbox'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(app.moderation.removed.single.id, '01' * 32);
+    expect(find.text('Bob replied'), findsNothing);
+    app.moderation.failure = const ApiException(409, 'the inbox quota is full');
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not bring it back: your inbox on Cladonia is full.'),
+      findsOneWidget,
+    );
+    expect(find.text('Bob replied'), findsNothing);
   });
 
   testWidgets('a reply in the list is reported as spam after a confirmation', (

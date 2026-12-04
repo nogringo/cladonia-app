@@ -522,6 +522,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get undo => 'Annuler';
 
   @override
+  String get movedToTrash => 'Mis dans votre corbeille sur Cladonia';
+
+  @override
+  String get restoreFailed =>
+      'Impossible de le ramener. Réessayez depuis votre corbeille sur le site de Cladonia.';
+
+  @override
+  String get restoreErrorFull =>
+      'Impossible de le ramener : votre boîte de réception sur Cladonia est pleine.';
+
+  @override
   String get deleteMessageAction => 'Supprimer';
 
   @override
@@ -532,17 +543,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteMessageBody =>
-      'Il quitte Cladonia et vos relais de messages privés : vos applications Nostr ne l\'afficheront plus. C\'est définitif.';
+      'Il part dans votre corbeille sur Cladonia, où vous pouvez le restaurer pendant un temps, et quitte définitivement vos autres relais de messages privés : vos applications Nostr ne l\'afficheront plus.';
 
   @override
   String get deleteMessageConfirm => 'Supprimer';
 
   @override
   String get deleteMessageFailed => 'Impossible de supprimer le message';
-
-  @override
-  String get deleteErrorNoLogin =>
-      'Connectez-vous avec ce compte dans Cladonia pour supprimer ses messages.';
 
   @override
   String get deleteErrorSigner =>
@@ -559,16 +566,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reportSpamMenu => 'Signaler comme spam';
-
-  @override
-  String get removeTitle => 'Retirer de votre boîte de réception ?';
-
-  @override
-  String get removeBody =>
-      'Il quitte votre boîte de réception sur Cladonia. Les copies sur d\'autres relais restent, et il revient si quelqu\'un le renvoie.';
-
-  @override
-  String get removeConfirm => 'Retirer';
 
   @override
   String get reportSpamTitle => 'Signaler comme spam ?';
@@ -590,7 +587,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get inboxErrorNoLogin =>
-      'Connectez-vous avec ce compte dans Cladonia pour retirer ou signaler ce qu\'il reçoit.';
+      'Connectez-vous avec ce compte dans Cladonia pour signaler ce qu\'il reçoit.';
 
   @override
   String get inboxErrorSigner => 'Votre signataire n\'a pas signé la demande.';

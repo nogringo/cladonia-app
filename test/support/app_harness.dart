@@ -145,6 +145,7 @@ class FakeOpener implements MessageOpener {
 class FakeModeration implements Moderation {
   final deleted = <Payload>[];
   final removed = <Payload>[];
+  final restored = <Payload>[];
   final reported = <Payload>[];
 
   /// Thrown by the next actions, while set.
@@ -160,6 +161,12 @@ class FakeModeration implements Moderation {
   Future<void> remove(Payload payload) async {
     if (failure case final failure?) throw failure;
     removed.add(payload);
+  }
+
+  @override
+  Future<void> restore(Payload payload) async {
+    if (failure case final failure?) throw failure;
+    restored.add(payload);
   }
 
   @override

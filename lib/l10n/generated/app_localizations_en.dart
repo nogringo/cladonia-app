@@ -517,6 +517,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undo => 'Undo';
 
   @override
+  String get movedToTrash => 'Moved to your trash on Cladonia';
+
+  @override
+  String get restoreFailed =>
+      'Could not bring it back. Try again from your trash on the Cladonia website.';
+
+  @override
+  String get restoreErrorFull =>
+      'Could not bring it back: your inbox on Cladonia is full.';
+
+  @override
   String get deleteMessageAction => 'Delete';
 
   @override
@@ -527,17 +538,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteMessageBody =>
-      'It leaves Cladonia and your private message relays, so your Nostr apps stop showing it. This cannot be undone.';
+      'It goes to your trash on Cladonia, where you can restore it for a while, and leaves your other private message relays for good, so your Nostr apps stop showing it.';
 
   @override
   String get deleteMessageConfirm => 'Delete';
 
   @override
   String get deleteMessageFailed => 'Could not delete the message';
-
-  @override
-  String get deleteErrorNoLogin =>
-      'Log in with this account in Cladonia to delete its messages.';
 
   @override
   String get deleteErrorSigner => 'Your signer did not sign the deletion.';
@@ -553,16 +560,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportSpamMenu => 'Report as spam';
-
-  @override
-  String get removeTitle => 'Remove from your inbox?';
-
-  @override
-  String get removeBody =>
-      'It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.';
-
-  @override
-  String get removeConfirm => 'Remove';
 
   @override
   String get reportSpamTitle => 'Report as spam?';
@@ -583,7 +580,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get inboxErrorNoLogin =>
-      'Log in with this account in Cladonia to remove or report what it receives.';
+      'Log in with this account in Cladonia to report what it receives.';
 
   @override
   String get inboxErrorSigner => 'Your signer did not sign the request.';

@@ -474,8 +474,10 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
         await _mute(payload, action.muteKind!);
       case NotificationAction.delete:
         await _delete(payload);
-      case NotificationAction.remove || NotificationAction.reportSpam:
-        await _takeOut(payload, action);
+      case NotificationAction.remove:
+        await _remove(payload);
+      case NotificationAction.reportSpam:
+        await _reportSpam(payload);
     }
   }
 
@@ -505,6 +507,7 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
 
   Future<void> _delete(Payload payload) async {
     final moderation = _moderation;
+    final history = _history;
     final id = payload.id;
     if (moderation == null || id == null) return;
     final l10n = AppLocalizations.of(context);
@@ -517,41 +520,50 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
     if (!confirmed) return;
     try {
       await moderation.delete(payload);
-    } on PublishException catch (error) {
+    } on Exception catch (error) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(switch (error.failure) {
-            PublishFailure.noLogin => l10n.deleteErrorNoLogin,
-            PublishFailure.signer => l10n.deleteErrorSigner,
-            PublishFailure.relay => l10n.muteErrorNetwork,
-          }),
-        ),
+        SnackBar(content: Text(deleteFailure(error, l10n))),
       );
       return;
     }
-    _history?.hide(id);
+    history?.hide(id);
+    _offerUndo(messenger, l10n, payload, moderation, history);
   }
 
-  /// Removes [payload] from the inbox, or reports it as spam.
-  Future<void> _takeOut(Payload payload, NotificationAction action) async {
+  /// Without a confirmation: the trash keeps it, and the undo brings it back.
+  Future<void> _remove(Payload payload) async {
+    final moderation = _moderation;
+    final history = _history;
+    final id = payload.id;
+    if (moderation == null || id == null) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await moderation.remove(payload);
+    } on Exception catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(inboxFailure(error, l10n))),
+      );
+      return;
+    }
+    history?.hide(id);
+    _offerUndo(messenger, l10n, payload, moderation, history);
+  }
+
+  Future<void> _reportSpam(Payload payload) async {
     final moderation = _moderation;
     final id = payload.id;
     if (moderation == null || id == null) return;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final spam = action == NotificationAction.reportSpam;
     final confirmed = await _confirm(
-      title: spam ? l10n.reportSpamTitle : l10n.removeTitle,
-      body: spam ? l10n.reportSpamBody(_whoOf(payload)) : l10n.removeBody,
-      confirm: spam ? l10n.reportSpamConfirm : l10n.removeConfirm,
+      title: l10n.reportSpamTitle,
+      body: l10n.reportSpamBody(_whoOf(payload)),
+      confirm: l10n.reportSpamConfirm,
     );
     if (!confirmed) return;
     try {
-      if (spam) {
-        await moderation.reportSpam(payload);
-      } else {
-        await moderation.remove(payload);
-      }
+      await moderation.reportSpam(payload);
     } on Exception catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(inboxFailure(error, l10n))),
@@ -559,6 +571,29 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
       return;
     }
     _history?.hide(id);
+  }
+
+  /// The row is gone by the time the undo is pressed, so nothing of it is
+  /// needed then.
+  void _offerUndo(
+    ScaffoldMessengerState messenger,
+    AppLocalizations l10n,
+    Payload payload,
+    Moderation moderation,
+    HistoryController? history,
+  ) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l10n.movedToTrash),
+        persist: false,
+        action: SnackBarAction(
+          label: l10n.undo,
+          onPressed: () => unawaited(
+            _restore(messenger, l10n, payload, moderation, history),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _mute(Payload payload, MuteKind kind) async {
@@ -625,6 +660,30 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
       ),
     );
   }
+}
+
+Future<void> _restore(
+  ScaffoldMessengerState messenger,
+  AppLocalizations l10n,
+  Payload payload,
+  Moderation moderation,
+  HistoryController? history,
+) async {
+  try {
+    await moderation.restore(payload);
+  } on Exception catch (error) {
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          error is ApiException && error.statusCode == 409
+              ? l10n.restoreErrorFull
+              : l10n.restoreFailed,
+        ),
+      ),
+    );
+    return;
+  }
+  history?.unhide(payload.id!);
 }
 
 String _whoOf(Payload payload) {
@@ -697,12 +756,12 @@ class _NotificationTileState extends State<_NotificationTile> with _RowMenu {
       PayloadType.mail => true,
       _ => payload.link != null,
     };
-    final signs = _accounts.signsFor(payload);
     final actions = [
       for (final kind in mutesOffered(payload)) NotificationAction.mute(kind),
       if (canDelete(payload)) NotificationAction.delete,
-      if (canRemove(payload) && signs) NotificationAction.remove,
-      if (canReportSpam(payload) && signs) NotificationAction.reportSpam,
+      if (canRemove(payload)) NotificationAction.remove,
+      if (canReportSpam(payload) && _accounts.signsFor(payload))
+        NotificationAction.reportSpam,
     ];
     final tile = ListTile(
       contentPadding: widget.indented

@@ -38,14 +38,10 @@ Future<bool> actOnNotification(
       try {
         await moderation.delete(payload);
         return true;
-      } on PublishException catch (error) {
+      } on Exception catch (error) {
         failure = NotificationText(
           title: l10n.deleteMessageFailed,
-          body: switch (error.failure) {
-            PublishFailure.noLogin => l10n.deleteErrorNoLogin,
-            PublishFailure.signer => l10n.deleteErrorSigner,
-            PublishFailure.relay => l10n.muteErrorNetwork,
-          },
+          body: deleteFailure(error, l10n),
         );
       }
     case NotificationAction.remove || NotificationAction.reportSpam:
@@ -96,6 +92,12 @@ Future<bool> actOnNotification(
   );
   return false;
 }
+
+/// Why deleting a private message failed.
+String deleteFailure(Exception error, AppLocalizations l10n) => switch (error) {
+  PublishException(failure: PublishFailure.signer) => l10n.deleteErrorSigner,
+  _ => l10n.muteErrorNetwork,
+};
 
 /// Why removing or reporting an event failed.
 String inboxFailure(Exception error, AppLocalizations l10n) => switch (error) {

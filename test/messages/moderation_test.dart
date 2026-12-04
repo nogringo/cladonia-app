@@ -3,7 +3,7 @@ import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/messages/moderation.dart';
-import 'package:cladonia/profiles/profile.dart';
+import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
@@ -148,61 +148,68 @@ void main() {
     });
   });
 
+  String trashOf(String key) => 'POST /api/device/keys/$key/inbox/remove';
+
+  /// Each request to the server, with its body.
+  List<List<Object?>> sent() => [
+    for (final request in server.requests)
+      ['${request.method} ${request.url.path}', server.bodyOf(request)],
+  ];
+
   group('delete', () {
-    test(
-      'names the wrap, signed by its recipient, where the wrap is',
-      () async {
-        final inbox = await relay(const []);
-        final dmRelays = await me.sign(
+    test('moves the wrap to the trash, and names it, signed by its '
+        'recipient, on its other NIP-17 relays', () async {
+      final inbox = await relay(const []);
+      final lists = <Nip01Event>[];
+      final home = await relay(lists, auth: true);
+      lists.add(
+        await me.sign(
           Nip01Event(
             pubkey: me.publicKey,
             kind: 10050,
             tags: [
               ['relay', inbox.url],
+              ['relay', '${home.url}/dm'],
             ],
             content: '',
           ),
-        );
-        final home = await relay([dmRelays], auth: true);
-
-        await moderation(home).delete(message.copyWith(keys: [me.publicKey]));
-
-        for (final relay in [home, inbox]) {
-          final request = relay.published.single;
-          expect(request.kind, 5);
-          expect(request.pubkey, me.publicKey);
-          expect(request.tags, [
-            ['e', wrapId],
-            ['k', '1059'],
-          ]);
-        }
-        expect(await store.deletedMessages(), [wrapId]);
-      },
-    );
-
-    test('fails when the server relay does not take it', () async {
-      final home = await relay(const [], auth: true);
-      final gone = moderation(home);
-      await home.close();
-
-      await expectLater(
-        gone.delete(message.copyWith(keys: [me.publicKey])),
-        throwsA(_failure(PublishFailure.relay)),
+        ),
       );
-      expect(await store.deletedMessages(), isEmpty);
+      server.on(trashOf(me.publicKey), (_) => empty());
+
+      await moderation(home).delete(message.copyWith(keys: [me.publicKey]));
+
+      expect(sent(), [
+        [
+          trashOf(me.publicKey),
+          {
+            'ids': [wrapId],
+          },
+        ],
+      ]);
+      final request = inbox.published.single;
+      expect(request.kind, 5);
+      expect(request.pubkey, me.publicKey);
+      expect(request.tags, [
+        ['e', wrapId],
+        ['k', '1059'],
+      ]);
+      expect(home.published, isEmpty, reason: 'past the trash');
+      expect(await store.deletedMessages(), [wrapId]);
     });
 
-    test('fails without a login for its key', () async {
+    test('only moves it to the trash without a login for its key', () async {
       final home = await relay(const [], auth: true);
+      server.on(trashOf(stranger), (_) => empty());
 
-      await expectLater(
-        moderation(home).delete(message.copyWith(keys: [stranger])),
-        throwsA(_failure(PublishFailure.noLogin)),
-      );
+      await moderation(home).delete(message.copyWith(keys: [stranger]));
+
+      expect(sent(), hasLength(1));
       expect(home.published, isEmpty);
+      expect(await store.deletedMessages(), [wrapId]);
     });
 
-    test('fails when the signer refuses', () async {
+    test('does nothing when the signer refuses', () async {
       final home = await relay(const [], auth: true);
 
       await expectLater(
@@ -212,40 +219,112 @@ void main() {
         ).delete(message.copyWith(keys: [me.publicKey])),
         throwsA(_failure(PublishFailure.signer)),
       );
-      expect(home.published, isEmpty);
+      expect(server.requests, isEmpty);
+      expect(await store.deletedMessages(), isEmpty);
+    });
+
+    test('publishes nothing when the server does not move it', () async {
+      final inbox = await relay(const []);
+      final lists = <Nip01Event>[];
+      final home = await relay(lists, auth: true);
+      lists.add(
+        await me.sign(
+          Nip01Event(
+            pubkey: me.publicKey,
+            kind: 10050,
+            tags: [
+              ['relay', inbox.url],
+            ],
+            content: '',
+          ),
+        ),
+      );
+      server.on(
+        trashOf(me.publicKey),
+        (_) => json({'error': 'unavailable'}, status: 503),
+      );
+
+      await expectLater(
+        moderation(home).delete(message.copyWith(keys: [me.publicKey])),
+        throwsA(isA<ApiException>()),
+      );
+      expect(inbox.published, isEmpty);
+      expect(await store.deletedMessages(), isEmpty);
     });
   });
 
   group('remove', () {
-    test('asks the space of each key logged in here to drop it', () async {
+    test('moves it to the trash of each key paired here, without a '
+        'signature', () async {
       final home = await relay(const [], auth: true);
+      server
+        ..on(trashOf(me.publicKey), (_) => empty())
+        ..on(trashOf(stranger), (_) => empty());
 
-      await moderation(home)
-          .remove(reply.copyWith(keys: [me.publicKey, stranger]));
+      await moderation(
+        home,
+        signer: _Refusing(me.privateKey!),
+      ).remove(reply.copyWith(keys: [me.publicKey, stranger]));
 
-      final request = home.published.single;
-      expect(request.kind, 5);
-      expect(request.pubkey, me.publicKey);
-      expect(request.tags, [
-        ['e', replyId],
-      ]);
-      expect(home.pathOf[request.id], '/${npubOf(me.publicKey)}');
+      expect(
+        [
+          for (final [route, body as Map] in sent()) [route, body['ids']],
+        ],
+        [
+          [
+            trashOf(me.publicKey),
+            [replyId],
+          ],
+          [
+            trashOf(stranger),
+            [replyId],
+          ],
+        ],
+      );
+      expect(home.published, isEmpty);
       expect(await store.deletedMessages(), [replyId]);
     });
 
-    test('fails without a login for its keys', () async {
+    test('is undone by a restore', () async {
       final home = await relay(const [], auth: true);
+      server
+        ..on(trashOf(stranger), (_) => empty())
+        ..on('POST /api/device/keys/$stranger/inbox/restore', (_) => empty());
+      final removed = reply.copyWith(keys: [stranger]);
+      await moderation(home).remove(removed);
+
+      await moderation(home).restore(removed);
+
+      expect(sent().last, [
+        'POST /api/device/keys/$stranger/inbox/restore',
+        {
+          'ids': [replyId],
+        },
+      ]);
+      expect(await store.deletedMessages(), isEmpty);
+    });
+
+    test('stays out of the list when the inbox has no room for it', () async {
+      final home = await relay(const [], auth: true);
+      server
+        ..on(trashOf(stranger), (_) => empty())
+        ..on(
+          'POST /api/device/keys/$stranger/inbox/restore',
+          (_) => json({'error': 'the inbox quota is full'}, status: 409),
+        );
+      final removed = reply.copyWith(keys: [stranger]);
+      await moderation(home).remove(removed);
 
       await expectLater(
-        moderation(home).remove(reply.copyWith(keys: [stranger])),
-        throwsA(_failure(PublishFailure.noLogin)),
+        moderation(home).restore(removed),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)),
       );
-      expect(home.published, isEmpty);
+      expect(await store.deletedMessages(), [replyId]);
     });
   });
 
   group('reportSpam', () {
-    test('removes it, mutes its author and reports both', () async {
+    test('removes it, mutes its author and reports it', () async {
       final writes = await relay(const []);
       final reads = await relay(const []);
       final relayList = await me.sign(
@@ -260,13 +339,13 @@ void main() {
         ),
       );
       final home = await relay([relayList], auth: true);
-      server.on('POST /api/device/keys/${me.publicKey}/mutes', (_) => empty());
+      server
+        ..on(trashOf(me.publicKey), (_) => empty())
+        ..on('POST /api/device/keys/${me.publicKey}/mutes', (_) => empty());
 
       await moderation(home).reportSpam(reply.copyWith(keys: [me.publicKey]));
 
-      final [removal, report] = home.published;
-      expect(removal.kind, 5);
-      expect(home.pathOf[removal.id], '/${npubOf(me.publicKey)}');
+      final report = home.published.single;
       expect(report.kind, 1984);
       expect(report.pubkey, me.publicKey);
       expect(report.tags, [
@@ -276,27 +355,45 @@ void main() {
       expect(home.pathOf[report.id], isNot(contains('npub')));
       expect(writes.published, [report]);
       expect(reads.published, isEmpty);
-      expect(
-        [for (final request in server.requests) server.bodyOf(request)],
+      expect(sent(), [
         [
+          trashOf(me.publicKey),
+          {
+            'ids': [replyId],
+          },
+        ],
+        [
+          'POST /api/device/keys/${me.publicKey}/mutes',
           {'kind': 'account', 'target': spammer},
         ],
-      );
+      ]);
       expect(await store.deletedMessages(), [replyId]);
+    });
+
+    test('fails without a login for its keys', () async {
+      final home = await relay(const [], auth: true);
+
+      await expectLater(
+        moderation(home).reportSpam(reply.copyWith(keys: [stranger])),
+        throwsA(_failure(PublishFailure.noLogin)),
+      );
+      expect(server.requests, isEmpty);
     });
 
     test('does not report when the mute fails', () async {
       final home = await relay(const [], auth: true);
-      server.on(
-        'POST /api/device/keys/${me.publicKey}/mutes',
-        (_) => throw Exception('offline'),
-      );
+      server
+        ..on(trashOf(me.publicKey), (_) => empty())
+        ..on(
+          'POST /api/device/keys/${me.publicKey}/mutes',
+          (_) => throw Exception('offline'),
+        );
 
       await expectLater(
         moderation(home).reportSpam(reply.copyWith(keys: [me.publicKey])),
         throwsA(isA<Exception>()),
       );
-      expect([for (final event in home.published) event.kind], [5]);
+      expect(home.published, isEmpty);
     });
   });
 }

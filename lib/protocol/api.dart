@@ -207,6 +207,16 @@ class CladoniaApi {
   Future<void> unmute(String pubkey, MuteKind kind, String target) =>
       _send('DELETE', '/device/keys/$pubkey/mutes/${kind.name}/$target');
 
+  /// Moves events out of the inbox of [pubkey] into its trash, where they
+  /// wait before they go for good (protocol.md, section 10).
+  Future<void> trash(String pubkey, List<String> ids) =>
+      _send('POST', '/device/keys/$pubkey/inbox/remove', body: {'ids': ids});
+
+  /// Takes events back out of the trash of [pubkey], all of them or none:
+  /// 409 when its inbox has no room for them.
+  Future<void> restore(String pubkey, List<String> ids) =>
+      _send('POST', '/device/keys/$pubkey/inbox/restore', body: {'ids': ids});
+
   /// The devices of one of this device's keys.
   Future<List<DeviceSummary>> devices(String pubkey) async {
     final json = _object(await _send('GET', '/device/keys/$pubkey/devices'));

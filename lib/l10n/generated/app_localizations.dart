@@ -920,13 +920,31 @@ abstract class AppLocalizations {
   /// **'Notifications from this thread are muted'**
   String get mutedThread;
 
-  /// Button that cancels the mute just made.
+  /// Button that cancels the mute, the removal or the deletion just made.
   ///
   /// In en, this message translates to:
   /// **'Undo'**
   String get undo;
 
-  /// Action of a notification for a private message: deletes it from the server and the account's private message relays. Kept short: Android shows it as a button.
+  /// Confirmation after removing an event or deleting a private message from the list, with an undo button. The trash is on the server, where the website lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to your trash on Cladonia'**
+  String get movedToTrash;
+
+  /// Error when the undo after a removal or a deletion failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not bring it back. Try again from your trash on the Cladonia website.'**
+  String get restoreFailed;
+
+  /// Error when the undo after a removal failed because the account's inbox quota is full.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not bring it back: your inbox on Cladonia is full.'**
+  String get restoreErrorFull;
+
+  /// Action of a notification for a private message: moves it to the account's trash on the server and deletes it from the account's other private message relays. Kept short: Android shows it as a button.
   ///
   /// In en, this message translates to:
   /// **'Delete'**
@@ -947,7 +965,7 @@ abstract class AppLocalizations {
   /// Body of the dialog that confirms deleting a private message.
   ///
   /// In en, this message translates to:
-  /// **'It leaves Cladonia and your private message relays, so your Nostr apps stop showing it. This cannot be undone.'**
+  /// **'It goes to your trash on Cladonia, where you can restore it for a while, and leaves your other private message relays for good, so your Nostr apps stop showing it.'**
   String get deleteMessageBody;
 
   /// Button of the dialog that deletes the private message.
@@ -962,19 +980,13 @@ abstract class AppLocalizations {
   /// **'Could not delete the message'**
   String get deleteMessageFailed;
 
-  /// Why a deletion failed: the account is no longer logged in on this device, so nothing can sign it.
-  ///
-  /// In en, this message translates to:
-  /// **'Log in with this account in Cladonia to delete its messages.'**
-  String get deleteErrorNoLogin;
-
   /// Why a deletion failed: the signer (signer app, remote signer) refused or did not answer.
   ///
   /// In en, this message translates to:
   /// **'Your signer did not sign the deletion.'**
   String get deleteErrorSigner;
 
-  /// Action that takes an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server. Kept short: Android shows it as a button.
+  /// Action that moves an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server, into its trash. Kept short: Android shows it as a button.
   ///
   /// In en, this message translates to:
   /// **'Remove'**
@@ -986,7 +998,7 @@ abstract class AppLocalizations {
   /// **'Report spam'**
   String get reportSpamAction;
 
-  /// Menu item on an event in the list (reply, mention, reaction, repost, zap, NIP-04 private message): takes it out of the account's inbox on the server.
+  /// Menu item on an event in the list (reply, mention, reaction, repost, zap, NIP-04 private message): moves it out of the account's inbox on the server, into its trash, without a confirmation.
   ///
   /// In en, this message translates to:
   /// **'Remove from inbox'**
@@ -997,24 +1009,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Report as spam'**
   String get reportSpamMenu;
-
-  /// Title of the dialog that confirms taking an event out of the inbox.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove from your inbox?'**
-  String get removeTitle;
-
-  /// Body of the dialog that confirms taking an event out of the inbox.
-  ///
-  /// In en, this message translates to:
-  /// **'It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.'**
-  String get removeBody;
-
-  /// Button of the dialog that takes the event out of the inbox.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get removeConfirm;
 
   /// Title of the dialog that confirms reporting an event as spam.
   ///
@@ -1046,13 +1040,13 @@ abstract class AppLocalizations {
   /// **'Could not report the spam'**
   String get reportSpamFailed;
 
-  /// Why removing or reporting failed: the account is no longer logged in on this device, so nothing can sign it.
+  /// Why reporting failed: the account is no longer logged in on this device, so nothing can sign the report.
   ///
   /// In en, this message translates to:
-  /// **'Log in with this account in Cladonia to remove or report what it receives.'**
+  /// **'Log in with this account in Cladonia to report what it receives.'**
   String get inboxErrorNoLogin;
 
-  /// Why removing or reporting failed: the signer (signer app, remote signer) refused or did not answer.
+  /// Why reporting failed: the signer (signer app, remote signer) refused or did not answer.
   ///
   /// In en, this message translates to:
   /// **'Your signer did not sign the request.'**
