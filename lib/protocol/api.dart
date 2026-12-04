@@ -104,6 +104,26 @@ class CladoniaApi {
 
   Future<void> withdrawRequest() => _send('DELETE', '/request');
 
+  /// How many days a refused key waits before it can ask again.
+  Future<int> requestAgainAfterDays() async =>
+      switch (_object(await _send('GET', '/plan'))) {
+        {'request_again_after_days': int days} => days,
+        _ => throw const FormatException('the server gave no plan'),
+      };
+
+  /// For an operator's session: the access requests to answer, and the last
+  /// ones answered.
+  Future<OperatorRequests> operatorRequests() async =>
+      OperatorRequests.fromJson(_object(await _send('GET', '/admin/requests')));
+
+  /// Opens an account for the request's key. Throws [ApiException] 404 when
+  /// the request no longer waits.
+  Future<void> acceptRequest(int id) =>
+      _send('POST', '/admin/requests/$id/accept');
+
+  Future<void> refuseRequest(int id) =>
+      _send('POST', '/admin/requests/$id/refuse');
+
   Future<DeviceInfo> device() async =>
       DeviceInfo.fromJson(_object(await _send('GET', '/device')));
 

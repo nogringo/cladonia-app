@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
+import 'admin/admin_controller.dart';
+import 'admin/admin_screen.dart';
 import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'desktop/mac_shell.dart';
@@ -27,6 +29,8 @@ class CladoniaApp extends StatefulWidget {
     required this.history,
     required this.seen,
     required this.joining,
+    required this.admin,
+    required this.adminTaps,
     required this.opener,
     required this.pictures,
     required this.language,
@@ -41,6 +45,8 @@ class CladoniaApp extends StatefulWidget {
   final HistoryController history;
   final SeenMark seen;
   final JoiningController joining;
+  final AdminController admin;
+  final AdminTaps adminTaps;
   final EventOpener opener;
   final PicturesSetting pictures;
   final LanguageSetting language;
@@ -77,6 +83,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
         unawaited(widget.channels.resumed());
         unawaited(widget.delivery.loadArrival());
         unawaited(widget.history.refresh());
+        unawaited(widget.admin.refresh());
         unawaited(widget.opener.refreshSystemApp());
       },
     );
@@ -86,13 +93,34 @@ class _CladoniaAppState extends State<CladoniaApp> {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
         unawaited(widget.delivery.clearShown());
       }
+      _openAdminTap();
     });
+    widget.adminTaps.addListener(_openAdminTap);
   }
 
   @override
   void dispose() {
+    widget.adminTaps.removeListener(_openAdminTap);
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  /// Before the first frame, the tap waits for it.
+  void _openAdminTap() {
+    final navigator = _navigator.currentState;
+    if (navigator == null) return;
+    if (widget.adminTaps.next() case final pubkey?) {
+      unawaited(
+        navigator.push(
+          accessRequestsRoute(
+            admin: widget.admin,
+            accounts: widget.accounts,
+            opener: widget.opener,
+            pubkey: pubkey,
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -132,6 +160,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
           history: widget.history,
           seen: widget.seen,
           joining: widget.joining,
+          admin: widget.admin,
           opener: widget.opener,
           pictures: widget.pictures,
           language: widget.language,

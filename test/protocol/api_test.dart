@@ -330,6 +330,72 @@ void main() {
     expect(membership.request, isNull);
   });
 
+  test('an operator key reads how many requests wait', () async {
+    server.on(
+      'GET /api/account',
+      (_) => json({
+        'account': {'id': 1},
+        'invitations': [],
+        'operator': {'pending_requests': 2},
+      }),
+    );
+    final session = CladoniaApi(_origin, client: server.client, session: 's');
+
+    final membership = await session.membership();
+
+    expect(membership.operator, isTrue);
+    expect(membership.pendingRequests, 2);
+  });
+
+  test('an operator lists the requests and answers them', () async {
+    server
+      ..on(
+        'GET /api/admin/requests',
+        (_) => json({
+          'pending': [
+            {
+              'id': 4,
+              'pubkey': _key,
+              'message': 'A friend of Carol',
+              'state': 'pending',
+              'created_at': 1796000000,
+              'decided_at': null,
+            },
+          ],
+          'decided': [
+            {
+              'id': 3,
+              'pubkey': 'cd' * 32,
+              'message': 'hello',
+              'state': 'withdrawn',
+              'created_at': 1795000000,
+              'decided_at': 1795100000,
+            },
+          ],
+        }),
+      )
+      ..on('POST /api/admin/requests/4/accept', (_) => json({'account': 9}))
+      ..on('POST /api/admin/requests/3/refuse', (_) => empty())
+      ..on('GET /api/plan', (_) => json({'request_again_after_days': 30}));
+    final session = CladoniaApi(_origin, client: server.client, session: 's');
+
+    final requests = await session.operatorRequests();
+    await session.acceptRequest(4);
+    await session.refuseRequest(3);
+
+    expect(requests.pending.single.pubkey, _key);
+    expect(requests.pending.single.decidedAt, isNull);
+    expect(requests.decided.single.state, RequestState.withdrawn);
+    expect(
+      requests.decided.single.decidedAt,
+      DateTime.utc(2026, 11, 19, 14, 53, 20),
+    );
+    expect(await session.requestAgainAfterDays(), 30);
+    expect(server.requests.map((r) => r.headers['cookie']).toSet(), {
+      'cladonia_session=s',
+    });
+  });
+
   test('joining goes through the session routes', () async {
     for (final route in [
       'POST /api/invitations/5/accept',

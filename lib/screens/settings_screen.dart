@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../accounts/accounts_controller.dart';
+import '../admin/admin_controller.dart';
+import '../admin/admin_screen.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../desktop/mac_shell.dart';
@@ -21,6 +24,8 @@ class SettingsScreen extends StatelessWidget {
     required this.opener,
     required this.pictures,
     required this.language,
+    required this.accounts,
+    required this.admin,
     this.loginItem,
   });
 
@@ -32,6 +37,8 @@ class SettingsScreen extends StatelessWidget {
   final EventOpener opener;
   final PicturesSetting pictures;
   final LanguageSetting language;
+  final AccountsController accounts;
+  final AdminController admin;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +102,27 @@ class SettingsScreen extends StatelessWidget {
               ),
               onTap: () => unawaited(_chooseLanguage(context, language)),
             ),
+          ),
+          ListenableBuilder(
+            listenable: admin,
+            builder: (context, _) {
+              final key = admin.operator;
+              if (key == null) return const SizedBox.shrink();
+              return ListTile(
+                leading: const Icon(Icons.how_to_reg_outlined),
+                title: Text(l10n.adminTitle),
+                subtitle: Text(l10n.adminWaiting(admin.pending)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  accessRequestsRoute(
+                    admin: admin,
+                    accounts: accounts,
+                    opener: opener,
+                    pubkey: key,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

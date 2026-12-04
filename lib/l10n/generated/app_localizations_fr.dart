@@ -934,4 +934,103 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get groupHide => 'Replier';
+
+  @override
+  String get adminTitle => 'Demandes d\'accès';
+
+  @override
+  String get adminLede =>
+      'Les clés sans compte qui en demandent un, des plus anciennes aux plus récentes. Accepter une demande ouvre un compte à sa clé, avec la même offre que tous les comptes.';
+
+  @override
+  String get adminNone => 'Aucune demande n\'attend de réponse.';
+
+  @override
+  String adminSent(String date) {
+    return 'Envoyée le $date';
+  }
+
+  @override
+  String get adminProfile => 'Voir le profil';
+
+  @override
+  String get adminAccept => 'Accepter';
+
+  @override
+  String get adminWorking => 'Un instant...';
+
+  @override
+  String get adminRefuse => 'Refuser';
+
+  @override
+  String get adminRefuseQuestion => 'Refuser cette demande ?';
+
+  @override
+  String adminRefuseQuestionDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Refuser cette demande ? Cette clé pourra en envoyer une nouvelle dans $days jours.',
+      one: 'Refuser cette demande ? Cette clé pourra en envoyer une nouvelle dans 1 jour.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminGone =>
+      'Cette demande n\'attend plus de réponse : elle a été retirée, ou traitée ailleurs.';
+
+  @override
+  String get adminHistory => 'Historique';
+
+  @override
+  String adminAcceptedOn(String date) {
+    return 'Acceptée le $date';
+  }
+
+  @override
+  String adminRefusedOn(String date) {
+    return 'Refusée le $date';
+  }
+
+  @override
+  String adminWithdrawnOn(String date) {
+    return 'Retirée par sa clé le $date';
+  }
+
+  @override
+  String adminSupersededOn(String date) {
+    return 'Close le $date : la clé a obtenu un compte autrement';
+  }
+
+  @override
+  String get adminLoadFailed =>
+      'Les demandes d\'accès n\'ont pas pu être chargées.';
+
+  @override
+  String adminCardBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count demandes attendent une réponse.',
+      one: 'Une demande attend une réponse.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminCardAction => 'Répondre';
+
+  @override
+  String adminWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count en attente',
+      one: '1 en attente',
+      zero: 'Aucune en attente',
+    );
+    return '$_temp0';
+  }
 }

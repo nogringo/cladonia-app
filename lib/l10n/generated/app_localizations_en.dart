@@ -926,4 +926,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groupHide => 'Collapse';
+
+  @override
+  String get adminTitle => 'Access requests';
+
+  @override
+  String get adminLede =>
+      'Keys without an account that ask for one, oldest first. Accepting a request opens an account for its key, with the same plan as every account.';
+
+  @override
+  String get adminNone => 'No request is waiting for an answer.';
+
+  @override
+  String adminSent(String date) {
+    return 'Sent on $date';
+  }
+
+  @override
+  String get adminProfile => 'See the profile';
+
+  @override
+  String get adminAccept => 'Accept';
+
+  @override
+  String get adminWorking => 'One moment...';
+
+  @override
+  String get adminRefuse => 'Refuse';
+
+  @override
+  String get adminRefuseQuestion => 'Refuse this request?';
+
+  @override
+  String adminRefuseQuestionDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other:
+          'Refuse this request? This key can send a new one after $days days.',
+      one: 'Refuse this request? This key can send a new one after 1 day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminGone =>
+      'This request no longer waits for an answer: it was withdrawn or answered elsewhere.';
+
+  @override
+  String get adminHistory => 'History';
+
+  @override
+  String adminAcceptedOn(String date) {
+    return 'Accepted on $date';
+  }
+
+  @override
+  String adminRefusedOn(String date) {
+    return 'Refused on $date';
+  }
+
+  @override
+  String adminWithdrawnOn(String date) {
+    return 'Withdrawn by its key on $date';
+  }
+
+  @override
+  String adminSupersededOn(String date) {
+    return 'Closed on $date: the key got an account another way';
+  }
+
+  @override
+  String get adminLoadFailed => 'The access requests could not be loaded.';
+
+  @override
+  String adminCardBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requests wait for an answer.',
+      one: 'A request waits for an answer.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get adminCardAction => 'Answer';
+
+  @override
+  String adminWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count waiting',
+      one: '1 waiting',
+      zero: 'None waiting',
+    );
+    return '$_temp0';
+  }
 }

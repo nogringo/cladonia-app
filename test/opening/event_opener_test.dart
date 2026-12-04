@@ -1,5 +1,6 @@
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/opening/event_opener.dart';
+import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/opening/event_ref.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
@@ -252,6 +253,24 @@ void main() {
 
     final unpaired = await opener();
     expect(await unpaired.open(_payload(PayloadType.request)), isFalse);
+  });
+
+  group('a profile', () {
+    final npub = npubOf('cd' * 32);
+
+    test('opens in the app that claims nostr: links', () async {
+      nostrApp.installed = 'Damus';
+      final open = await opener();
+      expect(await open.openProfile('cd' * 32), isTrue);
+      expect(launcher.launched.single.toString(), 'nostr:$npub');
+    });
+
+    test('opens on the web viewer otherwise', () async {
+      final open = await opener();
+      await open.choose(const ClientChoice('web'));
+      expect(await open.openProfile('cd' * 32), isTrue);
+      expect(launcher.launched.single, Uri.parse('https://njump.me/$npub'));
+    });
   });
 
   test('a summary opens nothing', () async {

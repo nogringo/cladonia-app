@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../device/device_store.dart';
+import '../profiles/profile.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import 'clients.dart';
@@ -230,6 +231,14 @@ class EventOpener extends ChangeNotifier {
   Future<bool> openAdmin() async {
     final site = this.site?.call();
     return site != null && await _launch(site.replace(path: '/account/admin'));
+  }
+
+  /// A key's profile, in the app that claims `nostr:` links when it is the
+  /// choice, and on the web viewer otherwise: client formats name no profile.
+  Future<bool> openProfile(String pubkey) async {
+    final npub = npubOf(pubkey);
+    if (choice is SystemChoice && await _open('nostr:$npub')) return true;
+    return _open('https://njump.me/$npub');
   }
 
   /// Nmail when it is installed, its web app otherwise. Nostr clients do not

@@ -1495,6 +1495,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Collapse'**
   String get groupHide;
+
+  /// Title of the screen where an operator of the server answers access requests, of its home card and of its entry in Settings. Shown only to the operator.
+  ///
+  /// In en, this message translates to:
+  /// **'Access requests'**
+  String get adminTitle;
+
+  /// Under the title of the access requests screen, as on the website's administration page.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys without an account that ask for one, oldest first. Accepting a request opens an account for its key, with the same plan as every account.'**
+  String get adminLede;
+
+  /// Access requests screen, when no request waits.
+  ///
+  /// In en, this message translates to:
+  /// **'No request is waiting for an answer.'**
+  String get adminNone;
+
+  /// Under the name of a key that asks for an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent on {date}'**
+  String adminSent(String date);
+
+  /// Tooltip of the button that opens the profile of a key that asks for an account.
+  ///
+  /// In en, this message translates to:
+  /// **'See the profile'**
+  String get adminProfile;
+
+  /// Button that accepts an access request: the key gets an account.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get adminAccept;
+
+  /// Text of the accept button while the server opens the account.
+  ///
+  /// In en, this message translates to:
+  /// **'One moment...'**
+  String get adminWorking;
+
+  /// Button that refuses an access request, and the confirming button of its question.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse'**
+  String get adminRefuse;
+
+  /// Asked before refusing an access request, when the delay before a new request is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuse this request?'**
+  String get adminRefuseQuestion;
+
+  /// Asked before refusing an access request, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{Refuse this request? This key can send a new one after 1 day.} other{Refuse this request? This key can send a new one after {days} days.}}'**
+  String adminRefuseQuestionDays(int days);
+
+  /// Error when the operator answers a request that another operator, the website or its key ended first.
+  ///
+  /// In en, this message translates to:
+  /// **'This request no longer waits for an answer: it was withdrawn or answered elsewhere.'**
+  String get adminGone;
+
+  /// Heading of the requests already answered, under the waiting ones.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get adminHistory;
+
+  /// Outcome of an answered request.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted on {date}'**
+  String adminAcceptedOn(String date);
+
+  /// Outcome of an answered request.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused on {date}'**
+  String adminRefusedOn(String date);
+
+  /// Outcome of a request its key withdrew.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn by its key on {date}'**
+  String adminWithdrawnOn(String date);
+
+  /// Outcome of a request whose key accepted an invitation or got an account from the operator.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed on {date}: the key got an account another way'**
+  String adminSupersededOn(String date);
+
+  /// When the access requests screen cannot get the list from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'The access requests could not be loaded.'**
+  String get adminLoadFailed;
+
+  /// Home card of the server's operator while access requests wait.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{A request waits for an answer.} other{{count} requests wait for an answer.}}'**
+  String adminCardBody(int count);
+
+  /// Button of the operator's home card: opens the access requests.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get adminCardAction;
+
+  /// Under the access requests entry in Settings: how many requests wait for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None waiting} =1{1 waiting} other{{count} waiting}}'**
+  String adminWaiting(int count);
 }
 
 class _AppLocalizationsDelegate

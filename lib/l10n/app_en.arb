@@ -1279,5 +1279,131 @@
   "groupHide": "Collapse",
   "@groupHide": {
     "description": "Read by screen readers on a row whose reactions, reposts or zaps are listed below it: a tap hides them again."
+  },
+  "adminTitle": "Access requests",
+  "@adminTitle": {
+    "description": "Title of the screen where an operator of the server answers access requests, of its home card and of its entry in Settings. Shown only to the operator."
+  },
+  "adminLede": "Keys without an account that ask for one, oldest first. Accepting a request opens an account for its key, with the same plan as every account.",
+  "@adminLede": {
+    "description": "Under the title of the access requests screen, as on the website's administration page."
+  },
+  "adminNone": "No request is waiting for an answer.",
+  "@adminNone": {
+    "description": "Access requests screen, when no request waits."
+  },
+  "adminSent": "Sent on {date}",
+  "@adminSent": {
+    "description": "Under the name of a key that asks for an account.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 4, 2026"
+      }
+    }
+  },
+  "adminProfile": "See the profile",
+  "@adminProfile": {
+    "description": "Tooltip of the button that opens the profile of a key that asks for an account."
+  },
+  "adminAccept": "Accept",
+  "@adminAccept": {
+    "description": "Button that accepts an access request: the key gets an account."
+  },
+  "adminWorking": "One moment...",
+  "@adminWorking": {
+    "description": "Text of the accept button while the server opens the account."
+  },
+  "adminRefuse": "Refuse",
+  "@adminRefuse": {
+    "description": "Button that refuses an access request, and the confirming button of its question."
+  },
+  "adminRefuseQuestion": "Refuse this request?",
+  "@adminRefuseQuestion": {
+    "description": "Asked before refusing an access request, when the delay before a new request is unknown."
+  },
+  "adminRefuseQuestionDays": "{days, plural, =1{Refuse this request? This key can send a new one after 1 day.} other{Refuse this request? This key can send a new one after {days} days.}}",
+  "@adminRefuseQuestionDays": {
+    "description": "Asked before refusing an access request, as on the website.",
+    "placeholders": {
+      "days": {
+        "type": "int",
+        "example": "30"
+      }
+    }
+  },
+  "adminGone": "This request no longer waits for an answer: it was withdrawn or answered elsewhere.",
+  "@adminGone": {
+    "description": "Error when the operator answers a request that another operator, the website or its key ended first."
+  },
+  "adminHistory": "History",
+  "@adminHistory": {
+    "description": "Heading of the requests already answered, under the waiting ones."
+  },
+  "adminAcceptedOn": "Accepted on {date}",
+  "@adminAcceptedOn": {
+    "description": "Outcome of an answered request.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 4, 2026"
+      }
+    }
+  },
+  "adminRefusedOn": "Refused on {date}",
+  "@adminRefusedOn": {
+    "description": "Outcome of an answered request.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 4, 2026"
+      }
+    }
+  },
+  "adminWithdrawnOn": "Withdrawn by its key on {date}",
+  "@adminWithdrawnOn": {
+    "description": "Outcome of a request its key withdrew.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 4, 2026"
+      }
+    }
+  },
+  "adminSupersededOn": "Closed on {date}: the key got an account another way",
+  "@adminSupersededOn": {
+    "description": "Outcome of a request whose key accepted an invitation or got an account from the operator.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 4, 2026"
+      }
+    }
+  },
+  "adminLoadFailed": "The access requests could not be loaded.",
+  "@adminLoadFailed": {
+    "description": "When the access requests screen cannot get the list from the server."
+  },
+  "adminCardBody": "{count, plural, =1{A request waits for an answer.} other{{count} requests wait for an answer.}}",
+  "@adminCardBody": {
+    "description": "Home card of the server's operator while access requests wait.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCardAction": "Answer",
+  "@adminCardAction": {
+    "description": "Button of the operator's home card: opens the access requests."
+  },
+  "adminWaiting": "{count, plural, =0{None waiting} =1{1 waiting} other{{count} waiting}}",
+  "@adminWaiting": {
+    "description": "Under the access requests entry in Settings: how many requests wait for an answer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

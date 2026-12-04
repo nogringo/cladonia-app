@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
+import 'admin/admin_controller.dart';
 import 'app.dart';
 import 'delivery/android_background.dart';
 import 'delivery/channel_controller.dart';
@@ -64,6 +65,11 @@ Future<void> main(List<String> args) async {
     accounts: parts.accounts,
     device: parts.device,
   );
+  final admin = AdminController(
+    accounts: parts.accounts,
+    device: parts.device,
+    joining: joining,
+  );
   final language = parts.language;
   final service = android ? AndroidBackgroundChannel(language.texts) : null;
   final unread = Unread();
@@ -74,6 +80,7 @@ Future<void> main(List<String> args) async {
     onReceived: (payload) {
       history.received(payload);
       joining.received(payload);
+      admin.received(payload);
       unread.received(
         payload,
         inFront:
@@ -107,6 +114,8 @@ Future<void> main(List<String> args) async {
       history: history,
       seen: seen,
       joining: joining,
+      admin: admin,
+      adminTaps: parts.adminTaps,
       opener: parts.opener!,
       pictures: pictures,
       language: language,
@@ -179,6 +188,7 @@ class _Parts {
     this.accounts,
     this.notifier,
     this.opener,
+    this.adminTaps,
     this.profiles,
   );
 
@@ -214,13 +224,17 @@ class _Parts {
     final opener = window
         ? await _opener(store, thisDevice.platform, site: () => accounts.origin)
         : null;
+    final adminTaps = AdminTaps(device);
     final notifier = SystemNotifier(language.texts);
     await notifier.initialize(
       onChoice: (choice) {
         if (opener == null) return;
         if (choice.mute == null) {
           unawaited(() async {
-            if (!await opener.open(choice.payload)) await mac?.showWindow();
+            if (await adminTaps.take(choice.payload) ||
+                !await opener.open(choice.payload)) {
+              await mac?.showWindow();
+            }
           }());
         } else {
           // macOS: Android runs actions in notificationActionInBackground.
@@ -236,7 +250,15 @@ class _Parts {
       },
       inBackground: notificationActionInBackground,
     );
-    return _Parts(device, language, accounts, notifier, opener, profiles);
+    return _Parts(
+      device,
+      language,
+      accounts,
+      notifier,
+      opener,
+      adminTaps,
+      profiles,
+    );
   }
 
   static Future<EventOpener> _opener(
@@ -267,6 +289,7 @@ class _Parts {
 
   /// Set with the app's window.
   final EventOpener? opener;
+  final AdminTaps adminTaps;
   final ProfileSource Function(Uri origin) profiles;
 
   ({DeliveryController delivery, ChannelController channels}) delivery({

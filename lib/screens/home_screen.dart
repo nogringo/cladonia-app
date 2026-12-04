@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../accounts/accounts_controller.dart';
+import '../admin/admin_controller.dart';
+import '../admin/admin_screen.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/notification_text.dart';
@@ -38,6 +40,7 @@ class HomeScreen extends StatelessWidget {
     required this.history,
     required this.seen,
     required this.joining,
+    required this.admin,
     required this.opener,
     required this.pictures,
     required this.language,
@@ -50,6 +53,7 @@ class HomeScreen extends StatelessWidget {
   final HistoryController history;
   final SeenMark seen;
   final JoiningController joining;
+  final AdminController admin;
   final EventOpener opener;
   final PicturesSetting pictures;
   final LanguageSetting language;
@@ -94,6 +98,8 @@ class HomeScreen extends StatelessWidget {
                         opener: opener,
                         pictures: pictures,
                         language: language,
+                        accounts: accounts,
+                        admin: admin,
                       ),
                     ),
                   ),
@@ -109,6 +115,7 @@ class HomeScreen extends StatelessWidget {
               history: history,
               seen: seen,
               joining: joining,
+              admin: admin,
               opener: opener,
             ),
           },
@@ -170,6 +177,7 @@ class _Notifications extends StatefulWidget {
     required this.history,
     required this.seen,
     required this.joining,
+    required this.admin,
     required this.opener,
   });
 
@@ -178,6 +186,7 @@ class _Notifications extends StatefulWidget {
   final HistoryController history;
   final SeenMark seen;
   final JoiningController joining;
+  final AdminController admin;
   final EventOpener opener;
 
   @override
@@ -223,6 +232,11 @@ class _NotificationsState extends State<_Notifications> {
             children: [
               DeliveryWarnings(channels: widget.channels),
               JoiningCards(joining: joining, accounts: widget.accounts),
+              AdminCard(
+                admin: widget.admin,
+                accounts: widget.accounts,
+                opener: widget.opener,
+              ),
               if (keys.length > 1)
                 _AccountFilter(
                   accounts: widget.accounts,

@@ -1,6 +1,6 @@
 # What the app expects from the server
 
-Status: 2026-12-02, payload version 1. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
+Status: 2026-12-04, payload version 1. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
 
 ## 1. What sends a notification
 
@@ -186,7 +186,7 @@ The app logs in as a key the way the website does, when it holds the key or a si
 
 - `POST <origin>/api/session` with `Authorization: Nostr <base64>`: a NIP-98 event (kind 27235) whose `u` tag is that exact URL and whose `method` tag is `POST`, dated within 60 seconds of the server's clock, accepted once. The answer is `{ "pubkey": "<hex>" }` with a `cladonia_session` cookie valid 30 days, which the app sends back in a `Cookie` header. A `401` from the routes below means the session is over, and a new event must be signed. `DELETE /api/session` closes it.
 - `POST /api/devices/pairing`: a pairing code for the key, `{ code, link, expires_at }`, to send at once to `POST /api/device/pair` (section 2).
-- `GET /api/account`: among other fields, `account` (`null` for a key without one), `invitations`, the invitations the key received, as `[{ account, sponsor, created_at }]` with `sponsor` in hex, and `request`, the latest access request of a key without an account, as `{ state, message, created_at, decided_at, again_from }`. `state` is `pending`, `accepted`, `refused`, `withdrawn` or `superseded`, and `again_from` says when a refused key can ask again.
+- `GET /api/account`: among other fields, `account` (`null` for a key without one), `invitations`, the invitations the key received, as `[{ account, sponsor, created_at }]` with `sponsor` in hex, and `request`, the latest access request of a key without an account, as `{ state, message, created_at, decided_at, again_from }`. `state` is `pending`, `accepted`, `refused`, `withdrawn` or `superseded`, and `again_from` says when a refused key can ask again. For an operator's key only (section 10), `operator` is `{ "pending_requests": <count> }`.
 - `POST /api/invitations/{account}/accept` and `DELETE /api/invitations/{account}`: accept or decline an invitation, `204`.
 - `POST /api/request` with `{ "message": "..." }`, at most 500 characters: sends the access request, `201` with the request as above. `DELETE /api/request` withdraws it, `204`.
 
@@ -202,10 +202,16 @@ Once it has paired a device, a key without an account gets three notifications, 
 
 ## 10. Access requests
 
-The keys the server names as its operators (`API_OPERATORS`) answer access requests on the website, at `<origin>/account/admin`. Once one of them has paired a device, it gets a `request` each time a key sends an access request, whatever its settings:
+The keys the server names as its operators (`API_OPERATORS`) answer access requests, on the website at `<origin>/account/admin`, or in the app through a session of the key (section 9):
+
+- `GET /api/admin/requests`: `{ pending, decided }`, the requests that wait, oldest first, and the last 50 answered, newest first. Each is `{ id, pubkey, message, state, created_at, decided_at }`, with `pubkey` in hex and `state` as in section 9.
+- `POST /api/admin/requests/{id}/accept` opens an account for the key, `{ "account": <id> }`. `POST /api/admin/requests/{id}/refuse` refuses it, `204`. Both answer `404` when the request no longer waits (withdrawn, or answered by another operator), and every route of this section answers `403` to a key that is not an operator.
+- `GET /api/plan`, without a session: among other fields, `request_again_after_days`, how long a refused key waits before it can ask again.
+
+Once an operator's key has paired a device, it gets a `request` each time a key sends an access request, whatever its settings:
 
 - `author` is the key that asks, with the `name` and `picture` of its kind 0 when the service found one, and `content` is the request's message.
 - Nothing comes for a request withdrawn before the service read it, nor for an operator's own request.
 - These count in the burst limit (section 6), since anyone can make a key to send a request.
 
-A tap opens the administration page in the browser.
+A tap opens the app's Access requests screen when the operator's key is logged in in the app, and the administration page in the browser otherwise.

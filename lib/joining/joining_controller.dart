@@ -34,6 +34,12 @@ class JoiningController extends ChangeNotifier {
       if (_memberships[key]?.member == false) key,
   ];
 
+  /// The keys logged in here that the server names as its operators.
+  List<String> get operators => [
+    for (final key in _accounts.keys)
+      if (_memberships[key]?.operator ?? false) key,
+  ];
+
   /// Whether every key of this device is known to have no account, so no
   /// event can reach it.
   bool get allOutsiders =>

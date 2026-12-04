@@ -310,10 +310,15 @@ class Membership {
     required this.member,
     this.invitations = const [],
     this.request,
+    this.pendingRequests,
   });
 
   factory Membership.fromJson(Map<String, Object?> json) => Membership(
     member: json['account'] != null,
+    pendingRequests: switch (json['operator']) {
+      {'pending_requests': int count} => count,
+      _ => null,
+    },
     invitations: [
       for (final invitation in switch (json['invitations']) {
         List<Object?> list => list,
@@ -334,6 +339,12 @@ class Membership {
 
   /// The latest access request of a key without an account.
   final AccessRequest? request;
+
+  /// For a key the server names as its operator: how many access requests
+  /// wait for an answer.
+  final int? pendingRequests;
+
+  bool get operator => pendingRequests != null;
 }
 
 class Invitation {
@@ -403,6 +414,77 @@ class AccessRequest {
     RequestState.refused => againFrom == null || !now.isBefore(againFrom!),
     _ => true,
   };
+}
+
+/// The access requests an operator answers (docs/protocol.md, section 10).
+class OperatorRequests {
+  const OperatorRequests({required this.pending, required this.decided});
+
+  factory OperatorRequests.fromJson(Map<String, Object?> json) =>
+      OperatorRequests(
+        pending: _requestRows(json['pending']),
+        decided: _requestRows(json['decided']),
+      );
+
+  /// Oldest first.
+  final List<RequestRow> pending;
+
+  /// The latest ones, newest first.
+  final List<RequestRow> decided;
+}
+
+List<RequestRow> _requestRows(Object? json) => switch (json) {
+  List<Object?> rows => [
+    for (final row in rows)
+      if (row case Map<String, Object?> row) RequestRow.fromJson(row),
+  ],
+  _ => throw const FormatException('expected a list of access requests'),
+};
+
+/// An access request as an operator sees it.
+class RequestRow {
+  const RequestRow({
+    required this.id,
+    required this.pubkey,
+    required this.message,
+    required this.state,
+    required this.createdAt,
+    this.decidedAt,
+  });
+
+  factory RequestRow.fromJson(Map<String, Object?> json) => switch (json) {
+    {
+      'id': int id,
+      'pubkey': String pubkey,
+      'message': String message,
+      'state': String state,
+      'created_at': int at,
+    } =>
+      RequestRow(
+        id: id,
+        pubkey: pubkey,
+        message: message,
+        state: RequestState.values.firstWhere(
+          (value) => value.name == state,
+          orElse: () => throw FormatException('unknown request state $state'),
+        ),
+        createdAt: _time(at),
+        decidedAt: switch (json['decided_at']) {
+          int at => _time(at),
+          _ => null,
+        },
+      ),
+    _ => throw const FormatException('invalid access request'),
+  };
+
+  final int id;
+
+  /// The key that asks, in hex.
+  final String pubkey;
+  final String message;
+  final RequestState state;
+  final DateTime createdAt;
+  final DateTime? decidedAt;
 }
 
 DateTime _time(int seconds) =>

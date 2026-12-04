@@ -5,6 +5,7 @@ import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_nip46/dostr_nip46.dart';
 
 import 'package:cladonia/accounts/accounts_controller.dart';
+import 'package:cladonia/admin/admin_controller.dart';
 import 'package:cladonia/app.dart';
 import 'package:cladonia/delivery/android_background.dart';
 import 'package:cladonia/delivery/channel_controller.dart';
@@ -390,6 +391,12 @@ class AppHarness {
   late final language = LanguageSetting(device);
 
   late final joining = JoiningController(accounts: accounts, device: device);
+  late final admin = AdminController(
+    accounts: accounts,
+    device: device,
+    joining: joining,
+  );
+  late final adminTaps = AdminTaps(device);
 
   final cache = MemoryHistoryCache();
   late final history = HistoryController(
@@ -430,6 +437,8 @@ class AppHarness {
         history: history,
         seen: seen,
         joining: joining,
+        admin: admin,
+        adminTaps: adminTaps,
         opener: opener,
         pictures: pictures,
         language: language,
