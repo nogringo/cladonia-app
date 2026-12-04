@@ -7,7 +7,7 @@ import '../admin/admin_controller.dart';
 import '../admin/admin_screen.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
-import '../desktop/mac_shell.dart';
+import '../desktop/desktop_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
 import '../settings/language_setting.dart';

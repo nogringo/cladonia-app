@@ -720,6 +720,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les notifications n\'arrivent que tant que Cladonia tourne. Fermer sa fenêtre le garde dans la barre des menus.';
 
   @override
+  String get openAtLoginNoteTray =>
+      'Les notifications n\'arrivent que tant que Cladonia tourne. Fermer sa fenêtre le garde dans la zone de notification.';
+
+  @override
   String unreadLabel(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

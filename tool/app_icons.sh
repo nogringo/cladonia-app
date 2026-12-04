@@ -8,8 +8,10 @@ for f in icon-rounded icon-macos foreground monochrome; do
   rsvg-convert -w 1024 -h 1024 "assets/icon/$f.svg" -o "assets/icon/$f.png"
 done
 
-# Windows and Linux: the window and notification icon, bundled as an asset.
+# Windows and Linux: the window, notification and tray icon, bundled as an
+# asset, and the tray icon while notifications wait (Linux).
 rsvg-convert -w 256 -h 256 assets/icon/icon-rounded.svg -o assets/icon/app.png
+rsvg-convert -w 256 -h 256 assets/icon/icon-unread.svg -o assets/icon/app-unread.png
 
 # The macOS menu bar icon: a template image, 18 points high.
 status_set=macos/Runner/Assets.xcassets/StatusIcon.imageset
@@ -26,10 +28,15 @@ dart run flutter_launcher_icons
 
 cp "$backup/macos.json" "$macos_set/Contents.json"
 
-# Windows: one image per size, so that the small ones stay sharp.
-windows_sizes=()
-for size in 16 24 32 48 64 128 256; do
-  rsvg-convert -w "$size" -h "$size" assets/icon/icon-rounded.svg -o "$backup/windows-$size.png"
-  windows_sizes+=("$backup/windows-$size.png")
-done
-magick "${windows_sizes[@]}" windows/runner/resources/app_icon.ico
+# Windows: one image per size, so that the small ones stay sharp, the tray's
+# included (16 to 40 pixels, with the display's scale).
+windows_icon() {
+  local images=()
+  for size in 16 20 24 32 40 48 64 128 256; do
+    rsvg-convert -w "$size" -h "$size" "assets/icon/$1.svg" -o "$backup/$1-$size.png"
+    images+=("$backup/$1-$size.png")
+  done
+  magick "${images[@]}" "windows/runner/resources/$2.ico"
+}
+windows_icon icon-rounded app_icon
+windows_icon icon-unread unread_icon

@@ -49,6 +49,7 @@ flutter:
   assets:
     - assets/clients.json
     - assets/icon/app.png
+    - assets/icon/app-unread.png
 
   fonts:
     - family: Atkinson Hyperlegible Next

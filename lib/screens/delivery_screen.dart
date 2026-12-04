@@ -1,11 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/push_connection.dart';
-import '../desktop/mac_shell.dart';
+import '../desktop/desktop_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
@@ -136,7 +137,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                   : SwitchListTile(
                       secondary: const Icon(Icons.power_settings_new),
                       title: Text(l10n.openAtLogin),
-                      subtitle: Text(l10n.openAtLoginNote),
+                      subtitle: Text(
+                        defaultTargetPlatform == TargetPlatform.macOS
+                            ? l10n.openAtLoginNote
+                            : l10n.openAtLoginNoteTray,
+                      ),
                       value: atLogin,
                       onChanged: (value) => unawaited(loginItem.set(value)),
                     ),
