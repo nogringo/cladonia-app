@@ -6,7 +6,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ### Added
 
-- Windows and Linux: each GitHub release now has a zip for Windows and an archive for Linux, both for x64 computers. As on a Mac, closing the window keeps the app running in the system tray, where a badge on its icon says that notifications wait and its menu opens the window, turns on the launch at login or quits the app. Launched at login, it starts in the tray, without its window. To add an account, log in or paste the pairing link from the website: opening a `cladonia://` link does not reach the app there yet. On Linux, the app keeps its keys in the Secret Service (GNOME Keyring or KWallet), which must be running, and its tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without them, closing the window quits the app.
+- Windows and Linux: each GitHub release now has a zip for Windows and an archive for Linux, both for x64 computers. As on a Mac, closing the window keeps the app running in the system tray, where a badge on its icon says that notifications wait and its menu opens the window, turns on the launch at login or quits the app. Launched at login, it starts in the tray, without its window. The website's `cladonia://` pairing links open the app, which registers itself for them each time it starts. On Linux, this also adds it to the applications menu. The app keeps its keys there in the Secret Service (GNOME Keyring or KWallet), which must be running, and its tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without them, closing the window quits the app.
 
 ## [0.5.0] - 2026-12-04
 

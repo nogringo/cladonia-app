@@ -12,8 +12,8 @@
 
 // The app beyond its window (app.md, section 4.8): an icon in the
 // notification area with the unread count and a menu, the launch at login,
-// a window that closes to that icon, and the wake from sleep. It answers the
-// same channel as the Mac's DesktopShell.
+// a window that closes to that icon, the wake from sleep, and the
+// `cladonia://` links. It answers the same channel as the Mac's DesktopShell.
 class DesktopShell {
  public:
   // Posted to the window by the menu's Quit.
