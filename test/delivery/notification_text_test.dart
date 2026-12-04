@@ -4,6 +4,7 @@ import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/l10n/generated/app_localizations_fr.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/payload.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _alice = 'aa' * 32;
@@ -53,6 +54,24 @@ void main() {
     final text = _en(_payload(PayloadType.repost, name: null, author: _carol));
     expect(text.title, '${shortNpub(_carol)} reposted your note');
     expect(text.body, isNull);
+  });
+
+  test('a nostr: link to a key shows its name, one to a note its code', () {
+    final bob = Nprofile(pubkey: _bob).encode();
+    final note = Note('dd' * 32).encode();
+    final broken = '${npubOf(_bob).substring(0, 20)}qqqqqq';
+    final text = _en(
+      _payload(
+        PayloadType.mention,
+        content:
+            'nostr:${npubOf(_alice)} @nostr:$bob see nostr:$note nostr:$broken',
+      ),
+    );
+    expect(
+      text.body,
+      '@Alice @Bob see ${note.substring(0, 12)}...'
+      '${note.substring(note.length - 6)} nostr:$broken',
+    );
   });
 
   test('a like shows no body, another reaction shows itself', () {

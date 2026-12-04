@@ -1,3 +1,5 @@
+import 'package:dostr_nip19/dostr_nip19.dart';
+
 import '../l10n/generated/app_localizations.dart';
 import '../profiles/profile.dart';
 import '../protocol/payload.dart';
@@ -33,7 +35,7 @@ NotificationText describe(
   final author = payload.author;
   final who =
       payload.name ?? (author == null ? l10n.someone : shortNpub(author));
-  final content = payload.content;
+  final content = _readable(payload.content, accountLabel);
   final (title, body) = switch (payload.type) {
     PayloadType.reply => (l10n.notifyReply(who), content),
     PayloadType.mention => (l10n.notifyMention(who), content),
@@ -110,7 +112,7 @@ NotificationText describeConversation(
     final group = (newest.participants?.length ?? 0) > 2;
     final lines = [
       for (final event in conversation.events)
-        if (_flat(event.content) case final content?)
+        if (_flat(_readable(event.content, accountLabel)) case final content?)
           group ? l10n.notifyLine(_nameOf(event, l10n), content) : content,
     ];
     return NotificationText(
@@ -188,9 +190,9 @@ NotificationText describeGroup(
         final said when said.isEmpty => null,
         final said when many => l10n.notifyLine(
           _nameOf(said.first, l10n),
-          _flat(said.first.content)!,
+          _flat(_readable(said.first.content, accountLabel))!,
         ),
-        final said => said.first.content,
+        final said => _readable(said.first.content, accountLabel),
       },
     ),
     _ => (single.title, single.body),
@@ -201,6 +203,24 @@ NotificationText describeGroup(
     body: body == null || body.isEmpty ? null : body,
   );
 }
+
+/// [text] with its `nostr:` links (NIP-27) made short: a key becomes
+/// `@name`, an event its shortened code.
+String? _readable(String? text, String Function(String pubkey) nameOf) =>
+    text?.replaceAllMapped(_nostrLink, (match) {
+      final code = match[1]!.toLowerCase();
+      return switch (Nip19Entity.tryDecode(code)) {
+        Npub(:final pubkey) || Nprofile(:final pubkey) => '@${nameOf(pubkey)}',
+        Note() || Nevent() || Naddr() =>
+          '${code.substring(0, 12)}...${code.substring(code.length - 6)}',
+        _ => match[0]!,
+      };
+    });
+
+final _nostrLink = RegExp(
+  r'@?nostr:((?:npub|nprofile|note|nevent|naddr)1[02-9ac-hj-np-z]+)',
+  caseSensitive: false,
+);
 
 /// A like (NIP-25) says nothing more than its title.
 String? _reaction(String? content) =>

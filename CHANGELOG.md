@@ -8,6 +8,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 - The operator of a Cladonia server answers access requests in the app: a card on the home screen counts the requests that wait, and the Access requests screen shows who asks and their message, to accept or refuse, with the requests already answered below. A tap on a request's notification opens it. It needs the operator's key logged in in the app; a key paired from the website still answers on the website.
 
+### Changed
+
+- A `nostr:` link in a note's text shows as `@name` when it names a key, and as a shortened code when it points to a note, in the list and in notifications, instead of the whole link.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
