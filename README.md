@@ -1,11 +1,27 @@
 # Cladonia: Nostr Notifications
 
-[Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app shows what reaches a key that has an account there, lets a key without one ask for it, and opens each event in the client you chose. It does not replace your Nostr client: it has no feed, and you do not post from it. You add a key by logging in with it (a remote signer, a signer app on Android, an nsec or an ncryptsec) or by scanning a pairing code from the website, and everything the app receives is encrypted for the device alone.
+Get notified when someone replies to you, mentions you, zaps you or sends you a private message on Nostr.
 
-Status: in development. The first version targets Android (UnifiedPush, or a connection of its own without a distributor; published on Zapstore) and macOS. Windows and Linux builds come with each GitHub release. iOS comes after.
+[Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app notifies a key that has an account there, lets a key without one ask for it, and opens each event in the client you chose. It does not replace your Nostr client: it has no feed, and you do not post from it. You add a key by logging in with it (a remote signer, a signer app on Android, an nsec or an ncryptsec) or by scanning a pairing code from the website, and everything the app receives is encrypted for the device alone.
+
+<p>
+  <img src="docs/screenshots/notifications.png" alt="Cladonia notifications in the Android notification shade" width="270">
+  <img src="docs/screenshots/home.png" alt="The list of recent notifications in the app" width="270">
+</p>
+
+## Install
+
+- **Android**: get it from [Zapstore](https://zapstore.dev/apps/net.cladonia.app). Each [GitHub release](https://github.com/nogringo/cladonia-app/releases) also has the APKs: `cladonia-v<version>-arm64.apk` for most phones, and `cladonia-v<version>.apk` for the others. Zapstore serves the same arm64 APK, so an app installed from one place updates from the other.
+- **Windows**: the GitHub releases after 0.5.0 have `cladonia-v<version>-windows-x64.zip`. Unzip it and run `cladonia.exe`. The app is not signed, so Windows may warn before its first launch.
+- **Linux**: the GitHub releases after 0.5.0 have `cladonia-v<version>-linux-x64.tar.gz`. Extract it and run `cladonia/cladonia`. It needs glibc 2.35 or later (Ubuntu 22.04 or later, for example) and a running Secret Service (GNOME Keyring or KWallet), where it keeps its keys. The tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without one, closing the window quits the app.
+- **macOS**: there is no download yet. Build the app from source (see [Development](#development)) until it comes signed and notarized from cladonia.net.
+- **iOS**: later.
+
+## Documentation
 
 - [docs/app.md](docs/app.md): what the app does, platform by platform.
 - [docs/protocol.md](docs/protocol.md): what it expects from the server (pairing, routes, payloads, delivery).
+- [docs/releasing.md](docs/releasing.md): how a version is released, on GitHub and Zapstore.
 
 ## Development
 
@@ -38,23 +54,6 @@ flutter test
 Texts live in `lib/l10n/app_en.arb` and `app_fr.arb`; `flutter pub get` generates the Dart code in `lib/l10n/generated`. That code is in git: commit it with the change to the `.arb` files, since CI generates its own and would not notice stale files.
 
 The launcher icons come from the SVGs in `assets/icon`, drawn from the website's mark. After changing one, run `tool/app_icons.sh` (it needs `rsvg-convert` and `magick`, from `brew install librsvg imagemagick`).
-
-## Releasing
-
-Android release builds are signed with the key named in `android/key.properties` (ignored by git), and with the debug key when that file is missing:
-
-```
-storeFile=<keystore path, relative to android/app>
-storePassword=<password>
-keyAlias=<alias>
-keyPassword=<password>
-```
-
-Android refuses an update signed with another key, and Zapstore binds the listing to this one: keep the keystore and its passwords safe.
-
-To release, raise `version` in `pubspec.yaml` (the build number too) and push the tag `v<version>`. The Release workflow runs CI's checks, builds a universal APK and an arm64 one with the keystore from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets, a Windows zip (with the Visual C++ runtime beside the app) and a Linux archive (built on Ubuntu 22.04, so that it runs where glibc is 2.35 or later), and attaches them all to a GitHub release. The Windows and Linux builds are not signed.
-
-Then publish to Zapstore from this folder with [zsp](https://github.com/zapstore/zsp) 2 or later: `zsp publish` reads [zapstore.yaml](zapstore.yaml) and signs with the remote signer given as `SIGN_WITH=bunker://...` in a `.env` that only you can read. The first time, run `zsp` alone: its wizard claims the app with the keystore. The listing's screenshots in `docs/screenshots` come from demo data: after a visible change, render the app's screens again with `flutter test tool/screenshots_test.dart`, and the notification shade with `ANDROID_SERIAL=<emulator> tool/notifications_screenshot.sh`. That script replaces the app on the device, so give it an emulator kept for screenshots, never one where the app is paired.
 
 ## Adding a Nostr client
 
