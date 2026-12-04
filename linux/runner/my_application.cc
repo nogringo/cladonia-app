@@ -102,7 +102,9 @@ static gboolean my_application_local_command_line(GApplication* application,
   g_application_activate(application);
   *exit_status = 0;
 
-  return TRUE;
+  // GLib then hands the command line, and a `cladonia://` link in it, to the
+  // first instance, where app_links reads it.
+  return FALSE;
 }
 
 // Implements GApplication::startup.
@@ -152,7 +154,8 @@ MyApplication* my_application_new() {
 
   // Unique, so that a second instance does not open a second connection and
   // show every notification twice.
-  return MY_APPLICATION(g_object_new(my_application_get_type(),
-                                     "application-id", APPLICATION_ID,
-                                     nullptr));
+  return MY_APPLICATION(g_object_new(
+      my_application_get_type(), "application-id", APPLICATION_ID, "flags",
+      G_APPLICATION_HANDLES_COMMAND_LINE | G_APPLICATION_HANDLES_OPEN,
+      nullptr));
 }

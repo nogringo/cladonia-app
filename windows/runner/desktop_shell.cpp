@@ -58,6 +58,25 @@ bool LoginItemEnabled() {
   return LoginCommand() == value;
 }
 
+// The website's pairing links open this copy of the app, wherever its folder
+// is now.
+void RegisterLinkScheme() {
+  wchar_t path[MAX_PATH];
+  DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+  std::wstring executable(path, length);
+  auto set = [](const wchar_t* key, const wchar_t* name,
+                const std::wstring& value) {
+    RegSetKeyValueW(HKEY_CURRENT_USER, key, name, REG_SZ, value.c_str(),
+                    static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t)));
+  };
+  set(L"Software\\Classes\\cladonia", nullptr, L"URL:Cladonia");
+  set(L"Software\\Classes\\cladonia", L"URL Protocol", L"");
+  set(L"Software\\Classes\\cladonia\\DefaultIcon", nullptr,
+      executable + L",0");
+  set(L"Software\\Classes\\cladonia\\shell\\open\\command", nullptr,
+      L"\"" + executable + L"\" \"%1\"");
+}
+
 bool SetLoginItem(bool enabled) {
   if (enabled) {
     std::wstring command = LoginCommand();
@@ -103,6 +122,7 @@ DesktopShell::DesktopShell(HWND window, flutter::BinaryMessenger* messenger)
              std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
                  result) { HandleCall(call, std::move(result)); });
   ShowIcon(NIM_ADD);
+  RegisterLinkScheme();
 }
 
 DesktopShell::~DesktopShell() {

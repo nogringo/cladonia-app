@@ -1,6 +1,7 @@
 #include "desktop_shell.h"
 
 #include <dlfcn.h>
+#include <gio/gdesktopappinfo.h>
 #include <glib/gstdio.h>
 
 #include <cstring>
@@ -70,39 +71,90 @@ gchar* AutostartPath() {
                           APPLICATION_ID ".desktop", nullptr);
 }
 
-// Quoted as the Desktop Entry Specification asks of an Exec argument.
-std::string Quoted(const gchar* path) {
-  std::string quoted = "\"";
+// An Exec argument as the Desktop Entry Specification asks, quoted only when
+// needed: xdg-open's generic mode (xdg-utils 1.1) keeps the quotes in the path.
+std::string ExecArgument(const gchar* path) {
+  bool quote = strpbrk(path, " \t\n\"'\\><~|&;$*?#()`") != nullptr;
+  std::string argument = quote ? "\"" : "";
   for (const gchar* c = path; *c != '\0'; c++) {
     switch (*c) {
       case '"':
       case '`':
       case '$':
-        quoted += '\\';
+        argument += '\\';
         break;
       case '\\':
-        quoted += "\\\\\\";
+        argument += "\\\\\\";
         break;
       case '%':
-        quoted += '%';
+        argument += '%';
         break;
     }
-    quoted += *c;
+    argument += *c;
   }
-  return quoted + "\"";
+  return quote ? argument + "\"" : argument;
+}
+
+std::string Executable() {
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  return ExecArgument(executable != nullptr ? executable : "cladonia");
 }
 
 // At login, the app starts in the tray, without its window.
 std::string AutostartEntry(const gchar* icon) {
-  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
   return std::string("[Desktop Entry]\n") +
          "Type=Application\n"
          "Name=Cladonia\n"
-         "Exec=" + Quoted(executable != nullptr ? executable : "cladonia") +
-         " --autostart\n"
+         "Exec=" + Executable() + " --autostart\n"
          "Icon=" + (icon != nullptr ? icon : "") + "\n"
          "Terminal=false\n"
          "X-GNOME-Autostart-enabled=true\n";
+}
+
+constexpr char kDesktopId[] = APPLICATION_ID ".desktop";
+constexpr char kLinkType[] = "x-scheme-handler/cladonia";
+
+std::string ApplicationEntry(const gchar* icon) {
+  return std::string("[Desktop Entry]\n") +
+         "Type=Application\n"
+         "Name=Cladonia\n"
+         "Exec=" + Executable() + " %u\n"
+         "Icon=" + (icon != nullptr ? icon : "") + "\n"
+         "Terminal=false\n"
+         "Categories=Network;\n"
+         "MimeType=" + kLinkType + ";\n";
+}
+
+// The website's pairing links open this copy of the app, wherever its folder
+// is now. The entry also puts the app in the applications menu.
+void RegisterLinkScheme(const gchar* icon) {
+  g_autofree gchar* path = g_build_filename(
+      g_get_user_data_dir(), "applications", kDesktopId, nullptr);
+  std::string entry = ApplicationEntry(icon);
+  g_autofree gchar* contents = nullptr;
+  if (!g_file_get_contents(path, &contents, nullptr, nullptr) ||
+      entry != contents) {
+    g_autofree gchar* directory = g_path_get_dirname(path);
+    g_mkdir_with_parents(directory, 0700);
+    g_file_set_contents(path, entry.c_str(), -1, nullptr);
+  }
+
+  g_autoptr(GKeyFile) mimeapps = g_key_file_new();
+  g_autofree gchar* mimeapps_path =
+      g_build_filename(g_get_user_config_dir(), "mimeapps.list", nullptr);
+  g_autofree gchar* handler = nullptr;
+  if (g_key_file_load_from_file(mimeapps, mimeapps_path, G_KEY_FILE_NONE,
+                                nullptr)) {
+    handler = g_key_file_get_string(mimeapps, "Default Applications",
+                                    kLinkType, nullptr);
+  }
+  if (g_strcmp0(handler, kDesktopId) == 0) {
+    return;
+  }
+  g_autoptr(GDesktopAppInfo) app = g_desktop_app_info_new(kDesktopId);
+  if (app != nullptr) {
+    g_app_info_set_as_default_for_type(G_APP_INFO(app), kLinkType, nullptr);
+  }
 }
 
 // Only when the system starts this copy of the app: the folder may have moved
@@ -152,6 +204,7 @@ DesktopShell::DesktopShell(GtkWindow* window, FlBinaryMessenger* messenger)
   if (icon_ != nullptr) {
     gtk_window_set_icon_from_file(window_, icon_, nullptr);
   }
+  RegisterLinkScheme(icon_);
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   channel_ = fl_method_channel_new(messenger, "cladonia/desktop",

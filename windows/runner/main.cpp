@@ -1,3 +1,4 @@
+#include <app_links/app_links_plugin_c_api.h>
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
@@ -10,11 +11,13 @@
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
   // A second instance would open a second connection and show every
-  // notification twice: it shows the first one's window instead.
+  // notification twice: it hands its `cladonia://` link, if any, to the first
+  // one and shows its window instead.
   ::CreateMutex(nullptr, TRUE, L"net.cladonia.app");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
     HWND existing = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Cladonia");
     if (existing != nullptr) {
+      SendAppLink(existing);
       ::ShowWindow(existing, SW_RESTORE);
       ::SetForegroundWindow(existing);
     }
