@@ -9,7 +9,7 @@ import '../device/device_store.dart';
 import '../device/this_device.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../login/signers.dart';
-import '../messages/message_deletion.dart';
+import '../messages/moderation.dart';
 import '../profiles/profile.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
@@ -26,7 +26,7 @@ Future<bool> actOnNotification(
   required DeviceService device,
   required Notifier notifier,
   required AppLocalizations l10n,
-  required MessageDeleter deleter,
+  required Moderation moderation,
 }) async {
   final action = choice.action;
   final payload = choice.payload;
@@ -36,16 +36,32 @@ Future<bool> actOnNotification(
       return false;
     case NotificationAction.delete:
       try {
-        await deleter.delete(payload);
+        await moderation.delete(payload);
         return true;
-      } on DeletionException catch (error) {
+      } on PublishException catch (error) {
         failure = NotificationText(
           title: l10n.deleteMessageFailed,
           body: switch (error.failure) {
-            DeletionFailure.noLogin => l10n.deleteErrorNoLogin,
-            DeletionFailure.signer => l10n.deleteErrorSigner,
-            DeletionFailure.relay => l10n.muteErrorNetwork,
+            PublishFailure.noLogin => l10n.deleteErrorNoLogin,
+            PublishFailure.signer => l10n.deleteErrorSigner,
+            PublishFailure.relay => l10n.muteErrorNetwork,
           },
+        );
+      }
+    case NotificationAction.remove || NotificationAction.reportSpam:
+      try {
+        if (action == NotificationAction.remove) {
+          await moderation.remove(payload);
+        } else {
+          await moderation.reportSpam(payload);
+        }
+        return true;
+      } on Exception catch (error) {
+        failure = NotificationText(
+          title: action == NotificationAction.remove
+              ? l10n.removeFailed
+              : l10n.reportSpamFailed,
+          body: inboxFailure(error, l10n),
         );
       }
     case NotificationAction.muteAccount || NotificationAction.muteThread:
@@ -81,6 +97,14 @@ Future<bool> actOnNotification(
   return false;
 }
 
+/// Why removing or reporting an event failed.
+String inboxFailure(Exception error, AppLocalizations l10n) => switch (error) {
+  PublishException(failure: PublishFailure.noLogin) => l10n.inboxErrorNoLogin,
+  PublishException(failure: PublishFailure.signer) => l10n.inboxErrorSigner,
+  ApiException(statusCode: 409) => l10n.muteErrorTooMany,
+  _ => l10n.muteErrorNetwork,
+};
+
 /// Where Android runs the actions of a notification: an engine of its own,
 /// without the app's window.
 @pragma('vm:entry-point')
@@ -111,7 +135,7 @@ Future<void> notificationActionInBackground(
       device: device,
       notifier: notifier,
       l10n: language.texts(),
-      deleter: WrapDeletion(
+      moderation: RelayModeration(
         device: device,
         signerOf: Signers(relays).of,
         relays: relays,

@@ -549,6 +549,53 @@ class AppLocalizationsFr extends AppLocalizations {
       'Votre signataire n\'a pas signé la suppression.';
 
   @override
+  String get removeAction => 'Retirer';
+
+  @override
+  String get reportSpamAction => 'Signaler le spam';
+
+  @override
+  String get removeMenu => 'Retirer de la boîte de réception';
+
+  @override
+  String get reportSpamMenu => 'Signaler comme spam';
+
+  @override
+  String get removeTitle => 'Retirer de votre boîte de réception ?';
+
+  @override
+  String get removeBody =>
+      'Il quitte votre boîte de réception sur Cladonia. Les copies sur d\'autres relais restent, et il revient si quelqu\'un le renvoie.';
+
+  @override
+  String get removeConfirm => 'Retirer';
+
+  @override
+  String get reportSpamTitle => 'Signaler comme spam ?';
+
+  @override
+  String reportSpamBody(String name) {
+    return 'Il quitte votre boîte de réception sur Cladonia, les notifications de $name sont masquées, et un signalement public part aux modérateurs de Cladonia et sur vos relais.';
+  }
+
+  @override
+  String get reportSpamConfirm => 'Signaler';
+
+  @override
+  String get removeFailed =>
+      'Impossible de le retirer de votre boîte de réception';
+
+  @override
+  String get reportSpamFailed => 'Impossible de signaler le spam';
+
+  @override
+  String get inboxErrorNoLogin =>
+      'Connectez-vous avec ce compte dans Cladonia pour retirer ou signaler ce qu\'il reçoit.';
+
+  @override
+  String get inboxErrorSigner => 'Votre signataire n\'a pas signé la demande.';
+
+  @override
   String get unmute => 'Réafficher';
 
   @override

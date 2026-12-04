@@ -12,6 +12,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 - On Linux, the app keeps its keys in the Secret Service (GNOME Keyring or KWallet), which must be running. The tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without a tray icon, closing the window quits the app.
 - You can delete a private message (NIP-17), a reaction to one or an email, from its notification or from its row in the list (long press or right click), after a confirmation. The app signs the deletion with your account and sends it to the Cladonia relay and to your private message relays, so your Nostr apps no longer receive it. Your signer is asked to sign deletions (kind 5) and relay logins (kind 22242), which it may not have allowed yet.
 - You can mute the sender of a private message, of a reaction to one or of an email from a Nostr account, from its notification or its row in the list.
+- You can report a reply or a mention as spam, from its notification or from its row in the list: the app takes it out of your inbox on Cladonia, mutes its author and publishes a report (NIP-56) that reaches Cladonia's moderators and your relays. From the list, you can also just remove it from your inbox. Copies on other relays stay. Both need your account to be logged in to the app, and your signer is asked to sign reports (kind 1984), which it may not have allowed yet.
 
 ### Changed
 

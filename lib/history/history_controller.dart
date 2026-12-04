@@ -115,13 +115,14 @@ class HistoryController extends ChangeNotifier {
     }
   }
 
-  /// A direct message deleted from this device leaves the list at once.
+  /// An event deleted or removed from this device leaves the list at once.
   void hide(String id) {
     if (!_all.any((item) => item.eventId == id && !item.hidden)) return;
     _set(_withoutDeleted(_all, {id}));
   }
 
-  /// Any engine may have deleted messages, such as from a notification.
+  /// Any engine may have deleted or removed events, such as from a
+  /// notification.
   Future<Set<String>> _deleted() async {
     try {
       return await _device.deletedMessages();

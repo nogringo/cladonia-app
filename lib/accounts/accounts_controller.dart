@@ -32,11 +32,15 @@ class AccountsController extends ChangeNotifier {
 
   Pairing? _pairing;
   Map<String, Profile> _profiles = {};
+  Set<String> _loggedIn = {};
   bool _loaded = false;
 
   bool get loaded => _loaded;
 
   Pairing? get pairing => _pairing;
+
+  /// Whether this device can sign for one of [payload]'s keys.
+  bool signsFor(Payload payload) => payload.keys.any(_loggedIn.contains);
 
   /// The server this device is registered with.
   Uri? get origin => _pairing?.origin;
@@ -88,6 +92,7 @@ class AccountsController extends ChangeNotifier {
   Future<void> load({bool refresh = true}) async {
     _pairing = await _store.pairing();
     _profiles = await _store.profiles();
+    await _readLogins();
     _loaded = true;
     notifyListeners();
     if (refresh) unawaited(this.refresh());
@@ -108,12 +113,14 @@ class AccountsController extends ChangeNotifier {
       unawaited(login.signer.dispose());
     }
     _pairing = await _device.pairing();
+    await _readLogins();
     notifyListeners();
     unawaited(_refreshProfiles());
   }
 
   Future<void> remove(String pubkey) async {
     _pairing = await _device.removeKey(pubkey);
+    await _readLogins();
     _profiles = {..._profiles}..remove(pubkey);
     await _store.saveProfiles(_profiles);
     notifyListeners();
@@ -123,6 +130,7 @@ class AccountsController extends ChangeNotifier {
   Future<void> forgetServer() async {
     await _device.forgetPairing();
     _pairing = null;
+    _loggedIn = {};
     _profiles = {};
     await _store.saveProfiles(_profiles);
     notifyListeners();
@@ -133,12 +141,16 @@ class AccountsController extends ChangeNotifier {
   Future<void> refresh() async {
     try {
       _pairing = await _device.refresh();
+      await _readLogins();
       notifyListeners();
     } on Exception {
       // Offline or the server is down: what this device kept still shows.
     }
     await _refreshProfiles();
   }
+
+  Future<void> _readLogins() async =>
+      _loggedIn = (await _device.logins()).keys.toSet();
 
   Future<void> _refreshProfiles() async {
     final pairing = _pairing;

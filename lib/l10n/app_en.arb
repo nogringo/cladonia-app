@@ -756,6 +756,68 @@
   "@deleteErrorSigner": {
     "description": "Why a deletion failed: the signer (signer app, remote signer) refused or did not answer."
   },
+  "removeAction": "Remove",
+  "@removeAction": {
+    "description": "Action that takes a reply or a mention out of the account's inbox on the server. Kept short: Android shows it as a button."
+  },
+  "reportSpamAction": "Report spam",
+  "@reportSpamAction": {
+    "description": "Action of a notification for a reply or a mention: takes it out of the account's inbox, mutes its author and reports it as spam. Kept short: Android shows it as a button."
+  },
+  "removeMenu": "Remove from inbox",
+  "@removeMenu": {
+    "description": "Menu item on a reply or a mention in the list: takes it out of the account's inbox on the server."
+  },
+  "reportSpamMenu": "Report as spam",
+  "@reportSpamMenu": {
+    "description": "Menu item on a reply or a mention in the list: takes it out of the inbox, mutes its author and reports it as spam."
+  },
+  "removeTitle": "Remove from your inbox?",
+  "@removeTitle": {
+    "description": "Title of the dialog that confirms taking a reply or a mention out of the inbox."
+  },
+  "removeBody": "It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.",
+  "@removeBody": {
+    "description": "Body of the dialog that confirms taking a reply or a mention out of the inbox."
+  },
+  "removeConfirm": "Remove",
+  "@removeConfirm": {
+    "description": "Button of the dialog that takes the reply or mention out of the inbox."
+  },
+  "reportSpamTitle": "Report as spam?",
+  "@reportSpamTitle": {
+    "description": "Title of the dialog that confirms reporting a reply or a mention as spam."
+  },
+  "reportSpamBody": "It leaves your inbox on Cladonia, notifications from {name} are muted, and a public report goes to Cladonia's moderators and to your relays.",
+  "@reportSpamBody": {
+    "description": "Body of the dialog that confirms reporting a reply or a mention as spam.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
+  "reportSpamConfirm": "Report",
+  "@reportSpamConfirm": {
+    "description": "Button of the dialog that reports the reply or mention as spam."
+  },
+  "removeFailed": "Could not remove it from your inbox",
+  "@removeFailed": {
+    "description": "Title of the notification that replaces one whose remove action failed."
+  },
+  "reportSpamFailed": "Could not report the spam",
+  "@reportSpamFailed": {
+    "description": "Title of the notification that replaces one whose report spam action failed."
+  },
+  "inboxErrorNoLogin": "Log in with this account in Cladonia to remove or report what it receives.",
+  "@inboxErrorNoLogin": {
+    "description": "Why removing or reporting failed: the account is no longer logged in on this device, so nothing can sign it."
+  },
+  "inboxErrorSigner": "Your signer did not sign the request.",
+  "@inboxErrorSigner": {
+    "description": "Why removing or reporting failed: the signer (signer app, remote signer) refused or did not answer."
+  },
   "unmute": "Unmute",
   "@unmute": {
     "description": "Button next to a muted account or thread, in the account's settings."

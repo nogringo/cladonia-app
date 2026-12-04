@@ -4,7 +4,8 @@ import 'package:cladonia/delivery/notification_actions.dart';
 import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
-import 'package:cladonia/messages/message_deletion.dart';
+import 'package:cladonia/messages/moderation.dart';
+import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -63,6 +64,8 @@ void main() {
       expect(action('mute_account')!.action, NotificationAction.muteAccount);
       expect(action('mute_thread')!.action, NotificationAction.muteThread);
       expect(action('delete')!.action, NotificationAction.delete);
+      expect(action('remove')!.action, NotificationAction.remove);
+      expect(action('report_spam')!.action, NotificationAction.reportSpam);
       expect(action('reply'), isNull);
     });
 
@@ -137,7 +140,7 @@ void main() {
       device: app.device,
       notifier: app.notifier,
       l10n: AppLocalizationsEn(),
-      deleter: app.deleter,
+      moderation: app.moderation,
     );
 
     test('mutes the thread for every key the notification names', () async {
@@ -213,18 +216,18 @@ void main() {
       device: app.device,
       notifier: app.notifier,
       l10n: AppLocalizationsEn(),
-      deleter: app.deleter,
+      moderation: app.moderation,
     );
 
     test('deletes the message it shows', () async {
       expect(await choose(), isTrue);
 
-      expect(app.deleter.deleted.single.id, message.id);
+      expect(app.moderation.deleted.single.id, message.id);
       expect(app.notifier.shown, isEmpty);
     });
 
     test('comes back to try again when the signer refuses', () async {
-      app.deleter.failure = const DeletionException(DeletionFailure.signer);
+      app.moderation.failure = const PublishException(PublishFailure.signer);
 
       expect(await choose(), isFalse);
 
@@ -234,6 +237,51 @@ void main() {
       expect(shown.text.body, 'Your signer did not sign the deletion.');
       expect(shown.actions, [NotificationAction.delete]);
       expect(shown.payload.id, message.id);
+    });
+  });
+
+  group('a report spam action', () {
+    late AppHarness app;
+
+    setUp(() => app = AppHarness());
+
+    Future<bool> choose() => actOnNotification(
+      NotificationChoice(
+        id: 42,
+        payload: _reply,
+        action: NotificationAction.reportSpam,
+      ),
+      device: app.device,
+      notifier: app.notifier,
+      l10n: AppLocalizationsEn(),
+      moderation: app.moderation,
+    );
+
+    test('reports the event it shows', () async {
+      expect(await choose(), isTrue);
+
+      expect(app.moderation.reported.single.id, _reply.id);
+      expect(app.notifier.shown, isEmpty);
+    });
+
+    test('comes back to try again when the signer refuses', () async {
+      app.moderation.failure = const PublishException(PublishFailure.signer);
+
+      expect(await choose(), isFalse);
+
+      final shown = app.notifier.shown.single;
+      expect(shown.id, 42);
+      expect(shown.text.title, 'Could not report the spam');
+      expect(shown.text.body, 'Your signer did not sign the request.');
+      expect(shown.actions, [NotificationAction.reportSpam]);
+    });
+
+    test('says when the account has too many mutes', () async {
+      app.moderation.failure = const ApiException(409, 'too many mutes');
+
+      await choose();
+
+      expect(app.notifier.shown.single.text.body, contains('1,000'));
     });
   });
 }

@@ -7,7 +7,7 @@ import '../device/device_service.dart';
 import '../history/history_item.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../messages/direct_messages.dart';
-import '../messages/message_deletion.dart';
+import '../messages/moderation.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
@@ -122,6 +122,12 @@ class DeliveryController {
           // newest: the list deletes them one by one.
           if (conversation.count == 1 && canDelete(payload))
             NotificationAction.delete,
+          // Android shows three actions at most: removing alone is left to
+          // the list.
+          if (conversation.count == 1 &&
+              canReportSpam(payload) &&
+              await _signsFor(payload))
+            NotificationAction.reportSpam,
         ],
         picture: await _picture(payload),
       ),
@@ -135,6 +141,11 @@ class DeliveryController {
       return null;
     }
     return pictures.avatar(url);
+  }
+
+  Future<bool> _signsFor(Payload payload) async {
+    final logins = await _device.logins();
+    return payload.keys.any(logins.containsKey);
   }
 
   /// A message from the channel, encrypted for this device.

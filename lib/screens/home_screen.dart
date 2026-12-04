@@ -7,6 +7,7 @@ import '../admin/admin_controller.dart';
 import '../admin/admin_screen.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
+import '../delivery/notification_actions.dart';
 import '../delivery/notifier.dart';
 import '../delivery/notification_text.dart';
 import '../desktop/desktop_shell.dart';
@@ -17,7 +18,7 @@ import '../history/seen_mark.dart';
 import '../joining/joining_controller.dart';
 import '../joining/joining_screen.dart';
 import '../l10n/generated/app_localizations.dart';
-import '../messages/message_deletion.dart';
+import '../messages/moderation.dart';
 import '../opening/event_opener.dart';
 import '../pairing/add_account.dart';
 import '../profiles/profile.dart';
@@ -45,7 +46,7 @@ class HomeScreen extends StatelessWidget {
     required this.joining,
     required this.admin,
     required this.opener,
-    required this.deleter,
+    required this.moderation,
     required this.pictures,
     required this.language,
     this.loginItem,
@@ -59,7 +60,7 @@ class HomeScreen extends StatelessWidget {
   final JoiningController joining;
   final AdminController admin;
   final EventOpener opener;
-  final MessageDeleter deleter;
+  final Moderation moderation;
   final PicturesSetting pictures;
   final LanguageSetting language;
 
@@ -122,7 +123,7 @@ class HomeScreen extends StatelessWidget {
               joining: joining,
               admin: admin,
               opener: opener,
-              deleter: deleter,
+              moderation: moderation,
             ),
           },
         );
@@ -185,7 +186,7 @@ class _Notifications extends StatefulWidget {
     required this.joining,
     required this.admin,
     required this.opener,
-    required this.deleter,
+    required this.moderation,
   });
 
   final AccountsController accounts;
@@ -195,7 +196,7 @@ class _Notifications extends StatefulWidget {
   final JoiningController joining;
   final AdminController admin;
   final EventOpener opener;
-  final MessageDeleter deleter;
+  final Moderation moderation;
 
   @override
   State<_Notifications> createState() => _NotificationsState();
@@ -291,7 +292,7 @@ class _NotificationsState extends State<_Notifications> {
       accounts: widget.accounts,
       history: widget.history,
       opener: widget.opener,
-      deleter: widget.deleter,
+      moderation: widget.moderation,
       isNew: widget.seen.isNew(item.payload.at),
       showAccount: showAccount && !indented,
       indented: indented,
@@ -426,8 +427,8 @@ class _HistoryMessage extends StatelessWidget {
   }
 }
 
-/// What a row offers on a long press, or a right click: mutes, and the
-/// deletion of a private message.
+/// What a row offers on a long press, or a right click: mutes, the deletion
+/// of a private message, and taking a reply or a mention out of the inbox.
 mixin _RowMenu<T extends StatefulWidget> on State<T> {
   /// Where the menu opens: at the finger or the pointer, or in the middle
   /// when a screen reader asks for it.
@@ -435,8 +436,8 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
 
   AccountsController get _accounts;
 
-  /// Set where a row can be deleted.
-  MessageDeleter? get _deleter => null;
+  /// Set where a row can be deleted or removed.
+  Moderation? get _moderation => null;
   HistoryController? get _history => null;
 
   Future<void> _menu(Payload payload, List<NotificationAction> actions) async {
@@ -461,53 +462,99 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
               ),
               NotificationAction.muteThread => l10n.muteThreadMenu,
               NotificationAction.delete => l10n.deleteMessageMenu,
+              NotificationAction.remove => l10n.removeMenu,
+              NotificationAction.reportSpam => l10n.reportSpamMenu,
             }),
           ),
       ],
     );
     if (action == null || !mounted) return;
-    if (action.muteKind case final kind?) {
-      await _mute(payload, kind);
-    } else {
-      await _delete(payload);
+    switch (action) {
+      case NotificationAction.muteAccount || NotificationAction.muteThread:
+        await _mute(payload, action.muteKind!);
+      case NotificationAction.delete:
+        await _delete(payload);
+      case NotificationAction.remove || NotificationAction.reportSpam:
+        await _takeOut(payload, action);
     }
   }
 
+  Future<bool> _confirm({
+    required String title,
+    required String body,
+    required String confirm,
+  }) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(AppLocalizations.of(context).cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(confirm),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+
   Future<void> _delete(Payload payload) async {
-    final deleter = _deleter;
+    final moderation = _moderation;
     final id = payload.id;
-    if (deleter == null || id == null) return;
+    if (moderation == null || id == null) return;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deleteMessageTitle),
-        content: Text(l10n.deleteMessageBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.deleteMessageConfirm),
-          ),
-        ],
-      ),
+    final confirmed = await _confirm(
+      title: l10n.deleteMessageTitle,
+      body: l10n.deleteMessageBody,
+      confirm: l10n.deleteMessageConfirm,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
-      await deleter.delete(payload);
-    } on DeletionException catch (error) {
+      await moderation.delete(payload);
+    } on PublishException catch (error) {
       messenger.showSnackBar(
         SnackBar(
           content: Text(switch (error.failure) {
-            DeletionFailure.noLogin => l10n.deleteErrorNoLogin,
-            DeletionFailure.signer => l10n.deleteErrorSigner,
-            DeletionFailure.relay => l10n.muteErrorNetwork,
+            PublishFailure.noLogin => l10n.deleteErrorNoLogin,
+            PublishFailure.signer => l10n.deleteErrorSigner,
+            PublishFailure.relay => l10n.muteErrorNetwork,
           }),
         ),
+      );
+      return;
+    }
+    _history?.hide(id);
+  }
+
+  /// Removes [payload] from the inbox, or reports it as spam.
+  Future<void> _takeOut(Payload payload, NotificationAction action) async {
+    final moderation = _moderation;
+    final id = payload.id;
+    if (moderation == null || id == null) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final spam = action == NotificationAction.reportSpam;
+    final confirmed = await _confirm(
+      title: spam ? l10n.reportSpamTitle : l10n.removeTitle,
+      body: spam ? l10n.reportSpamBody(_whoOf(payload)) : l10n.removeBody,
+      confirm: spam ? l10n.reportSpamConfirm : l10n.removeConfirm,
+    );
+    if (!confirmed) return;
+    try {
+      if (spam) {
+        await moderation.reportSpam(payload);
+      } else {
+        await moderation.remove(payload);
+      }
+    } on Exception catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(inboxFailure(error, l10n))),
       );
       return;
     }
@@ -592,7 +639,7 @@ class _NotificationTile extends StatefulWidget {
     required this.accounts,
     required this.history,
     required this.opener,
-    required this.deleter,
+    required this.moderation,
     required this.isNew,
     required this.showAccount,
     this.indented = false,
@@ -602,7 +649,7 @@ class _NotificationTile extends StatefulWidget {
   final AccountsController accounts;
   final HistoryController history;
   final EventOpener opener;
-  final MessageDeleter deleter;
+  final Moderation moderation;
 
   /// Arrived since the user last left the app.
   final bool isNew;
@@ -622,7 +669,7 @@ class _NotificationTileState extends State<_NotificationTile> with _RowMenu {
   AccountsController get _accounts => widget.accounts;
 
   @override
-  MessageDeleter get _deleter => widget.deleter;
+  Moderation get _moderation => widget.moderation;
 
   @override
   HistoryController get _history => widget.history;
@@ -650,9 +697,12 @@ class _NotificationTileState extends State<_NotificationTile> with _RowMenu {
       PayloadType.mail => true,
       _ => payload.link != null,
     };
+    final signs = _accounts.signsFor(payload);
     final actions = [
       for (final kind in mutesOffered(payload)) NotificationAction.mute(kind),
       if (canDelete(payload)) NotificationAction.delete,
+      if (canRemove(payload) && signs) NotificationAction.remove,
+      if (canReportSpam(payload) && signs) NotificationAction.reportSpam,
     ];
     final tile = ListTile(
       contentPadding: widget.indented

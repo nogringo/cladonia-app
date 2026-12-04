@@ -13,7 +13,7 @@ import 'history/history_controller.dart';
 import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';
 import 'l10n/generated/app_localizations.dart';
-import 'messages/message_deletion.dart';
+import 'messages/moderation.dart';
 import 'opening/event_opener.dart';
 import 'pairing/incoming_links.dart';
 import 'settings/language_setting.dart';
@@ -33,7 +33,7 @@ class CladoniaApp extends StatefulWidget {
     required this.admin,
     required this.adminTaps,
     required this.opener,
-    required this.deleter,
+    required this.moderation,
     required this.pictures,
     required this.language,
     this.loginItem,
@@ -50,7 +50,7 @@ class CladoniaApp extends StatefulWidget {
   final AdminController admin;
   final AdminTaps adminTaps;
   final EventOpener opener;
-  final MessageDeleter deleter;
+  final Moderation moderation;
   final PicturesSetting pictures;
   final LanguageSetting language;
 
@@ -165,7 +165,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
           joining: widget.joining,
           admin: widget.admin,
           opener: widget.opener,
-          deleter: widget.deleter,
+          moderation: widget.moderation,
           pictures: widget.pictures,
           language: widget.language,
           loginItem: widget.loginItem,

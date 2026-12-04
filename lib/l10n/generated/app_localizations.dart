@@ -974,6 +974,90 @@ abstract class AppLocalizations {
   /// **'Your signer did not sign the deletion.'**
   String get deleteErrorSigner;
 
+  /// Action that takes a reply or a mention out of the account's inbox on the server. Kept short: Android shows it as a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeAction;
+
+  /// Action of a notification for a reply or a mention: takes it out of the account's inbox, mutes its author and reports it as spam. Kept short: Android shows it as a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Report spam'**
+  String get reportSpamAction;
+
+  /// Menu item on a reply or a mention in the list: takes it out of the account's inbox on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from inbox'**
+  String get removeMenu;
+
+  /// Menu item on a reply or a mention in the list: takes it out of the inbox, mutes its author and reports it as spam.
+  ///
+  /// In en, this message translates to:
+  /// **'Report as spam'**
+  String get reportSpamMenu;
+
+  /// Title of the dialog that confirms taking a reply or a mention out of the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from your inbox?'**
+  String get removeTitle;
+
+  /// Body of the dialog that confirms taking a reply or a mention out of the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.'**
+  String get removeBody;
+
+  /// Button of the dialog that takes the reply or mention out of the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get removeConfirm;
+
+  /// Title of the dialog that confirms reporting a reply or a mention as spam.
+  ///
+  /// In en, this message translates to:
+  /// **'Report as spam?'**
+  String get reportSpamTitle;
+
+  /// Body of the dialog that confirms reporting a reply or a mention as spam.
+  ///
+  /// In en, this message translates to:
+  /// **'It leaves your inbox on Cladonia, notifications from {name} are muted, and a public report goes to Cladonia\'s moderators and to your relays.'**
+  String reportSpamBody(String name);
+
+  /// Button of the dialog that reports the reply or mention as spam.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get reportSpamConfirm;
+
+  /// Title of the notification that replaces one whose remove action failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove it from your inbox'**
+  String get removeFailed;
+
+  /// Title of the notification that replaces one whose report spam action failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not report the spam'**
+  String get reportSpamFailed;
+
+  /// Why removing or reporting failed: the account is no longer logged in on this device, so nothing can sign it.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in with this account in Cladonia to remove or report what it receives.'**
+  String get inboxErrorNoLogin;
+
+  /// Why removing or reporting failed: the signer (signer app, remote signer) refused or did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signer did not sign the request.'**
+  String get inboxErrorSigner;
+
   /// Button next to a muted account or thread, in the account's settings.
   ///
   /// In en, this message translates to:

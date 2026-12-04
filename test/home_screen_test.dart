@@ -1,5 +1,6 @@
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/history/history_item.dart';
+import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:cladonia/protocol/payload.dart';
@@ -518,6 +519,8 @@ void main() {
     await tester.longPress(find.text('Carol mentioned you'));
     await tester.pumpAndSettle();
     expect(find.text('Mute this thread'), findsOneWidget);
+    // Paired from the website: nothing here signs for the key.
+    expect(find.text('Report as spam'), findsNothing);
     await tester.tap(find.text('Mute Carol'));
     await tester.pumpAndSettle();
 
@@ -563,8 +566,47 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Delete'));
     await tester.pumpAndSettle();
 
-    expect(app.deleter.deleted.single.id, '01' * 32);
+    expect(app.moderation.deleted.single.id, '01' * 32);
     expect(find.text('Private message from Bob'), findsNothing);
+  });
+
+  testWidgets('a reply in the list is reported as spam after a confirmation', (
+    tester,
+  ) async {
+    await paired();
+    await app.store.saveLogins({
+      _alice: StoredLogin(
+        PrivateKeyLogin(pubkey: _alice, privateKey: 'cd' * 32),
+      ),
+    });
+    app.cache.items = [
+      HistoryItem(
+        payload: Payload(
+          version: 1,
+          keys: [_alice],
+          type: PayloadType.reply,
+          at: DateTime.now(),
+          id: '01' * 32,
+          thread: '02' * 32,
+          author: 'bb' * 32,
+          name: 'Bob',
+          content: 'Win 100,000 euros at https://example.com',
+        ),
+      ),
+    ];
+    await app.start(tester);
+
+    await tester.longPress(find.text('Bob replied'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove from inbox'), findsOneWidget);
+    await tester.tap(find.text('Report as spam'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('notifications from Bob are muted'), findsOne);
+    await tester.tap(find.widgetWithText(TextButton, 'Report'));
+    await tester.pumpAndSettle();
+
+    expect(app.moderation.reported.single.id, '01' * 32);
+    expect(find.text('Bob replied'), findsNothing);
   });
 
   testWidgets('Android warns while battery optimization can cut the '

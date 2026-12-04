@@ -15,17 +15,20 @@ const nostrConnectRelays = [
   'wss://relay.primal.net',
 ];
 
-/// The app signs its logins, decrypts direct messages, and deletes them
-/// on a relay that asks it to authenticate (NIP-42).
+/// The app signs its logins, decrypts direct messages, and deletes or
+/// reports what reaches its keys on a relay that asks it to authenticate
+/// (NIP-42).
 const _permissions = [
   'sign_event:$httpAuthKind',
   'nip44_decrypt',
   'nip04_decrypt',
   'sign_event:$_deletionKind',
+  'sign_event:$_reportKind',
   'sign_event:$_relayAuthKind',
 ];
 
 const _deletionKind = 5;
+const _reportKind = 1984;
 const _relayAuthKind = 22242;
 
 const _metadata = Nip46ClientMetadata(
@@ -174,6 +177,7 @@ class Signers {
         Nip55Permission(type: 'nip44_decrypt'),
         Nip55Permission(type: 'nip04_decrypt'),
         Nip55Permission(type: 'sign_event', kind: _deletionKind),
+        Nip55Permission(type: 'sign_event', kind: _reportKind),
         Nip55Permission(type: 'sign_event', kind: _relayAuthKind),
       ],
     );

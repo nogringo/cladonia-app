@@ -44,6 +44,7 @@ class FakeRelay {
             return;
           }
           relay.published.add(event);
+          relay.pathOf[event.id] = request.uri.path;
           socket.add(jsonEncode(['OK', event.id, true, '']));
           return;
         }
@@ -66,6 +67,9 @@ class FakeRelay {
   final HttpServer _server;
   int requests = 0;
   final published = <Nip01Event>[];
+
+  /// The path each published event was written on, by id.
+  final pathOf = <String, String>{};
 
   String get url => 'ws://127.0.0.1:${_server.port}';
 

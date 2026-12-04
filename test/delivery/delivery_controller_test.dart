@@ -6,6 +6,7 @@ import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
+import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/messages/direct_messages.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:cladonia/protocol/api.dart';
@@ -81,6 +82,23 @@ void main() {
     expect(shown.actions, [
       NotificationAction.muteAccount,
       NotificationAction.muteThread,
+    ]);
+  });
+
+  test('a reply offers to report it when its key is logged in', () async {
+    await paired();
+    await app.store.saveLogins({
+      _alice: StoredLogin(
+        PrivateKeyLogin(pubkey: _alice, privateKey: 'cd' * 32),
+      ),
+    });
+
+    await delivery.received(_message('reply'));
+
+    expect(app.notifier.shown.single.actions, [
+      NotificationAction.muteAccount,
+      NotificationAction.muteThread,
+      NotificationAction.reportSpam,
     ]);
   });
 

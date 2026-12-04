@@ -543,6 +543,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteErrorSigner => 'Your signer did not sign the deletion.';
 
   @override
+  String get removeAction => 'Remove';
+
+  @override
+  String get reportSpamAction => 'Report spam';
+
+  @override
+  String get removeMenu => 'Remove from inbox';
+
+  @override
+  String get reportSpamMenu => 'Report as spam';
+
+  @override
+  String get removeTitle => 'Remove from your inbox?';
+
+  @override
+  String get removeBody =>
+      'It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.';
+
+  @override
+  String get removeConfirm => 'Remove';
+
+  @override
+  String get reportSpamTitle => 'Report as spam?';
+
+  @override
+  String reportSpamBody(String name) {
+    return 'It leaves your inbox on Cladonia, notifications from $name are muted, and a public report goes to Cladonia\'s moderators and to your relays.';
+  }
+
+  @override
+  String get reportSpamConfirm => 'Report';
+
+  @override
+  String get removeFailed => 'Could not remove it from your inbox';
+
+  @override
+  String get reportSpamFailed => 'Could not report the spam';
+
+  @override
+  String get inboxErrorNoLogin =>
+      'Log in with this account in Cladonia to remove or report what it receives.';
+
+  @override
+  String get inboxErrorSigner => 'Your signer did not sign the request.';
+
+  @override
   String get unmute => 'Unmute';
 
   @override

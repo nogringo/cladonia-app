@@ -28,7 +28,7 @@ import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';
 import 'login/signers.dart';
 import 'messages/direct_messages.dart';
-import 'messages/message_deletion.dart';
+import 'messages/moderation.dart';
 import 'opening/event_opener.dart';
 import 'profiles/profile_source.dart';
 import 'protocol/models.dart';
@@ -124,7 +124,7 @@ Future<void> main(List<String> args) async {
       admin: admin,
       adminTaps: parts.adminTaps,
       opener: parts.opener!,
-      deleter: parts.deletion,
+      moderation: parts.moderation,
       pictures: pictures,
       language: language,
       loginItem: loginItem,
@@ -198,7 +198,7 @@ class _Parts {
     this.opener,
     this.adminTaps,
     this.profiles,
-    this.deletion,
+    this.moderation,
     this.deleted,
   );
 
@@ -238,7 +238,7 @@ class _Parts {
         ? await _opener(store, thisDevice.platform, site: () => accounts.origin)
         : null;
     final adminTaps = AdminTaps(device);
-    final deletion = WrapDeletion(
+    final moderation = RelayModeration(
       device: device,
       signerOf: accounts.signers.of,
       relays: relays,
@@ -264,9 +264,9 @@ class _Parts {
               device: device,
               notifier: notifier,
               l10n: language.texts(),
-              deleter: deletion,
+              moderation: moderation,
             );
-            if (done && choice.action == NotificationAction.delete) {
+            if (done && choice.action!.takesOut) {
               deleted.add(choice.payload.id!);
             }
           }());
@@ -282,7 +282,7 @@ class _Parts {
       opener,
       adminTaps,
       profiles,
-      deletion,
+      moderation,
       deleted.stream,
     );
   }
@@ -319,9 +319,10 @@ class _Parts {
   final EventOpener? opener;
   final AdminTaps adminTaps;
   final ProfileSource Function(Uri origin) profiles;
-  final MessageDeleter deletion;
+  final Moderation moderation;
 
-  /// The messages deleted from a notification, for the list to leave out.
+  /// The events deleted or removed from a notification, for the list to
+  /// leave out.
   final Stream<String> deleted;
 
   ({DeliveryController delivery, ChannelController channels}) delivery({

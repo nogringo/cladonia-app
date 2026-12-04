@@ -24,7 +24,7 @@ import 'package:cladonia/joining/joining_controller.dart';
 import 'package:cladonia/login/key_login.dart';
 import 'package:cladonia/login/signers.dart';
 import 'package:cladonia/messages/direct_messages.dart';
-import 'package:cladonia/messages/message_deletion.dart';
+import 'package:cladonia/messages/moderation.dart';
 import 'package:cladonia/opening/clients.dart';
 import 'package:cladonia/opening/event_opener.dart';
 import 'package:cladonia/profiles/profile.dart';
@@ -142,16 +142,30 @@ class FakeOpener implements MessageOpener {
   }
 }
 
-class FakeDeleter implements MessageDeleter {
+class FakeModeration implements Moderation {
   final deleted = <Payload>[];
+  final removed = <Payload>[];
+  final reported = <Payload>[];
 
-  /// Thrown by the next deletions, while set.
-  DeletionException? failure;
+  /// Thrown by the next actions, while set.
+  Exception? failure;
 
   @override
   Future<void> delete(Payload payload) async {
     if (failure case final failure?) throw failure;
     deleted.add(payload);
+  }
+
+  @override
+  Future<void> remove(Payload payload) async {
+    if (failure case final failure?) throw failure;
+    removed.add(payload);
+  }
+
+  @override
+  Future<void> reportSpam(Payload payload) async {
+    if (failure case final failure?) throw failure;
+    reported.add(payload);
   }
 }
 
@@ -413,7 +427,7 @@ class AppHarness {
   late final adminTaps = AdminTaps(device);
 
   final cache = MemoryHistoryCache();
-  final deleter = FakeDeleter();
+  final moderation = FakeModeration();
   late final history = HistoryController(
     accounts: accounts,
     device: device,
@@ -455,7 +469,7 @@ class AppHarness {
         admin: admin,
         adminTaps: adminTaps,
         opener: opener,
-        deleter: deleter,
+        moderation: moderation,
         pictures: pictures,
         language: language,
         loginItem: loginItemSetting,

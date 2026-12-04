@@ -14,7 +14,11 @@ import 'notification_text.dart';
 enum NotificationAction {
   muteAccount('mute_account'),
   muteThread('mute_thread'),
-  delete('delete');
+  delete('delete'),
+  remove('remove'),
+
+  /// Removes the event, mutes its author and reports it.
+  reportSpam('report_spam');
 
   const NotificationAction(this.id);
 
@@ -31,8 +35,11 @@ enum NotificationAction {
   MuteKind? get muteKind => switch (this) {
     muteAccount => MuteKind.account,
     muteThread => MuteKind.thread,
-    delete => null,
+    delete || remove || reportSpam => null,
   };
+
+  /// Whether the list leaves the event out once it is done.
+  bool get takesOut => this == delete || this == remove || this == reportSpam;
 }
 
 class ShownNotification {
@@ -158,6 +165,14 @@ class SystemNotifier implements Notifier {
     [NotificationAction.muteThread],
     [NotificationAction.muteAccount, NotificationAction.delete],
     [NotificationAction.delete],
+    [
+      NotificationAction.muteAccount,
+      NotificationAction.muteThread,
+      NotificationAction.reportSpam,
+    ],
+    [NotificationAction.muteAccount, NotificationAction.reportSpam],
+    [NotificationAction.reportSpam],
+    [NotificationAction.remove],
   ];
 
   /// Whether the Linux notification server reads the body as markup.
@@ -446,6 +461,8 @@ class SystemNotifier implements Notifier {
     NotificationAction.muteAccount => _l10n().muteAccountAction,
     NotificationAction.muteThread => _l10n().muteThreadAction,
     NotificationAction.delete => _l10n().deleteMessageAction,
+    NotificationAction.remove => _l10n().removeAction,
+    NotificationAction.reportSpam => _l10n().reportSpamAction,
   };
 }
 
