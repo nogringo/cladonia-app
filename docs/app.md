@@ -20,8 +20,8 @@ Its name is "Cladonia" under the icon, and "Cladonia: Nostr Notifications" on st
 | Android | UnifiedPush; without a distributor, the Cladonia connection in a foreground service | Zapstore, then Play Store (an FCM build) and F-Droid | First version |
 | macOS | Cladonia connection | Download from cladonia.net, signed with Developer ID and notarized, updated with Sparkle; Mac App Store later | First version |
 | iOS | APNs, decrypted by a notification service extension | App Store | Later |
-| Windows | Cladonia connection | GitHub releases and cladonia.net, details to settle | Later |
-| Linux | Cladonia connection | GitHub releases and cladonia.net, details to settle | Later |
+| Windows | Cladonia connection | A zip on GitHub releases, then cladonia.net | Now; the system tray and launch at login later |
+| Linux | Cladonia connection | An archive on GitHub releases, then cladonia.net | Now; the system tray and launch at login later |
 
 Zapstore releases are signed with the maintainer's personal Nostr key: Zapstore shows users who among the people they follow trusts the publisher, and a key with a social graph makes that trust meaningful. The key signs from a remote signer at release time, never from CI. Changing it later would start a new Zapstore listing, so it stays.
 
@@ -67,7 +67,7 @@ Pokey (KoalaSat, Android, MIT) is the reference among Nostr notification apps: a
 
 | | Pokey | Cladonia |
 |---|---|---|
-| Platforms | Android | Android and macOS, then iOS, Windows and Linux |
+| Platforms | Android | Android, macOS, Windows and Linux, then iOS |
 | Mobile battery | A connection always open, with a permanent notification | Push through UnifiedPush; a connection only without a distributor |
 | Sources | Every inbox relay of the user | Cladonia only; the website checks that the key's relay lists name it |
 | Settings | On each device | On the server, shared by every device of the key |

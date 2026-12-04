@@ -854,6 +854,12 @@ abstract class AppLocalizations {
   /// **'Show older notifications'**
   String get showOlder;
 
+  /// On Linux, the name of what a click on a notification does: open its event. Some desktops show it as a button.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openNotificationAction;
+
   /// Action of a notification: stops the notifications from its sender, for the accounts it concerns. Kept short: Android shows it as a button.
   ///
   /// In en, this message translates to:

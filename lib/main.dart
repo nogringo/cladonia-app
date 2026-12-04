@@ -266,16 +266,18 @@ class _Parts {
     DevicePlatform platform, {
     required Uri? Function() site,
   }) async {
+    // Windows and Linux have no native side for these yet.
     final channel = switch (platform) {
       DevicePlatform.android => 'cladonia/background',
-      _ => 'cladonia/desktop',
+      DevicePlatform.macos => 'cladonia/desktop',
+      _ => null,
     };
     final opener = EventOpener(
       store: store,
       clients: await loadClients(rootBundle),
       platform: platform,
-      nostrApp: PlatformNostrApp(channel),
-      apps: PlatformApps(channel),
+      nostrApp: channel == null ? null : PlatformNostrApp(channel),
+      apps: channel == null ? null : PlatformApps(channel),
       site: site,
     );
     await opener.load();

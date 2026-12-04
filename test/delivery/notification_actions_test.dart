@@ -78,6 +78,44 @@ void main() {
     });
   });
 
+  group('a Windows notification hands back', () {
+    // Windows gives neither the id nor the action: only the launch argument
+    // of what was clicked.
+    NotificationChoice? clicked(String launch) => NotificationChoice.ofWindows(
+      NotificationResponse(
+        notificationResponseType:
+            NotificationResponseType.selectedNotificationAction,
+        payload: launch,
+        actionId: launch,
+      ),
+    );
+
+    test('its id and payload when clicked', () {
+      final choice = clicked(windowsLaunch(42, _reply))!;
+
+      expect(choice.id, 42);
+      expect(choice.mute, isNull);
+      expect(choice.payload.link, 'nostr:nevent1example');
+      expect(choice.payload.keys, [_alice, _bob]);
+    });
+
+    test('the mute of the action clicked', () {
+      expect(
+        clicked(windowsLaunch(42, _reply, MuteKind.account))!.mute,
+        MuteKind.account,
+      );
+      expect(
+        clicked(windowsLaunch(42, _reply, MuteKind.thread))!.mute,
+        MuteKind.thread,
+      );
+    });
+
+    test('nothing for what this version did not show', () {
+      expect(clicked(jsonEncode(_reply.toJson())), isNull);
+      expect(clicked('nostr:nevent1example'), isNull);
+    });
+  });
+
   group('a mute action', () {
     late AppHarness app;
 

@@ -70,6 +70,30 @@ class NotificationChoice {
     }
   }
 
+  /// Windows hands back only the launch argument of what was clicked, made
+  /// by [windowsLaunch].
+  static NotificationChoice? ofWindows(NotificationResponse response) {
+    final data = response.payload;
+    if (data == null) return null;
+    try {
+      if (jsonDecode(data)
+          case {
+                'id': final int id,
+                'payload': final Map<String, Object?> payload,
+              } &&
+              final launch) {
+        return NotificationChoice(
+          id: id,
+          payload: Payload.fromJson(payload),
+          mute: MuteKind.values.asNameMap()[launch['mute']],
+        );
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
   final int id;
   final Payload payload;
 
@@ -92,7 +116,7 @@ abstract interface class Notifier {
   Future<void> relabel();
 }
 
-/// The system's notifications, on Android and macOS.
+/// The system's notifications.
 class SystemNotifier implements Notifier {
   SystemNotifier(this._l10n);
 
@@ -112,20 +136,36 @@ class SystemNotifier implements Notifier {
     [MuteKind.thread],
   ];
 
+  /// Whether the Linux notification server reads the body as markup.
+  bool _bodyMarkup = false;
+
   /// [onChoice] gets the taps, including the one that launched the app, and
-  /// the actions on macOS. On Android, actions run in an engine of their own,
-  /// [inBackground], so that the app does not open.
+  /// the actions on computers. On Android, actions run in an engine of their
+  /// own, [inBackground], so that the app does not open.
   Future<void> initialize({
     required void Function(NotificationChoice choice) onChoice,
     required DidReceiveBackgroundNotificationResponseCallback inBackground,
   }) async {
+    final windows = defaultTargetPlatform == TargetPlatform.windows;
     void respond(NotificationResponse response) {
-      if (NotificationChoice.of(response) case final choice?) onChoice(choice);
+      final choice = windows
+          ? NotificationChoice.ofWindows(response)
+          : NotificationChoice.of(response);
+      if (choice != null) onChoice(choice);
     }
 
     _respond = respond;
     _inBackground = inBackground;
     await _register();
+    if (_linux case final linux?) {
+      try {
+        _bodyMarkup = (await linux.getCapabilities()).bodyMarkup;
+      } on Exception {
+        _bodyMarkup = false;
+      }
+      // Linux does not say whether a notification launched the app.
+      return;
+    }
     final launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.notificationResponse case final response?
         when launch!.didNotificationLaunchApp) {
@@ -133,7 +173,12 @@ class SystemNotifier implements Notifier {
     }
   }
 
-  /// Android takes the actions' titles with each notification.
+  LinuxFlutterLocalNotificationsPlugin? get _linux => _plugin
+      .resolvePlatformSpecificImplementation<
+        LinuxFlutterLocalNotificationsPlugin
+      >();
+
+  /// Other systems take the actions' titles with each notification.
   @override
   Future<void> relabel() async {
     if (defaultTargetPlatform == TargetPlatform.macOS && _respond != null) {
@@ -163,6 +208,16 @@ class SystemNotifier implements Notifier {
           '@drawable/ic_launcher_monochrome',
         ),
         macOS: darwin,
+        linux: LinuxInitializationSettings(
+          defaultActionName: _l10n().openNotificationAction,
+          defaultIcon: AssetsLinuxIcon(_appIcon),
+        ),
+        windows: WindowsInitializationSettings(
+          appName: 'Cladonia',
+          appUserModelId: 'net.cladonia.app',
+          guid: '4447790d-3dd7-4a43-a118-575593cbdb71',
+          iconPath: _bundled(_appIcon),
+        ),
       ),
       onDidReceiveNotificationResponse: _respond,
       onDidReceiveBackgroundNotificationResponse: _inBackground,
@@ -186,6 +241,10 @@ class SystemNotifier implements Notifier {
   @override
   Future<Set<int>> onScreen() async {
     try {
+      // Linux lists none, but forgets each notification closed.
+      if (_linux case final linux?) {
+        return (await linux.getSystemIdMap()).keys.toSet();
+      }
       return {
         for (final active in await _plugin.getActiveNotifications()) ?active.id,
       };
@@ -215,24 +274,31 @@ class SystemNotifier implements Notifier {
   @override
   Future<void> show(ShownNotification notification) async {
     final text = notification.text;
-    final android = defaultTargetPlatform == TargetPlatform.android;
+    final platform = defaultTargetPlatform;
+    final android = platform == TargetPlatform.android;
     final picture = notification.picture;
-    final attachment = picture == null || android
+    final pictureFile = picture == null || android
         ? null
-        : await _attachment(notification.id, picture);
+        : await _pictureFile(notification.id, picture);
+    final body = android || text.lines.isEmpty
+        ? text.body
+        : text.lines.join('\n');
+    final type = notification.payload.type;
     if (android) await _createChannel();
     await _plugin.show(
       id: notification.id,
       title: text.title,
-      body: android || text.lines.isEmpty ? text.body : text.lines.join('\n'),
-      payload: jsonEncode(notification.payload.toJson()),
+      body: _bodyMarkup && body != null ? _escapeMarkup(body) : body,
+      payload: platform == TargetPlatform.windows
+          ? windowsLaunch(notification.id, notification.payload)
+          : jsonEncode(notification.payload.toJson()),
       notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _channel,
           _l10n().notificationChannel,
           importance: Importance.high,
           priority: Priority.high,
-          category: notification.payload.type == PayloadType.mail
+          category: type == PayloadType.mail
               ? AndroidNotificationCategory.email
               : AndroidNotificationCategory.social,
           subText: text.subtitle,
@@ -254,7 +320,47 @@ class SystemNotifier implements Notifier {
           subtitle: text.subtitle,
           threadIdentifier: notification.group,
           categoryIdentifier: _categoryOf(notification.mutes),
-          attachments: [?attachment],
+          attachments: [
+            if (pictureFile != null) DarwinNotificationAttachment(pictureFile),
+          ],
+        ),
+        linux: LinuxNotificationDetails(
+          icon: pictureFile == null ? null : FilePathLinuxIcon(pictureFile),
+          category: switch (type) {
+            PayloadType.mail => LinuxNotificationCategory.emailArrived,
+            PayloadType.dm => LinuxNotificationCategory.imReceived,
+            _ => null,
+          },
+          actions: [
+            for (final kind in notification.mutes)
+              LinuxNotificationAction(
+                key: _actionId(kind),
+                label: _titleOf(kind),
+              ),
+          ],
+        ),
+        windows: WindowsNotificationDetails(
+          subtitle: text.subtitle,
+          images: [
+            if (pictureFile != null)
+              WindowsImage(
+                Uri.file(pictureFile),
+                altText: '',
+                placement: WindowsImagePlacement.appLogoOverride,
+                crop: WindowsImageCrop.circle,
+              ),
+          ],
+          actions: [
+            for (final kind in notification.mutes)
+              WindowsAction(
+                content: _titleOf(kind),
+                arguments: windowsLaunch(
+                  notification.id,
+                  notification.payload,
+                  kind,
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -292,19 +398,24 @@ class SystemNotifier implements Notifier {
         ),
       );
 
-  /// macOS takes a notification's picture from a file, which it moves into
-  /// its own store.
-  Future<DarwinNotificationAttachment?> _attachment(
-    int id,
-    Uint8List picture,
-  ) async {
+  /// Computers take a notification's picture from a file. macOS moves it
+  /// into its own store, Linux and Windows read it where it is: a week later,
+  /// it goes.
+  Future<String?> _pictureFile(int id, Uint8List picture) async {
     try {
-      final directory = await getTemporaryDirectory();
+      final directory = Directory(
+        '${(await getTemporaryDirectory()).path}/notification-pictures',
+      );
+      await directory.create(recursive: true);
+      final weekAgo = DateTime.now().subtract(const Duration(days: 7));
+      await for (final old in directory.list()) {
+        if ((await old.stat()).modified.isBefore(weekAgo)) await old.delete();
+      }
       final file = File(
-        '${directory.path}/notification-$id-${DateTime.now().microsecondsSinceEpoch}.png',
+        '${directory.path}/$id-${DateTime.now().microsecondsSinceEpoch}.png',
       );
       await file.writeAsBytes(picture);
-      return DarwinNotificationAttachment(file.path);
+      return file.path;
     } on Exception {
       return null;
     }
@@ -317,6 +428,27 @@ class SystemNotifier implements Notifier {
 }
 
 String _actionId(MuteKind kind) => 'mute_${kind.name}';
+
+/// What a Windows notification, or one of its actions, hands back when
+/// clicked: Windows keeps nothing else of it.
+String windowsLaunch(int id, Payload payload, [MuteKind? mute]) =>
+    jsonEncode({'id': id, 'mute': ?mute?.name, 'payload': payload.toJson()});
+
+/// The app's icon, in notifications on Linux and Windows.
+const _appIcon = 'assets/icon/app.png';
+
+/// The path of a Flutter asset in a Windows or Linux build.
+String _bundled(String asset) => [
+  File(Platform.resolvedExecutable).parent.path,
+  'data',
+  'flutter_assets',
+  ...asset.split('/'),
+].join(Platform.pathSeparator);
+
+String _escapeMarkup(String text) => text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
 
 String? _categoryOf(List<MuteKind> kinds) =>
     kinds.isEmpty ? null : 'mute_${kinds.map((kind) => kind.name).join('_')}';
