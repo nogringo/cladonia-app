@@ -62,6 +62,7 @@ class Payload {
     this.subject,
     this.address,
     this.wrapped = false,
+    this.legacy = false,
   });
 
   factory Payload.fromJson(Map<String, Object?> json) {
@@ -103,6 +104,7 @@ class Payload {
         subject: _optional(json, 'subject'),
         address: _optional(json, 'address'),
         wrapped: json['wrapped'] == true,
+        legacy: json['legacy'] == true,
       );
     }
     throw const FormatException('not a notification payload');
@@ -161,6 +163,10 @@ class Payload {
   /// (NIP-59). The server never sends it.
   final bool wrapped;
 
+  /// A kind 4 (NIP-04) this device decrypted, which its recipient can only
+  /// take out of their inbox. The server never sends it.
+  final bool legacy;
+
   Map<String, Object?> toJson() => {
     'v': version,
     'keys': keys,
@@ -180,6 +186,7 @@ class Payload {
     'subject': ?subject,
     'address': ?address,
     if (wrapped) 'wrapped': true,
+    if (legacy) 'legacy': true,
   };
 
   Payload copyWith({
@@ -194,6 +201,7 @@ class Payload {
     String? subject,
     String? address,
     bool? wrapped,
+    bool? legacy,
   }) => Payload(
     version: version,
     keys: keys ?? this.keys,
@@ -213,6 +221,7 @@ class Payload {
     subject: subject ?? this.subject,
     address: address ?? this.address,
     wrapped: wrapped ?? this.wrapped,
+    legacy: legacy ?? this.legacy,
   );
 }
 

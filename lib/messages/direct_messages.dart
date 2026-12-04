@@ -124,6 +124,7 @@ class DirectMessages implements MessageOpener {
       emojis: message.emojisNamedIn(content),
       participants: message.participants,
       wrapped: wrapped,
+      legacy: !wrapped,
     );
   }
 

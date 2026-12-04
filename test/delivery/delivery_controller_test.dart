@@ -148,6 +148,31 @@ void main() {
     },
   );
 
+  test('a kind 4 offers to report it, not to delete it', () async {
+    await paired();
+    await app.store.saveLogins({
+      _alice: StoredLogin(
+        PrivateKeyLogin(pubkey: _alice, privateKey: 'cd' * 32),
+      ),
+    });
+    final opener = FakeOpener();
+    delivery = deliveryWith(messages: opener);
+
+    opener.answer = (payload) => payload.copyWith(
+      author: _bob,
+      name: 'Bob',
+      content: 'Win 100,000 euros',
+      participants: [_alice, _bob],
+      legacy: true,
+    );
+    await delivery.received(_message('dm'));
+
+    expect(app.notifier.shown.single.actions, [
+      NotificationAction.muteAccount,
+      NotificationAction.reportSpam,
+    ]);
+  });
+
   test('each arrival is kept as the last one, across launches', () async {
     await paired();
     await delivery.loadArrival();

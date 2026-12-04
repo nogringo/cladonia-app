@@ -758,39 +758,39 @@
   },
   "removeAction": "Remove",
   "@removeAction": {
-    "description": "Action that takes a reply or a mention out of the account's inbox on the server. Kept short: Android shows it as a button."
+    "description": "Action that takes an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server. Kept short: Android shows it as a button."
   },
   "reportSpamAction": "Report spam",
   "@reportSpamAction": {
-    "description": "Action of a notification for a reply or a mention: takes it out of the account's inbox, mutes its author and reports it as spam. Kept short: Android shows it as a button."
+    "description": "Action of a notification for an event (reply, mention, reaction, repost, NIP-04 private message): takes it out of the account's inbox, mutes its author and reports it as spam. Kept short: Android shows it as a button."
   },
   "removeMenu": "Remove from inbox",
   "@removeMenu": {
-    "description": "Menu item on a reply or a mention in the list: takes it out of the account's inbox on the server."
+    "description": "Menu item on an event in the list (reply, mention, reaction, repost, zap, NIP-04 private message): takes it out of the account's inbox on the server."
   },
   "reportSpamMenu": "Report as spam",
   "@reportSpamMenu": {
-    "description": "Menu item on a reply or a mention in the list: takes it out of the inbox, mutes its author and reports it as spam."
+    "description": "Menu item on an event in the list (reply, mention, reaction, repost, NIP-04 private message): takes it out of the inbox, mutes its author and reports it as spam."
   },
   "removeTitle": "Remove from your inbox?",
   "@removeTitle": {
-    "description": "Title of the dialog that confirms taking a reply or a mention out of the inbox."
+    "description": "Title of the dialog that confirms taking an event out of the inbox."
   },
   "removeBody": "It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.",
   "@removeBody": {
-    "description": "Body of the dialog that confirms taking a reply or a mention out of the inbox."
+    "description": "Body of the dialog that confirms taking an event out of the inbox."
   },
   "removeConfirm": "Remove",
   "@removeConfirm": {
-    "description": "Button of the dialog that takes the reply or mention out of the inbox."
+    "description": "Button of the dialog that takes the event out of the inbox."
   },
   "reportSpamTitle": "Report as spam?",
   "@reportSpamTitle": {
-    "description": "Title of the dialog that confirms reporting a reply or a mention as spam."
+    "description": "Title of the dialog that confirms reporting an event as spam."
   },
   "reportSpamBody": "It leaves your inbox on Cladonia, notifications from {name} are muted, and a public report goes to Cladonia's moderators and to your relays.",
   "@reportSpamBody": {
-    "description": "Body of the dialog that confirms reporting a reply or a mention as spam.",
+    "description": "Body of the dialog that confirms reporting an event as spam.",
     "placeholders": {
       "name": {
         "type": "String",
@@ -800,7 +800,7 @@
   },
   "reportSpamConfirm": "Report",
   "@reportSpamConfirm": {
-    "description": "Button of the dialog that reports the reply or mention as spam."
+    "description": "Button of the dialog that reports the event as spam."
   },
   "removeFailed": "Could not remove it from your inbox",
   "@removeFailed": {

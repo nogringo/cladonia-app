@@ -32,19 +32,29 @@ class PublishException implements Exception {
 }
 
 /// A gift wrap this device decrypted: its recipient deletes it (NIP-59). A
-/// kind 4 belongs to its author (NIP-09).
+/// kind 4 belongs to its author (NIP-09): its recipient only removes it.
 bool canDelete(Payload payload) => payload.wrapped && payload.id != null;
 
-/// A reply or a mention, which its keys take out of their inboxes on the
+/// An event that tags its keys, which they take out of their inboxes on the
 /// server, whoever wrote it.
 bool canRemove(Payload payload) =>
-    (payload.type == PayloadType.reply ||
-        payload.type == PayloadType.mention) &&
-    payload.id != null;
+    payload.id != null &&
+    switch (payload.type) {
+      PayloadType.reply ||
+      PayloadType.mention ||
+      PayloadType.reaction ||
+      PayloadType.repost ||
+      PayloadType.zap => true,
+      PayloadType.dm => payload.legacy,
+      _ => false,
+    };
 
-/// A report names the event and its author (NIP-56).
+/// A report names the event and its author (NIP-56). A zap receipt is signed
+/// by the zapped key's LNURL server, not by the zapper it names.
 bool canReportSpam(Payload payload) =>
-    canRemove(payload) && payload.author != null;
+    canRemove(payload) &&
+    payload.type != PayloadType.zap &&
+    payload.author != null;
 
 /// What this device signs about an event that reached its keys.
 abstract interface class Moderation {

@@ -164,6 +164,7 @@ void main() {
     expect(opened.participants, [alice.publicKey, me.publicKey]..sort());
     expect(opened.id, wrap.id);
     expect(opened.wrapped, isTrue);
+    expect(opened.legacy, isFalse);
     expect(server.requests.first.headers['authorization'], 'Bearer secret');
   });
 
@@ -274,6 +275,7 @@ void main() {
     expect(opened!.content, 'Old school');
     expect(opened.name, 'Alice');
     expect(opened.wrapped, isFalse, reason: 'it belongs to its author');
+    expect(opened.legacy, isTrue);
     expect(profiles.asked, isEmpty);
   });
 

@@ -974,61 +974,61 @@ abstract class AppLocalizations {
   /// **'Your signer did not sign the deletion.'**
   String get deleteErrorSigner;
 
-  /// Action that takes a reply or a mention out of the account's inbox on the server. Kept short: Android shows it as a button.
+  /// Action that takes an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server. Kept short: Android shows it as a button.
   ///
   /// In en, this message translates to:
   /// **'Remove'**
   String get removeAction;
 
-  /// Action of a notification for a reply or a mention: takes it out of the account's inbox, mutes its author and reports it as spam. Kept short: Android shows it as a button.
+  /// Action of a notification for an event (reply, mention, reaction, repost, NIP-04 private message): takes it out of the account's inbox, mutes its author and reports it as spam. Kept short: Android shows it as a button.
   ///
   /// In en, this message translates to:
   /// **'Report spam'**
   String get reportSpamAction;
 
-  /// Menu item on a reply or a mention in the list: takes it out of the account's inbox on the server.
+  /// Menu item on an event in the list (reply, mention, reaction, repost, zap, NIP-04 private message): takes it out of the account's inbox on the server.
   ///
   /// In en, this message translates to:
   /// **'Remove from inbox'**
   String get removeMenu;
 
-  /// Menu item on a reply or a mention in the list: takes it out of the inbox, mutes its author and reports it as spam.
+  /// Menu item on an event in the list (reply, mention, reaction, repost, NIP-04 private message): takes it out of the inbox, mutes its author and reports it as spam.
   ///
   /// In en, this message translates to:
   /// **'Report as spam'**
   String get reportSpamMenu;
 
-  /// Title of the dialog that confirms taking a reply or a mention out of the inbox.
+  /// Title of the dialog that confirms taking an event out of the inbox.
   ///
   /// In en, this message translates to:
   /// **'Remove from your inbox?'**
   String get removeTitle;
 
-  /// Body of the dialog that confirms taking a reply or a mention out of the inbox.
+  /// Body of the dialog that confirms taking an event out of the inbox.
   ///
   /// In en, this message translates to:
   /// **'It leaves your inbox on Cladonia. Copies on other relays stay, and it comes back if someone sends it again.'**
   String get removeBody;
 
-  /// Button of the dialog that takes the reply or mention out of the inbox.
+  /// Button of the dialog that takes the event out of the inbox.
   ///
   /// In en, this message translates to:
   /// **'Remove'**
   String get removeConfirm;
 
-  /// Title of the dialog that confirms reporting a reply or a mention as spam.
+  /// Title of the dialog that confirms reporting an event as spam.
   ///
   /// In en, this message translates to:
   /// **'Report as spam?'**
   String get reportSpamTitle;
 
-  /// Body of the dialog that confirms reporting a reply or a mention as spam.
+  /// Body of the dialog that confirms reporting an event as spam.
   ///
   /// In en, this message translates to:
   /// **'It leaves your inbox on Cladonia, notifications from {name} are muted, and a public report goes to Cladonia\'s moderators and to your relays.'**
   String reportSpamBody(String name);
 
-  /// Button of the dialog that reports the reply or mention as spam.
+  /// Button of the dialog that reports the event as spam.
   ///
   /// In en, this message translates to:
   /// **'Report'**

@@ -93,6 +93,61 @@ void main() {
     author: spammer,
   );
 
+  group('what is offered', () {
+    Payload event(PayloadType type, {bool legacy = false}) => Payload(
+      version: 1,
+      keys: [],
+      type: type,
+      at: DateTime.utc(2026, 12, 4),
+      id: replyId,
+      author: spammer,
+      legacy: legacy,
+    );
+
+    test('every event that reached an inbox can leave it', () {
+      for (final type in [
+        PayloadType.reply,
+        PayloadType.mention,
+        PayloadType.reaction,
+        PayloadType.repost,
+        PayloadType.zap,
+      ]) {
+        expect(canRemove(event(type)), isTrue, reason: type.name);
+        expect(canDelete(event(type)), isFalse, reason: type.name);
+      }
+      expect(canRemove(event(PayloadType.dm, legacy: true)), isTrue);
+      expect(canDelete(event(PayloadType.dm, legacy: true)), isFalse);
+    });
+
+    test('a gift wrap is deleted, never removed nor reported', () {
+      for (final wrap in [
+        message,
+        message.copyWith(type: PayloadType.dmReaction),
+        message.copyWith(type: PayloadType.mail),
+      ]) {
+        expect(canDelete(wrap), isTrue, reason: wrap.type.name);
+        expect(canRemove(wrap), isFalse, reason: wrap.type.name);
+        expect(canReportSpam(wrap), isFalse, reason: wrap.type.name);
+      }
+    });
+
+    test('a private message decrypted before wraps were marked stays', () {
+      final old = event(PayloadType.dm).copyWith(participants: [spammer]);
+
+      expect(canDelete(old), isFalse);
+      expect(canRemove(old), isFalse);
+      expect(canReportSpam(old), isFalse);
+    });
+
+    test('a zap is removed but not reported, its receipt being the '
+        "LNURL server's", () {
+      expect(canReportSpam(event(PayloadType.zap)), isFalse);
+      expect(canReportSpam(event(PayloadType.reaction)), isTrue);
+      expect(canReportSpam(event(PayloadType.repost)), isTrue);
+      expect(canReportSpam(event(PayloadType.dm, legacy: true)), isTrue);
+    });
+  });
+
   group('delete', () {
     test(
       'names the wrap, signed by its recipient, where the wrap is',
