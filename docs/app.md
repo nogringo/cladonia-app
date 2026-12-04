@@ -20,8 +20,8 @@ Its name is "Cladonia" under the icon, and "Cladonia: Nostr Notifications" on st
 | Android | UnifiedPush; without a distributor, the Cladonia connection in a foreground service | Zapstore, then Play Store (an FCM build) and F-Droid | First version |
 | macOS | Cladonia connection | Download from cladonia.net, signed with Developer ID and notarized, updated with Sparkle; Mac App Store later | First version |
 | iOS | APNs, decrypted by a notification service extension | App Store | Later |
-| Windows | Cladonia connection | A zip on GitHub releases, then cladonia.net | Now; the system tray and launch at login later |
-| Linux | Cladonia connection | An archive on GitHub releases, then cladonia.net | Now; the system tray and launch at login later |
+| Windows | Cladonia connection | A zip on GitHub releases, then cladonia.net | First version |
+| Linux | Cladonia connection | An archive on GitHub releases, then cladonia.net | First version |
 
 Zapstore releases are signed with the maintainer's personal Nostr key: Zapstore shows users who among the people they follow trusts the publisher, and a key with a social graph makes that trust meaningful. The key signs from a remote signer at release time, never from CI. Changing it later would start a new Zapstore listing, so it stays.
 

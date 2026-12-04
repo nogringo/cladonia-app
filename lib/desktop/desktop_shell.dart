@@ -28,13 +28,14 @@ class LoginItemSetting extends ValueNotifier<bool?> {
   }
 }
 
-/// The app beyond its window on a Mac (app.md, section 4.8): an icon in the
-/// menu bar with the unread count and a menu, the login item, and a window
-/// that closes to the menu bar while notifications keep coming.
-class MacShell implements LoginItem {
+/// The app beyond its window on a computer (app.md, section 4.8): an icon in
+/// the menu bar or the system tray with the unread count and a menu, the
+/// launch at login, and a window that closes to that icon while notifications
+/// keep coming.
+class DesktopShell implements LoginItem {
   static const _channel = MethodChannel('cladonia/desktop');
 
-  /// [onWake] runs when the Mac wakes from sleep.
+  /// [onWake] runs when the computer wakes from sleep.
   void listen({required void Function() onWake}) =>
       _channel.setMethodCallHandler((call) async {
         if (call.method == 'woke') onWake();
@@ -51,7 +52,7 @@ class MacShell implements LoginItem {
     'quit': quit,
   });
 
-  /// [label] is what VoiceOver and the tooltip say of the icon.
+  /// [label] is what the tooltip and screen readers say of the icon.
   Future<void> showUnread(int count, String label) =>
       _channel.invokeMethod('unread', {'count': count, 'label': label});
 

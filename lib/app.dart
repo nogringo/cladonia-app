@@ -8,7 +8,7 @@ import 'admin/admin_controller.dart';
 import 'admin/admin_screen.dart';
 import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
-import 'desktop/mac_shell.dart';
+import 'desktop/desktop_shell.dart';
 import 'history/history_controller.dart';
 import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';

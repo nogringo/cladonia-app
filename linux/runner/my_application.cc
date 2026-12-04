@@ -2,18 +2,33 @@
 
 #include <flutter_linux/flutter_linux.h>
 
+#include "desktop_shell.h"
 #include "flutter/generated_plugin_registrant.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  DesktopShell* shell;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
+  // At login, the app starts in the tray, without its window.
+  if (self->dart_entrypoint_arguments != nullptr &&
+      g_strv_contains(self->dart_entrypoint_arguments, "--autostart") &&
+      self->shell != nullptr && self->shell->HasTray()) {
+    return;
+  }
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
+}
+
+// Connected before the Flutter view's own handler, which would ask the app to
+// quit.
+static gboolean delete_event_cb(GtkWidget* window, GdkEvent* event,
+                                MyApplication* self) {
+  return self->shell != nullptr && self->shell->HideToTray();
 }
 
 // Implements GApplication::activate.
@@ -30,6 +45,7 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
   gtk_window_set_default_size(window, 800, 600);
+  g_signal_connect(window, "delete-event", G_CALLBACK(delete_event_cb), self);
 
   // If you want to use a header bar, uncomment the following lines.
   // Header bars are commonly used in GNOME based desktop environments and
@@ -41,15 +57,6 @@ static void my_application_activate(GApplication* application) {
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
   gtk_window_set_title(window, "Cladonia");
-
-  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
-  if (executable != nullptr) {
-    g_autofree gchar* directory = g_path_get_dirname(executable);
-    g_autofree gchar* icon =
-        g_build_filename(directory, "data", "flutter_assets", "assets", "icon",
-                         "app.png", nullptr);
-    gtk_window_set_icon_from_file(window, icon, nullptr);
-  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
@@ -71,6 +78,8 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  self->shell = new DesktopShell(
+      window, fl_engine_get_binary_messenger(fl_view_get_engine(view)));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -118,6 +127,8 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  delete self->shell;
+  self->shell = nullptr;
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

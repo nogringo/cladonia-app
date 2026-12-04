@@ -1,4 +1,4 @@
-import 'package:cladonia/desktop/mac_shell.dart';
+import 'package:cladonia/desktop/desktop_shell.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:flutter_test/flutter_test.dart';

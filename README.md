@@ -2,7 +2,7 @@
 
 [Cladonia](https://cladonia.net) is free Nostr hosting: a relay and a Blossom server. This app shows what reaches a key that has an account there, lets a key without one ask for it, and opens each event in the client you chose. It does not replace your Nostr client: it has no feed, and you do not post from it. You add a key by logging in with it (a remote signer, a signer app on Android, an nsec or an ncryptsec) or by scanning a pairing code from the website, and everything the app receives is encrypted for the device alone.
 
-Status: in development. The first version targets Android (UnifiedPush, or a connection of its own without a distributor; published on Zapstore) and macOS. Windows and Linux builds come with each GitHub release, still without a tray icon. iOS comes after.
+Status: in development. The first version targets Android (UnifiedPush, or a connection of its own without a distributor; published on Zapstore) and macOS. Windows and Linux builds come with each GitHub release. iOS comes after.
 
 - [docs/app.md](docs/app.md): what the app does, platform by platform.
 - [docs/protocol.md](docs/protocol.md): what it expects from the server (pairing, routes, payloads, delivery).

@@ -713,6 +713,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Notifications arrive only while Cladonia runs. Closing its window keeps it in the menu bar.';
 
   @override
+  String get openAtLoginNoteTray =>
+      'Notifications arrive only while Cladonia runs. Closing its window keeps it in the system tray.';
+
+  @override
   String unreadLabel(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

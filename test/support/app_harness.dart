@@ -12,7 +12,7 @@ import 'package:cladonia/delivery/channel_controller.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
 import 'package:cladonia/delivery/unified_push.dart';
-import 'package:cladonia/desktop/mac_shell.dart';
+import 'package:cladonia/desktop/desktop_shell.dart';
 import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';

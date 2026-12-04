@@ -17,7 +17,7 @@ import 'delivery/notification_actions.dart';
 import 'delivery/notifier.dart';
 import 'delivery/pictures.dart';
 import 'delivery/unified_push.dart';
-import 'desktop/mac_shell.dart';
+import 'desktop/desktop_shell.dart';
 import 'desktop/unread.dart';
 import 'device/device_service.dart';
 import 'device/device_store.dart';
@@ -42,8 +42,13 @@ Future<void> main(List<String> args) async {
   // UnifiedPush starts the app this way to deliver a message while it is
   // closed: no window, and no request but what the message needs.
   final background = args.contains('--unifiedpush-bg');
-  final mac = defaultTargetPlatform == TargetPlatform.macOS ? MacShell() : null;
-  final parts = await _Parts.create(window: !background, mac: mac);
+  final shell = switch (defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => DesktopShell(),
+    _ => null,
+  };
+  final parts = await _Parts.create(window: !background, shell: shell);
   if (background) {
     await parts.accounts.load(refresh: false);
     await parts
@@ -95,10 +100,10 @@ Future<void> main(List<String> args) async {
     unawaited(parts.notifier.relabel());
     unawaited(channels.languageChanged());
   });
-  if (mac != null) _showInMenuBar(mac, unread, channels, language);
+  if (shell != null) _showInShell(shell, unread, channels, language);
   final pictures = PicturesSetting(parts.device);
   await pictures.load();
-  final loginItem = mac == null ? null : LoginItemSetting(mac);
+  final loginItem = shell == null ? null : LoginItemSetting(shell);
   await loginItem?.load();
   final seen = SeenMark(parts.device);
   await seen.load();
@@ -120,13 +125,13 @@ Future<void> main(List<String> args) async {
       pictures: pictures,
       language: language,
       loginItem: loginItem,
-      onLink: mac == null ? null : () => unawaited(mac.showWindow()),
+      onLink: shell == null ? null : () => unawaited(shell.showWindow()),
     ),
   );
 }
 
-void _showInMenuBar(
-  MacShell mac,
+void _showInShell(
+  DesktopShell shell,
   Unread unread,
   ChannelController channels,
   LanguageSetting language,
@@ -134,7 +139,7 @@ void _showInMenuBar(
   void sendTexts() {
     final l10n = language.texts();
     unawaited(
-      mac.setTexts(
+      shell.setTexts(
         open: l10n.menuOpen,
         openAtLogin: l10n.openAtLogin,
         quit: l10n.menuQuit,
@@ -143,7 +148,7 @@ void _showInMenuBar(
   }
 
   void show() => unawaited(
-    mac.showUnread(unread.value, language.texts().unreadLabel(unread.value)),
+    shell.showUnread(unread.value, language.texts().unreadLabel(unread.value)),
   );
   sendTexts();
   show();
@@ -153,7 +158,7 @@ void _showInMenuBar(
     ..addListener(show);
   // Kept for the life of the app, like the window it follows.
   AppLifecycleListener(onResume: unread.seen);
-  mac.listen(onWake: channels.woke);
+  shell.listen(onWake: channels.woke);
 }
 
 /// The engine of the Android foreground service that keeps the connection
@@ -193,8 +198,11 @@ class _Parts {
   );
 
   /// Without the app's [window], taps on notifications are left to it. On a
-  /// Mac, a tap with nothing to open shows the window.
-  static Future<_Parts> create({required bool window, MacShell? mac}) async {
+  /// computer, a tap with nothing to open shows the window.
+  static Future<_Parts> create({
+    required bool window,
+    DesktopShell? shell,
+  }) async {
     final store = DeviceStore.system();
     final thisDevice = await ThisDevice.describe();
     final device = DeviceService(
@@ -233,7 +241,7 @@ class _Parts {
           unawaited(() async {
             if (await adminTaps.take(choice.payload) ||
                 !await opener.open(choice.payload)) {
-              await mac?.showWindow();
+              await shell?.showWindow();
             }
           }());
         } else {
