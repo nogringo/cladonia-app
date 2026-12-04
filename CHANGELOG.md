@@ -4,6 +4,8 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
 ### Added
 
 - Windows and Linux versions: each GitHub release has a zip for Windows and an archive for Linux, both for x64 computers.
@@ -93,7 +95,8 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified once your account is open.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/nogringo/cladonia-app/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nogringo/cladonia-app/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/nogringo/cladonia-app/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/nogringo/cladonia-app/compare/v0.2.0...v0.3.0
