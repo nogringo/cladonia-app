@@ -426,6 +426,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get notifyVouchBody =>
+      'Vous suivez cette personne : vous pouvez la parrainer avec l\'une de vos invitations.';
+
+  @override
   String get notifyUnknown => 'Nouvelle notification';
 
   @override

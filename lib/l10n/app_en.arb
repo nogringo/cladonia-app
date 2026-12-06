@@ -586,13 +586,17 @@
   },
   "notifyRequest": "{name} asks for an account",
   "@notifyRequest": {
-    "description": "Notification title, for an operator of the server: a key without an account sent an access request. The request's message shows under it.",
+    "description": "Notification title, for an operator of the server or a member: a key without an account sent an access request. The request's message shows under it, or notifyVouchBody for a member who follows the key.",
     "placeholders": {
       "name": {
         "type": "String",
         "example": "Alice"
       }
     }
+  },
+  "notifyVouchBody": "You follow this person: you can sponsor them with one of your invitations.",
+  "@notifyVouchBody": {
+    "description": "Notification text under notifyRequest, for a member who follows the key that asks for an account."
   },
   "notifyUnknown": "New notification",
   "@notifyUnknown": {

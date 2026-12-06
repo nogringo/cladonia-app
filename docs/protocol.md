@@ -15,7 +15,7 @@ An event notifies a key when the key has an open account on Cladonia and at leas
 | `zap` | Kind 9735: sender and message from the zap request, amount from `bolt11` | On |
 | `dm` | Kinds 1059 and 4 | On |
 
-Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, and `request`, sent to the operator's keys (section 10). The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
+Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, `request`, sent to the operator's keys, and `vouch`, sent to a member who follows a key that asks for an account (section 10). The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
 
 ## 2. Pairing
 
@@ -167,7 +167,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `at`: when the event arrived, in Unix seconds.
 - Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. `emojis` gives the image of each custom emoji (NIP-30) that `content` names as `:shortcode:`, by shortcode, taken from the `emoji` tags of the event (of the zap request for a zap); only HTTPS images are kept. When the JSON would not fit, the content is cut first (the emojis it no longer names go with it), then the emojis, the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
 - A gift wrap's payload holds `keys`, `type`, `at` and `id` (the wrap's id), nothing more. The service never decrypts anything, and a wrap does not fit in 2,048 bytes: an app that holds the key reads the wrap from the history (section 7) and decrypts it itself.
-- The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`. A `request` (section 10) names no event either: `author` is the key that asks, with its `name` and `picture`, and `content` is its message.
+- The payloads of joining (section 9) name no event: `invitation` holds the sponsor in `author`, with its `name` and `picture`; `welcome` and `refusal` hold only `keys`, `type` and `at`. A `request` (section 10) names no event either: `author` is the key that asks, with its `name` and `picture`, and `content` is its message. A `vouch` is the same without `content`.
 
 ## 6. Delivery
 
@@ -234,6 +234,13 @@ Once an operator's key has paired a device, it gets a `request` each time a key 
 - These count in the burst limit (section 6), since anyone can make a key to send a request.
 
 A tap opens the app's Access requests screen when the operator's key is logged in in the app, and the administration page in the browser otherwise.
+
+A member can also accept the request of a key it follows, with one of its invitations, and becomes its sponsor. Its devices get a `vouch` when such a request is sent, whatever the key's settings, if it has an invitation it can use:
+
+- `author` is the key that asks, with its `name` and `picture`. There is no `content`: the request's message is for the operator.
+- An operator's key gets the `request` only. The rules on withdrawn requests and on the burst limit are the same.
+
+A tap opens `<origin>/account/sponsorship` in the browser, where the member answers.
 
 ## 11. Writing on the relay
 

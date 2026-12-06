@@ -27,6 +27,10 @@ enum PayloadType {
   /// (docs/protocol.md, section 10).
   request,
 
+  /// An access request from a key that one of this device's members follows,
+  /// and can sponsor (docs/protocol.md, section 10).
+  vouch,
+
   /// A type this version of the app does not know yet.
   unknown;
 

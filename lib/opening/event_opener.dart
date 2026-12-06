@@ -223,14 +223,20 @@ class EventOpener extends ChangeNotifier {
     PayloadType.dm || PayloadType.dmReaction => openMessages(),
     PayloadType.mail => openMail(),
     PayloadType.request => openAdmin(),
+    PayloadType.vouch => openSponsorship(),
     _ => openEvent(payload.link),
   };
 
   /// The website's administration page, where an operator answers access
   /// requests.
-  Future<bool> openAdmin() async {
+  Future<bool> openAdmin() => _openSite('/account/admin');
+
+  /// The website's sponsorship page, where a member sponsors a key it follows.
+  Future<bool> openSponsorship() => _openSite('/account/sponsorship');
+
+  Future<bool> _openSite(String path) async {
     final site = this.site?.call();
-    return site != null && await _launch(site.replace(path: '/account/admin'));
+    return site != null && await _launch(site.replace(path: path));
   }
 
   /// A key's profile, in the app that claims `nostr:` links when it is the

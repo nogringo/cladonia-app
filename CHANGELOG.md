@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- You are notified when someone you follow asks for a Cladonia account and you have an invitation to use. A tap opens the website's sponsorship page, where you can sponsor them.
+
 ## [0.6.0] - 2026-12-04
 
 ### Added

@@ -752,11 +752,17 @@ abstract class AppLocalizations {
   /// **'Open the app to see when you can ask again.'**
   String get notifyRefusalBody;
 
-  /// Notification title, for an operator of the server: a key without an account sent an access request. The request's message shows under it.
+  /// Notification title, for an operator of the server or a member: a key without an account sent an access request. The request's message shows under it, or notifyVouchBody for a member who follows the key.
   ///
   /// In en, this message translates to:
   /// **'{name} asks for an account'**
   String notifyRequest(String name);
+
+  /// Notification text under notifyRequest, for a member who follows the key that asks for an account.
+  ///
+  /// In en, this message translates to:
+  /// **'You follow this person: you can sponsor them with one of your invitations.'**
+  String get notifyVouchBody;
 
   /// Notification title for a type this version of the app does not know.
   ///

@@ -255,6 +255,15 @@ void main() {
     expect(await unpaired.open(_payload(PayloadType.request)), isFalse);
   });
 
+  test("a request a member can sponsor opens the website's page", () async {
+    final open = await opener(site: Uri.parse('https://cladonia.net'));
+    expect(await open.open(_payload(PayloadType.vouch)), isTrue);
+    expect(
+      launcher.launched.single,
+      Uri.parse('https://cladonia.net/account/sponsorship'),
+    );
+  });
+
   group('a profile', () {
     final npub = npubOf('cd' * 32);
 

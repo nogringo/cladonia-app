@@ -255,6 +255,12 @@ void main() {
     expect(unnamed.title, endsWith(' demande un compte'));
   });
 
+  test('a member hears that someone they follow asks for an account', () {
+    final asked = _en(_payload(PayloadType.vouch));
+    expect(asked.title, 'Carol asks for an account');
+    expect(asked.body, startsWith('You follow this person'));
+  });
+
   group('a row of the list for one note', () {
     final dave = 'dd' * 32;
     final erin = 'ee' * 32;

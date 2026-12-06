@@ -421,6 +421,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get notifyVouchBody =>
+      'You follow this person: you can sponsor them with one of your invitations.';
+
+  @override
   String get notifyUnknown => 'New notification';
 
   @override
