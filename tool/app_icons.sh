@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-for f in icon-rounded icon-macos foreground monochrome; do
+for f in icon-rounded icon-square icon-macos foreground monochrome; do
   rsvg-convert -w 1024 -h 1024 "assets/icon/$f.svg" -o "assets/icon/$f.png"
 done
 

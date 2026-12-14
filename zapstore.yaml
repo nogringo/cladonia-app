@@ -24,7 +24,7 @@ tags:
   - notifications
   - unifiedpush
 supported_nips: ["01", "19", "21", "46", "49", "55", "98"]
-icon: assets/icon/icon-rounded.png
+icon: assets/icon/icon-square.png
 images:
   - docs/screenshots/notifications.png
   - docs/screenshots/home.png
