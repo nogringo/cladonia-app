@@ -66,6 +66,41 @@ gchar* BundledIcon(const gchar* name) {
                           "icon", name, nullptr);
 }
 
+// An AppImage runs from a new mount at each launch: what outlives the app must
+// name the AppImage file itself. APPIMAGE alone could come from another
+// AppImage that launched this copy.
+const gchar* AppImage() {
+  const gchar* appimage = g_getenv("APPIMAGE");
+  const gchar* appdir = g_getenv("APPDIR");
+  if (appimage == nullptr || appdir == nullptr) {
+    return nullptr;
+  }
+  g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
+  return executable != nullptr && g_str_has_prefix(executable, appdir)
+             ? appimage
+             : nullptr;
+}
+
+// The icon named by the desktop entries, copied out of an AppImage.
+gchar* EntryIcon(const gchar* bundled) {
+  if (bundled == nullptr || AppImage() == nullptr) {
+    return g_strdup(bundled);
+  }
+  gchar* path =
+      g_build_filename(g_get_user_data_dir(), "icons", "hicolor", "256x256",
+                       "apps", APPLICATION_ID ".png", nullptr);
+  g_autofree gchar* directory = g_path_get_dirname(path);
+  g_mkdir_with_parents(directory, 0700);
+  g_autoptr(GFile) source = g_file_new_for_path(bundled);
+  g_autoptr(GFile) target = g_file_new_for_path(path);
+  if (!g_file_copy(source, target, G_FILE_COPY_OVERWRITE, nullptr, nullptr,
+                   nullptr, nullptr)) {
+    g_free(path);
+    return g_strdup(bundled);
+  }
+  return path;
+}
+
 gchar* AutostartPath() {
   return g_build_filename(g_get_user_config_dir(), "autostart",
                           APPLICATION_ID ".desktop", nullptr);
@@ -96,6 +131,9 @@ std::string ExecArgument(const gchar* path) {
 }
 
 std::string Executable() {
+  if (const gchar* appimage = AppImage()) {
+    return ExecArgument(appimage);
+  }
   g_autofree gchar* executable = g_file_read_link("/proc/self/exe", nullptr);
   return ExecArgument(executable != nullptr ? executable : "cladonia");
 }
@@ -200,11 +238,12 @@ void SetLabel(GtkWidget* item, FlValue* texts, const gchar* key) {
 DesktopShell::DesktopShell(GtkWindow* window, FlBinaryMessenger* messenger)
     : window_(window),
       icon_(BundledIcon("app.png")),
-      unread_icon_(BundledIcon("app-unread.png")) {
+      unread_icon_(BundledIcon("app-unread.png")),
+      entry_icon_(EntryIcon(icon_)) {
   if (icon_ != nullptr) {
     gtk_window_set_icon_from_file(window_, icon_, nullptr);
   }
-  RegisterLinkScheme(icon_);
+  RegisterLinkScheme(entry_icon_);
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   channel_ = fl_method_channel_new(messenger, "cladonia/desktop",
@@ -228,7 +267,7 @@ DesktopShell::DesktopShell(GtkWindow* window, FlBinaryMessenger* messenger)
   gtk_menu_shell_append(shell, gtk_separator_menu_item_new());
   gtk_menu_shell_append(shell, quit_item_);
   gtk_widget_show_all(menu_);
-  ShowLoginItem(LoginItemEnabled(icon_));
+  ShowLoginItem(LoginItemEnabled(entry_icon_));
 
   if (icon_ != nullptr) {
     indicator_ = CreateIndicator(icon_);
@@ -260,6 +299,7 @@ DesktopShell::~DesktopShell() {
   g_clear_object(&channel_);
   g_free(icon_);
   g_free(unread_icon_);
+  g_free(entry_icon_);
 }
 
 // A StatusNotifierWatcher shows the indicator: KDE, or GNOME with its
@@ -326,12 +366,12 @@ void DesktopShell::OnMethodCall(FlMethodChannel* channel, FlMethodCall* call,
   } else if (strcmp(method, "showWindow") == 0) {
     self->OpenWindow();
   } else if (strcmp(method, "loginItem") == 0) {
-    result = fl_value_new_bool(LoginItemEnabled(self->icon_));
+    result = fl_value_new_bool(LoginItemEnabled(self->entry_icon_));
   } else if (strcmp(method, "setLoginItem") == 0) {
     bool wanted = args != nullptr &&
                   fl_value_get_type(args) == FL_VALUE_TYPE_BOOL &&
                   fl_value_get_bool(args);
-    bool enabled = SetLoginItem(wanted, self->icon_);
+    bool enabled = SetLoginItem(wanted, self->entry_icon_);
     self->ShowLoginItem(enabled);
     result = fl_value_new_bool(enabled);
   } else {
@@ -356,7 +396,7 @@ void DesktopShell::OnOpen(GtkMenuItem* item, gpointer user_data) {
 void DesktopShell::OnLoginToggled(GtkCheckMenuItem* item, gpointer user_data) {
   auto* self = static_cast<DesktopShell*>(user_data);
   self->ShowLoginItem(
-      SetLoginItem(gtk_check_menu_item_get_active(item), self->icon_));
+      SetLoginItem(gtk_check_menu_item_get_active(item), self->entry_icon_));
 }
 
 void DesktopShell::OnQuit(GtkMenuItem* item, gpointer user_data) {

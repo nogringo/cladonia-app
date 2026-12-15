@@ -51,6 +51,7 @@ class DesktopShell {
   gulong login_handler_ = 0;
   gchar* icon_ = nullptr;
   gchar* unread_icon_ = nullptr;
+  gchar* entry_icon_ = nullptr;
   GDBusConnection* system_bus_ = nullptr;
   guint sleep_subscription_ = 0;
 };

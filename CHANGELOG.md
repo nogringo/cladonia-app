@@ -4,6 +4,12 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- A macOS version: each GitHub release has a disk image, signed and notarized by Apple, for Macs with macOS 12 or later.
+- A Windows installer next to the zip in each GitHub release. It installs the app for the current user, without administrator rights, and adds it to the Start menu. Before an update or an uninstall it quits the app if it is running, and the uninstaller removes the launch at login and the `cladonia://` links the app registered.
+- A Linux AppImage next to the archive in each GitHub release, with the same requirements. Launch at login and `cladonia://` links name the AppImage file, so move it where you keep it, then start it once from there.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added

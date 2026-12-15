@@ -13,13 +13,29 @@ keyPassword=<password>
 
 Android refuses an update signed with another key, and Zapstore binds the listing to this one: keep the keystore and its passwords safe.
 
+## The Apple signing secrets
+
+The Mac app is signed with a Developer ID Application certificate, then Apple notarizes the disk image. The workflow takes them from these repository secrets:
+
+- `APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64`: the certificate with its private key, exported from Keychain Access as a `.p12` file, in base64: `base64 -i certificate.p12 | gh secret set APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64`.
+- `APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD`: the password given at the export.
+- `APPLE_ID`: the Apple Account of the developer team.
+- `APPLE_APP_SPECIFIC_PASSWORD`: an app-specific password for that account, made at [account.apple.com](https://account.apple.com) under Sign-In and Security.
+- `APPLE_TEAM_ID`: the team's ID, the ten characters in parentheses in the certificate's name.
+
+A Developer ID certificate lasts five years. Before it expires, make a new one and replace the first two secrets. Apps already signed keep working, since their signature carries a secure timestamp.
+
 ## A new version
 
 1. In [CHANGELOG.md](../CHANGELOG.md), move the notes under `[Unreleased]` to a new `## [<version>] - <date>` section, and add its comparison link at the bottom. The Release workflow takes the release notes from that section, and stops when it is missing or empty.
 2. Raise `version` in `pubspec.yaml`, the build number too. The workflow stops when the tag does not match it.
 3. Commit, push, then push the tag `v<version>`.
 
-The Release workflow runs CI's checks, builds a universal APK and an arm64 one with the keystore from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets, a Windows zip (with the Visual C++ runtime beside the app) and a Linux archive (built on Ubuntu 22.04, so that it runs where glibc is 2.35 or later), and attaches them all to a GitHub release. The Windows and Linux builds are not signed.
+The Release workflow runs CI's checks, builds a universal APK and an arm64 one with the keystore from the `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets, a Windows installer and zip (with the Visual C++ runtime beside the app), a macOS disk image signed and notarized with the Apple secrets below, and a Linux archive and AppImage (built on Ubuntu 22.04, so that they run where glibc is 2.35 or later), and attaches them all to a GitHub release. The Windows and Linux builds are not signed. The workflow stops when a signing secret is missing.
+
+The Windows installer is made by Inno Setup from [windows/installer.iss](../windows/installer.iss). Its `AppId` ties updates and the uninstaller to the app: it must never change. The workflow installs and uninstalls it silently before publishing.
+
+The AppImage is made by appimagetool 1.9.1 with the type2 runtime 20251108, both downloaded from their GitHub releases and checked against their SHA-256 in the workflow: to move to newer ones, change each URL and its checksum together.
 
 ## Zapstore
 

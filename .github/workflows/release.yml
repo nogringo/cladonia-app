@@ -115,18 +115,141 @@ jobs:
       - run: flutter build windows --release
 
       # The Visual C++ runtime goes along, since not every Windows has it.
+      - name: Add the Visual C++ runtime
+        run: |
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:SystemRoot\System32\$dll" build\windows\x64\runner\Release
+          }
+
       - name: Make the zip
         run: |
           Copy-Item -Recurse build\windows\x64\runner\Release Cladonia
-          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
-            Copy-Item "$env:SystemRoot\System32\$dll" Cladonia
-          }
           Compress-Archive -Path Cladonia -DestinationPath "cladonia-$env:GITHUB_REF_NAME-windows-x64.zip"
+
+      # Inno Setup comes with the runner image.
+      - name: Make the installer
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp `
+            "/DAppVersion=$($env:GITHUB_REF_NAME.TrimStart('v'))" `
+            "/DBuildDir=$pwd\build\windows\x64\runner\Release" `
+            "/O$pwd" "/Fcladonia-$env:GITHUB_REF_NAME-windows-x64-setup" `
+            windows\installer.iss
+
+      - name: Check that the installer installs and uninstalls
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Cladonia"
+          Start-Process -Wait ".\cladonia-$env:GITHUB_REF_NAME-windows-x64-setup.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES'
+          if (-not (Test-Path "$app\cladonia.exe")) { throw "cladonia.exe is not in $app" }
+          Start-Process -Wait "$app\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES'
+          # The uninstaller hands over to a copy of itself and returns at once.
+          for ($i = 0; (Test-Path "$app\cladonia.exe") -and $i -lt 60; $i++) { Start-Sleep 1 }
+          if (Test-Path "$app\cladonia.exe") { throw "cladonia.exe is still in $app" }
 
       - uses: actions/upload-artifact@v7
         with:
           name: windows
-          path: cladonia-*.zip
+          path: |
+            cladonia-*.zip
+            cladonia-*.exe
+
+  macos:
+    needs: [ci, notes]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Import the Developer ID certificate
+        env:
+          APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64 }}
+          APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64 APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD \
+            APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The $name secret is missing: the Mac app could not be signed and notarized"
+              exit 1
+            fi
+          done
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -base64 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$APPLE_DEVELOPER_ID_APPLICATION_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$keychain"
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application/ { print $2; exit }')
+          if [ -z "$identity" ]; then
+            echo "::error::The certificate holds no Developer ID Application identity"
+            exit 1
+          fi
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache: true
+
+      - run: flutter build macos --release
+
+      # Signed again, inside out: notarization wants the hardened runtime and a
+      # secure timestamp everywhere, and no get-task-allow entitlement.
+      - name: Sign the app
+        run: |
+          app=build/macos/Build/Products/Release/Cladonia.app
+          sign() { codesign --force --timestamp --options runtime --sign "$SIGNING_IDENTITY" "$@"; }
+          find "$app/Contents" -depth \( -name '*.framework' -o -name '*.dylib' -o -name '*.xpc' -o -name '*.app' \) -print0 |
+            while IFS= read -r -d '' code; do sign "$code"; done
+          sign --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+
+      - name: Make the disk image
+        run: |
+          mkdir "$RUNNER_TEMP/dmg"
+          ditto build/macos/Build/Products/Release/Cladonia.app "$RUNNER_TEMP/dmg/Cladonia.app"
+          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          dmg="cladonia-$GITHUB_REF_NAME-macos.dmg"
+          # hdiutil now and then finds the disk busy on GitHub's runners.
+          for attempt in 1 2 3; do
+            hdiutil create -volname Cladonia -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO "$dmg" && break
+            [ "$attempt" = 3 ] && exit 1
+            sleep 10
+          done
+          codesign --timestamp --sign "$SIGNING_IDENTITY" "$dmg"
+
+      # Apple's verdict is read from the JSON, with its log when it refuses.
+      - name: Notarize the disk image
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          dmg="cladonia-$GITHUB_REF_NAME-macos.dmg"
+          result="$RUNNER_TEMP/notarization.json"
+          credentials=(--apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID")
+          xcrun notarytool submit "$dmg" "${credentials[@]}" --wait --output-format json > "$result" || true
+          cat "$result"
+          if [ "$(jq -r '.status // empty' "$result" 2>/dev/null)" != Accepted ]; then
+            id=$(jq -r '.id // empty' "$result" 2>/dev/null || true)
+            if [ -n "$id" ]; then xcrun notarytool log "$id" "${credentials[@]}"; fi
+            echo "::error::Apple did not notarize the disk image"
+            exit 1
+          fi
+          xcrun stapler staple "$dmg"
+          spctl --assess --type open --context context:primary-signature --verbose=2 "$dmg"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos
+          path: cladonia-*.dmg
 
   linux:
     needs: [ci, notes]
@@ -154,13 +277,45 @@ jobs:
           mv build/linux/x64/release/bundle cladonia
           tar -czf "cladonia-$GITHUB_REF_NAME-linux-x64.tar.gz" cladonia
 
+      # appimagetool and the runtime it puts in front of the app, pinned by checksum.
+      - name: Make the AppImage
+        run: |
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          curl -fsSL -o runtime https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          sha256sum -c <<'EOF'
+          ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  appimagetool
+          2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  runtime
+          EOF
+          chmod +x appimagetool
+          ./appimagetool --appimage-extract > /dev/null
+
+          cp -r cladonia Cladonia.AppDir
+          ln -s cladonia Cladonia.AppDir/AppRun
+          cp assets/icon/app.png Cladonia.AppDir/net.cladonia.app.png
+          ln -s net.cladonia.app.png Cladonia.AppDir/.DirIcon
+          cat > Cladonia.AppDir/net.cladonia.app.desktop <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Cladonia
+          Comment=Nostr notifications
+          Exec=cladonia %u
+          Icon=net.cladonia.app
+          Terminal=false
+          Categories=Network;
+          MimeType=x-scheme-handler/cladonia;
+          EOF
+
+          ARCH=x86_64 squashfs-root/AppRun --runtime-file runtime Cladonia.AppDir "cladonia-$GITHUB_REF_NAME-linux-x64.AppImage"
+
       - uses: actions/upload-artifact@v7
         with:
           name: linux
-          path: cladonia-*.tar.gz
+          path: |
+            cladonia-*.tar.gz
+            cladonia-*.AppImage
 
   release:
-    needs: [android, windows, linux]
+    needs: [android, windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -12,9 +12,9 @@ Get notified when someone replies to you, mentions you, zaps you or sends you a 
 ## Install
 
 - **Android**: get it from [Zapstore](https://zapstore.dev/apps/net.cladonia.app). Each [GitHub release](https://github.com/nogringo/cladonia-app/releases) also has the APKs: `cladonia-v<version>-arm64.apk` for most phones, and `cladonia-v<version>.apk` for the others. Zapstore serves the same arm64 APK, so an app installed from one place updates from the other.
-- **Windows**: the GitHub releases after 0.5.0 have `cladonia-v<version>-windows-x64.zip`. Unzip it and run `cladonia.exe`. The app is not signed, so Windows may warn before its first launch.
-- **Linux**: the GitHub releases after 0.5.0 have `cladonia-v<version>-linux-x64.tar.gz`. Extract it and run `cladonia/cladonia`. It needs glibc 2.35 or later (Ubuntu 22.04 or later, for example) and a running Secret Service (GNOME Keyring or KWallet), where it keeps its keys. The tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without one, closing the window quits the app.
-- **macOS**: there is no download yet. Build the app from source (see [Development](#development)) until it comes signed and notarized from cladonia.net.
+- **Windows**: the GitHub releases after 0.7.0 have `cladonia-v<version>-windows-x64-setup.exe`, an installer that needs no administrator rights. Those after 0.5.0 have `cladonia-v<version>-windows-x64.zip`, to unzip and run `cladonia.exe` without installing. Neither is signed, so Windows may warn before the first launch.
+- **Linux**: the GitHub releases after 0.7.0 have `cladonia-v<version>-linux-x64.AppImage`: make it executable (`chmod +x`) and run it. Those after 0.5.0 have `cladonia-v<version>-linux-x64.tar.gz`, to extract and run `cladonia/cladonia`. Both need glibc 2.35 or later (Ubuntu 22.04 or later, for example) and a running Secret Service (GNOME Keyring or KWallet), where the app keeps its keys. The tray icon needs libayatana-appindicator and a desktop that shows tray icons (on GNOME, the AppIndicator extension). Without one, closing the window quits the app.
+- **macOS**: the GitHub releases after 0.7.0 have `cladonia-v<version>-macos.dmg`, signed and notarized by Apple. Open it and drag Cladonia to Applications. It needs macOS 12 or later, and does not update itself yet.
 - **iOS**: later.
 
 ## Documentation
