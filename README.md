@@ -25,7 +25,7 @@ Get notified when someone replies to you, mentions you, zaps you or sends you a 
 
 ## Development
 
-Requirements: Flutter 3.50.1 (the version CI uses), and for each platform its usual tools (Android Studio or the Android SDK with Java 17, Xcode for macOS, Visual Studio with its C++ desktop workload for Windows). On Linux, the build also needs the GTK 3 and libsecret development packages: `sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev` on Debian or Ubuntu.
+Requirements: Flutter 3.50.2 (the version CI uses), and for each platform its usual tools (Android Studio or the Android SDK with Java 17, Xcode for macOS, Visual Studio with its C++ desktop workload for Windows). On Linux, the build also needs the GTK 3 and libsecret development packages: `sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev libsecret-1-dev` on Debian or Ubuntu.
 
 ```sh
 flutter pub get
