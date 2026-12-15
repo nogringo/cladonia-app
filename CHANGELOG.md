@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- The macOS disk image opens on a window laid out for the install: Cladonia on the left, an arrow, and Applications on the right.
+
 ## [0.8.0] - 2026-12-15
 
 ### Added

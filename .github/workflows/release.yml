@@ -211,18 +211,16 @@ jobs:
           sign --entitlements macos/Runner/Release.entitlements "$app"
           codesign --verify --deep --strict --verbose=2 "$app"
 
+      # dmgbuild 2 needs Python 3.11 or later.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
       - name: Make the disk image
         run: |
-          mkdir "$RUNNER_TEMP/dmg"
-          ditto build/macos/Build/Products/Release/Cladonia.app "$RUNNER_TEMP/dmg/Cladonia.app"
-          ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          pip install 'dmgbuild[badge_icons]==2.0.0'
           dmg="cladonia-$GITHUB_REF_NAME-macos.dmg"
-          # hdiutil now and then finds the disk busy on GitHub's runners.
-          for attempt in 1 2 3; do
-            hdiutil create -volname Cladonia -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO "$dmg" && break
-            [ "$attempt" = 3 ] && exit 1
-            sleep 10
-          done
+          dmgbuild -s macos/dmg.py -D app=build/macos/Build/Products/Release/Cladonia.app Cladonia "$dmg"
           codesign --timestamp --sign "$SIGNING_IDENTITY" "$dmg"
 
       # Apple's verdict is read from the JSON, with its log when it refuses.
