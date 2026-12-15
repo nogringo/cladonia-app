@@ -7,6 +7,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Changed
 
 - The macOS disk image opens on a window laid out for the install: Cladonia on the left, an arrow, and Applications on the right.
+- A remote signer shows the Cladonia icon next to the app's name, as it now comes with the connection request.
 
 ## [0.8.0] - 2026-12-15
 

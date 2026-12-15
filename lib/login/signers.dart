@@ -34,6 +34,7 @@ const _relayAuthKind = 22242;
 const _metadata = Nip46ClientMetadata(
   name: 'Cladonia',
   url: 'https://cladonia.net',
+  image: 'https://cladonia.net/icon.png',
   perms: _permissions,
 );
 
