@@ -4,6 +4,8 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-15
+
 ### Added
 
 - A macOS version: each GitHub release has a disk image, signed and notarized by Apple, for Macs with macOS 12 or later.
@@ -107,7 +109,8 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified once your account is open.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/nogringo/cladonia-app/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/nogringo/cladonia-app/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/nogringo/cladonia-app/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nogringo/cladonia-app/compare/v0.4.0...v0.5.0
