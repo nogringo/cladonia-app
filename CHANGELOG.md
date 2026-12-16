@@ -15,6 +15,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 ### Fixed
 
 - In a small window, such as the one the macOS app opens with, the remote signer login hid the bunker address field below the visible part of the dialog, leaving its heading with nothing under it. The field now opens from "I have a bunker address", with its own Connect button, and the dialog scrolls to it.
+- On macOS, a dialog dimmed the window except its title bar, which stayed light above it.
 
 ## [0.8.0] - 2026-12-15
 

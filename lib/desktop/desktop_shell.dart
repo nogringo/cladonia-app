@@ -35,11 +35,23 @@ class LoginItemSetting extends ValueNotifier<bool?> {
 class DesktopShell implements LoginItem {
   static const _channel = MethodChannel('cladonia/desktop');
 
-  /// [onWake] runs when the computer wakes from sleep.
-  void listen({required void Function() onWake}) =>
-      _channel.setMethodCallHandler((call) async {
-        if (call.method == 'woke') onWake();
-      });
+  /// [onWake] runs when the computer wakes from sleep, [onTitleBar] when the
+  /// Mac title bar changes height, as it does in full screen.
+  void listen({
+    required void Function() onWake,
+    required void Function(double height) onTitleBar,
+  }) => _channel.setMethodCallHandler((call) async {
+    switch (call.method) {
+      case 'woke':
+        onWake();
+      case 'titleBar':
+        onTitleBar((call.arguments as num).toDouble());
+    }
+  });
+
+  /// The height of the Mac title bar, which the window draws over the app.
+  Future<double> titleBarHeight() async =>
+      (await _channel.invokeMethod<num>('titleBar'))?.toDouble() ?? 0;
 
   /// The menu's items, in the user's language.
   Future<void> setTexts({

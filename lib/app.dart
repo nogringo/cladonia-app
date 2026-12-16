@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import 'admin/admin_screen.dart';
 import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'desktop/desktop_shell.dart';
+import 'desktop/title_bar.dart';
 import 'history/history_controller.dart';
 import 'history/seen_mark.dart';
 import 'joining/joining_controller.dart';
@@ -37,6 +39,7 @@ class CladoniaApp extends StatefulWidget {
     required this.pictures,
     required this.language,
     this.loginItem,
+    this.titleBar,
     this.onLink,
     this.links,
   });
@@ -56,6 +59,9 @@ class CladoniaApp extends StatefulWidget {
 
   /// Set on a computer.
   final LoginItemSetting? loginItem;
+
+  /// The height of the Mac title bar, which the window draws over the app.
+  final ValueListenable<double>? titleBar;
 
   /// Runs for each `cladonia://` link, such as to show a window closed to the
   /// menu bar.
@@ -142,20 +148,26 @@ class _CladoniaAppState extends State<CladoniaApp> {
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => AnnotatedRegion(
-          value: _navigationBarStyle(Theme.of(context).brightness),
-          child: ShowPictures(
-            setting: widget.pictures,
-            child: IncomingLinks(
-              accounts: widget.accounts,
-              navigatorKey: _navigator,
-              messengerKey: _messenger,
-              links: widget.links,
-              onLink: widget.onLink,
-              child: child!,
+        builder: (context, child) {
+          final app = AnnotatedRegion(
+            value: _navigationBarStyle(Theme.of(context).brightness),
+            child: ShowPictures(
+              setting: widget.pictures,
+              child: IncomingLinks(
+                accounts: widget.accounts,
+                navigatorKey: _navigator,
+                messengerKey: _messenger,
+                links: widget.links,
+                onLink: widget.onLink,
+                child: child!,
+              ),
             ),
-          ),
-        ),
+          );
+          return switch (widget.titleBar) {
+            final height? => TitleBarInset(height: height, child: app),
+            null => app,
+          };
+        },
         home: HomeScreen(
           accounts: widget.accounts,
           delivery: widget.delivery,

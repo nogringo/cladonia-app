@@ -102,7 +102,11 @@ Future<void> main(List<String> args) async {
     unawaited(parts.notifier.relabel());
     unawaited(channels.languageChanged());
   });
-  if (shell != null) _showInShell(shell, unread, channels, language);
+  final titleBar =
+      shell != null && defaultTargetPlatform == TargetPlatform.macOS
+      ? ValueNotifier(await shell.titleBarHeight())
+      : null;
+  if (shell != null) _showInShell(shell, unread, channels, language, titleBar);
   final pictures = PicturesSetting(parts.device);
   await pictures.load();
   final loginItem = shell == null ? null : LoginItemSetting(shell);
@@ -128,6 +132,7 @@ Future<void> main(List<String> args) async {
       pictures: pictures,
       language: language,
       loginItem: loginItem,
+      titleBar: titleBar,
       onLink: shell == null ? null : () => unawaited(shell.showWindow()),
     ),
   );
@@ -138,6 +143,7 @@ void _showInShell(
   Unread unread,
   ChannelController channels,
   LanguageSetting language,
+  ValueNotifier<double>? titleBar,
 ) {
   void sendTexts() {
     final l10n = language.texts();
@@ -161,7 +167,10 @@ void _showInShell(
     ..addListener(show);
   // Kept for the life of the app, like the window it follows.
   AppLifecycleListener(onResume: unread.seen);
-  shell.listen(onWake: channels.woke);
+  shell.listen(
+    onWake: channels.woke,
+    onTitleBar: (height) => titleBar?.value = height,
+  );
 }
 
 /// The engine of the Android foreground service that keeps the connection

@@ -11,7 +11,8 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
-    // The title bar takes the app's background, and the app bar below names the screen.
+    // The app draws under the title bar, so that a dialog's barrier dims it too.
+    styleMask.insert(.fullSizeContentView)
     titlebarAppearsTransparent = true
     titlebarSeparatorStyle = .none
     titleVisibility = .hidden
@@ -35,6 +36,48 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     shell?.hideWindow()
     return false
+  }
+
+  func windowDidEnterFullScreen(_ notification: Notification) {
+    shell?.titleBarChanged()
+  }
+
+  func windowDidExitFullScreen(_ notification: Notification) {
+    shell?.titleBarChanged()
+  }
+
+  // The app's view under the title bar takes its double click, so the system never acts on it.
+  override func sendEvent(_ event: NSEvent) {
+    if event.type == .leftMouseDown && event.clickCount == 2 && isInTitleBar(event) {
+      performTitleBarDoubleClick()
+    }
+    super.sendEvent(event)
+  }
+
+  /// Off the window buttons.
+  private func isInTitleBar(_ event: NSEvent) -> Bool {
+    guard let content = contentView, event.locationInWindow.y > contentLayoutRect.maxY else { return false }
+    return content.superview?.hitTest(event.locationInWindow)?.isDescendant(of: content) == true
+  }
+
+  /// The action chosen in System Settings, as AppKit reads it for its own title bar. Firefox does
+  /// the same (bug 1928041): Fill, from macOS 15, has no public API.
+  private func performTitleBarDoubleClick() {
+    let zoomFill = NSSelectorFromString("_zoomFill:")
+    if MainFlutterWindow.appKitFlag("_shouldFillOnDoubleClick") == true && responds(to: zoomFill) {
+      perform(zoomFill, with: nil)
+    } else if MainFlutterWindow.appKitFlag("_shouldZoomOnDoubleClick") ?? true {
+      performZoom(nil)
+    } else if MainFlutterWindow.appKitFlag("_shouldMiniaturizeOnDoubleClick") == true {
+      performMiniaturize(nil)
+    }
+  }
+
+  private static func appKitFlag(_ name: String) -> Bool? {
+    let selector = NSSelectorFromString(name)
+    guard let method = class_getClassMethod(NSWindow.self, selector) else { return nil }
+    typealias Getter = @convention(c) (AnyClass, Selector) -> Bool
+    return unsafeBitCast(method_getImplementation(method), to: Getter.self)(NSWindow.self, selector)
   }
 }
 
@@ -118,6 +161,15 @@ final class DesktopShell: NSObject, NSMenuDelegate {
     channel.invokeMethod("woke", arguments: nil)
   }
 
+  /// Full screen shows the title bar only on demand, over the app.
+  private var titleBarHeight: Double {
+    window.styleMask.contains(.fullScreen) ? 0 : window.frame.height - window.contentLayoutRect.height
+  }
+
+  func titleBarChanged() {
+    channel.invokeMethod("titleBar", arguments: titleBarHeight)
+  }
+
   @objc private func openWindow() {
     showWindow()
   }
@@ -179,6 +231,8 @@ final class DesktopShell: NSObject, NSMenuDelegate {
     case "showWindow":
       showWindow()
       result(nil)
+    case "titleBar":
+      result(titleBarHeight)
     case "loginItem":
       result(loginItemEnabled)
     case "setLoginItem":
