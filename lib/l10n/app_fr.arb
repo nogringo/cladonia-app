@@ -26,7 +26,7 @@
   "loginWaitingSigner": "En attente de votre signataire...",
   "loginCodeExpired": "Aucun signataire n'a répondu à ce code.",
   "loginNewCode": "Afficher un nouveau code",
-  "loginBunkerTitle": "Ou collez une adresse bunker",
+  "loginHaveBunker": "J'ai une adresse bunker",
   "loginBunkerLabel": "Adresse bunker://",
   "loginNotBunker": "Ce n'est pas une adresse bunker://.",
   "loginApproval": "Votre signataire vous demande d'approuver cette connexion.",

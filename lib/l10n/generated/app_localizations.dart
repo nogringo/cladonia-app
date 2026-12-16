@@ -251,11 +251,11 @@ abstract class AppLocalizations {
   /// **'Show a new code'**
   String get loginNewCode;
 
-  /// Heading of the bunker field, below the nostrconnect code.
+  /// Button below the nostrconnect code that shows the bunker field.
   ///
   /// In en, this message translates to:
-  /// **'Or paste a bunker address'**
-  String get loginBunkerTitle;
+  /// **'I have a bunker address'**
+  String get loginHaveBunker;
 
   /// Label of the bunker field.
   ///

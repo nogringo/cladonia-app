@@ -104,9 +104,9 @@
   "@loginNewCode": {
     "description": "Button that replaces a nostrconnect code that timed out or was used."
   },
-  "loginBunkerTitle": "Or paste a bunker address",
-  "@loginBunkerTitle": {
-    "description": "Heading of the bunker field, below the nostrconnect code."
+  "loginHaveBunker": "I have a bunker address",
+  "@loginHaveBunker": {
+    "description": "Button below the nostrconnect code that shows the bunker field."
   },
   "loginBunkerLabel": "bunker:// address",
   "@loginBunkerLabel": {

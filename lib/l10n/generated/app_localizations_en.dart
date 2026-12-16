@@ -91,7 +91,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginNewCode => 'Show a new code';
 
   @override
-  String get loginBunkerTitle => 'Or paste a bunker address';
+  String get loginHaveBunker => 'I have a bunker address';
 
   @override
   String get loginBunkerLabel => 'bunker:// address';

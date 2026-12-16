@@ -50,6 +50,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The test font is wider than the app's, and the dialog scrolls at 800x600.
+  Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.pump();
+    await tester.tap(finder);
+    await tester.pump();
+  }
+
+  // Its spinner never settles while it waits for a signer.
+  Future<void> openRemoteSigner(WidgetTester tester) async {
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remote signer'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> openBunker(WidgetTester tester) async {
+    await openRemoteSigner(tester);
+    await tapVisible(tester, find.text('I have a bunker address'));
+  }
+
   Finder inDialog(String text) =>
       find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
 
@@ -118,9 +140,10 @@ void main() {
   testWidgets('a remote signer that answers the code logs in', (tester) async {
     answerLogin();
     await app.start(tester);
-    await choose(tester, 'Remote signer');
+    await openRemoteSigner(tester);
 
     expect(find.text('Waiting for your signer...'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
     app.signers.accept(app.signers.invitations.single, keyLogin(_secret));
     await tester.pumpAndSettle();
 
@@ -131,16 +154,15 @@ void main() {
     answerLogin();
     app.signers.next = keyLogin(_secret);
     await app.start(tester);
-    await choose(tester, 'Remote signer');
+    await openBunker(tester);
 
     await tester.enterText(find.byType(TextField), 'nostrconnect://nope');
-    await tester.tap(inDialog('Connect'));
-    await tester.pump();
+    await tapVisible(tester, inDialog('Connect'));
     expect(find.text('This is not a bunker:// address.'), findsOneWidget);
 
     const bunker = 'bunker://abc?relay=wss%3A%2F%2Frelay.example';
     await tester.enterText(find.byType(TextField), bunker);
-    await tester.tap(inDialog('Connect'));
+    await tapVisible(tester, inDialog('Connect'));
     await tester.pumpAndSettle();
 
     expect(app.signers.bunkerUrls, [bunker]);
@@ -183,11 +205,10 @@ void main() {
       originalMessage: 'Permission denied for sign_event:27235',
     );
     await app.start(tester);
-    await choose(tester, 'Remote signer');
+    await openBunker(tester);
 
     await tester.enterText(find.byType(TextField), 'bunker://abc');
-    await tester.tap(inDialog('Connect'));
-    await tester.pumpAndSettle();
+    await tapVisible(tester, inDialog('Connect'));
 
     expect(
       find.text(
