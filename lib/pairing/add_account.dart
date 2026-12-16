@@ -34,21 +34,21 @@ Future<void> addAccount(
 ) async {
   final signerApp = await accounts.signers.hasSignerApp();
   if (!context.mounted) return;
-  final l10n = AppLocalizations.of(context);
-  final way = await showModalBottomSheet<_Way>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    builder: (context) {
-      final theme = Theme.of(context);
-      Widget option(_Way way, IconData icon, String title, [String? help]) =>
-          ListTile(
-            leading: Icon(icon),
-            title: Text(title),
-            subtitle: help == null ? null : Text(help),
-            onTap: () => Navigator.of(context).pop(way),
-          );
-      return SafeArea(
+  final way = await switch (defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => showDialog<_Way>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(AppLocalizations.of(context).addAccount),
+        children: _ways(context, signerApp: signerApp),
+      ),
+    ),
+    _ => showModalBottomSheet<_Way>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -59,52 +59,19 @@ Future<void> addAccount(
                 child: Semantics(
                   header: true,
                   child: Text(
-                    l10n.addAccount,
-                    style: theme.textTheme.titleMedium,
+                    AppLocalizations.of(context).addAccount,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
               ),
-              if (signerApp)
-                option(
-                  _Way.signerApp,
-                  Icons.security,
-                  l10n.loginSignerApp,
-                  l10n.loginSignerAppHelp,
-                ),
-              option(
-                _Way.remoteSigner,
-                Icons.phonelink_lock,
-                l10n.loginRemote,
-                l10n.loginRemoteHelp,
-              ),
-              option(
-                _Way.privateKey,
-                Icons.key,
-                l10n.loginKey,
-                l10n.loginKeyLabel,
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.pairFromWebsite,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-              if (canScanQrCodes)
-                option(_Way.scan, Icons.qr_code_scanner, l10n.scanCode),
-              option(_Way.paste, Icons.content_paste, l10n.pasteLink),
+              ..._ways(context, signerApp: signerApp),
               const SizedBox(height: 8),
             ],
           ),
         ),
-      );
-    },
-  );
+      ),
+    ),
+  };
   if (way == null || !context.mounted) return;
   switch (way) {
     case _Way.signerApp:
@@ -122,4 +89,46 @@ Future<void> addAccount(
     case _Way.paste:
       await showPairingDialog(context, accounts);
   }
+}
+
+List<Widget> _ways(BuildContext context, {required bool signerApp}) {
+  final l10n = AppLocalizations.of(context);
+  final theme = Theme.of(context);
+  Widget option(_Way way, IconData icon, String title, [String? help]) =>
+      ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: help == null ? null : Text(help),
+        onTap: () => Navigator.of(context).pop(way),
+      );
+  return [
+    if (signerApp)
+      option(
+        _Way.signerApp,
+        Icons.security,
+        l10n.loginSignerApp,
+        l10n.loginSignerAppHelp,
+      ),
+    option(
+      _Way.remoteSigner,
+      Icons.phonelink_lock,
+      l10n.loginRemote,
+      l10n.loginRemoteHelp,
+    ),
+    option(_Way.privateKey, Icons.key, l10n.loginKey, l10n.loginKeyLabel),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          l10n.pairFromWebsite,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ),
+    if (canScanQrCodes) option(_Way.scan, Icons.qr_code_scanner, l10n.scanCode),
+    option(_Way.paste, Icons.content_paste, l10n.pasteLink),
+  ];
 }

@@ -10,6 +10,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 - A remote signer shows the Cladonia icon next to the app's name, as it now comes with the connection request.
 - When a signer refuses the login and says why, the error gives its reason, such as "Permission denied for sign_event:27235".
 - The remote signer login shows a spinner while it waits for the signer.
+- On macOS, Windows and Linux, the ways to add an account open in a dialog, instead of a sheet that rose from the bottom of the window.
 
 ### Fixed
 

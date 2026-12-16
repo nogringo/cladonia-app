@@ -103,6 +103,27 @@ void main() {
     expect((await app.store.logins())[_pubkey]!.login, isA<PrivateKeyLogin>());
   });
 
+  testWidgets('on desktop the ways to log in open in a dialog', (tester) async {
+    answerLogin();
+    await app.start(tester);
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomSheet), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SimpleDialog),
+        matching: find.text('Private key'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), Nsec(_secret).encode());
+    await tester.tap(inDialog('Log in'));
+    await tester.pumpAndSettle();
+
+    await expectPaired();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('an ncryptsec asks for its password', (tester) async {
     await app.start(tester);
     await choose(tester, 'Private key');
