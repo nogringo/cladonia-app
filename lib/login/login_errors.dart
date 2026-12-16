@@ -7,6 +7,9 @@ import '../protocol/api.dart';
 /// Why a login failed: at the signer, at the session, or at the pairing.
 String describeLoginError(AppLocalizations l10n, Exception error) =>
     switch (error) {
+      SignerRequestRejectedException(:final originalMessage?)
+          when originalMessage.trim().isNotEmpty =>
+        l10n.loginSignerRefusedBecause(originalMessage.trim()),
       SignerRequestRejectedException() ||
       SignerRequestCancelledException() => l10n.loginSignerRefused,
       SignerRequestFailedException(:final message) => l10n.loginSignerFailed(

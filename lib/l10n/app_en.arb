@@ -128,6 +128,15 @@
   "@loginSignerRefused": {
     "description": "Error when the signer said no."
   },
+  "loginSignerRefusedBecause": "Your signer refused the login: {reason}",
+  "@loginSignerRefusedBecause": {
+    "description": "Error when the signer said no and gave its reason, in its own words, often English.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "loginSignerFailed": "The signer did not sign the login: {reason}",
   "@loginSignerFailed": {
     "description": "Error when the signer gave no usable answer. The reason is in English.",

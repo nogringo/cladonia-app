@@ -8,6 +8,7 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 - The macOS disk image opens on a window laid out for the install: Cladonia on the left, an arrow, and Applications on the right.
 - A remote signer shows the Cladonia icon next to the app's name, as it now comes with the connection request.
+- When a signer refuses the login and says why, the error gives its reason, such as "Permission denied for sign_event:27235".
 
 ## [0.8.0] - 2026-12-15
 

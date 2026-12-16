@@ -109,6 +109,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginSignerRefused => 'Your signer refused the login.';
 
   @override
+  String loginSignerRefusedBecause(String reason) {
+    return 'Your signer refused the login: $reason';
+  }
+
+  @override
   String loginSignerFailed(String reason) {
     return 'The signer did not sign the login: $reason';
   }

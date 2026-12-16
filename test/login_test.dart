@@ -177,4 +177,24 @@ void main() {
     expect(find.text('No account yet'), findsOneWidget);
     expect(app.server.requests, isEmpty);
   });
+
+  testWidgets('a remote signer that refuses gives its reason', (tester) async {
+    app.signers.next = SignerRequestRejectedException(
+      originalMessage: 'Permission denied for sign_event:27235',
+    );
+    await app.start(tester);
+    await choose(tester, 'Remote signer');
+
+    await tester.enterText(find.byType(TextField), 'bunker://abc');
+    await tester.tap(inDialog('Connect'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'Your signer refused the login: Permission denied for sign_event:27235',
+      ),
+      findsOneWidget,
+    );
+    expect(app.server.requests, isEmpty);
+  });
 }

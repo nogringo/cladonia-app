@@ -32,6 +32,7 @@
   "loginApproval": "Votre signataire vous demande d'approuver cette connexion.",
   "loginApprovalLink": "Ouvrir la page d'approbation",
   "loginSignerRefused": "Votre signataire a refusé la connexion.",
+  "loginSignerRefusedBecause": "Votre signataire a refusé la connexion : {reason}",
   "loginSignerFailed": "Le signataire n'a pas signé la connexion : {reason}",
   "loginReplayed": "Cette connexion a déjà servi. Connectez-vous à nouveau.",
   "loginClock": "La connexion est datée trop loin de maintenant. Vérifiez l'horloge de votre appareil et réessayez.",

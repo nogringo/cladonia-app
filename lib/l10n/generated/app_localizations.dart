@@ -287,6 +287,12 @@ abstract class AppLocalizations {
   /// **'Your signer refused the login.'**
   String get loginSignerRefused;
 
+  /// Error when the signer said no and gave its reason, in its own words, often English.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signer refused the login: {reason}'**
+  String loginSignerRefusedBecause(String reason);
+
   /// Error when the signer gave no usable answer. The reason is in English.
   ///
   /// In en, this message translates to:
