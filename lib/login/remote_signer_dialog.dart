@@ -18,23 +18,27 @@ import 'signers.dart';
 Future<bool> showRemoteSignerLogin(
   BuildContext context,
   AccountsController accounts, {
-  required bool onPhone,
+  required bool canOpenSigner,
 }) async =>
     await showDialog<bool>(
       context: context,
-      builder: (_) => _RemoteSignerDialog(accounts: accounts, onPhone: onPhone),
+      builder: (_) =>
+          _RemoteSignerDialog(accounts: accounts, canOpenSigner: canOpenSigner),
     ) ??
     false;
 
 enum _Code { waiting, expired, used }
 
 class _RemoteSignerDialog extends StatefulWidget {
-  const _RemoteSignerDialog({required this.accounts, required this.onPhone});
+  const _RemoteSignerDialog({
+    required this.accounts,
+    required this.canOpenSigner,
+  });
 
   final AccountsController accounts;
 
   /// Offers to hand the code to a signer app on this device.
-  final bool onPhone;
+  final bool canOpenSigner;
 
   @override
   State<_RemoteSignerDialog> createState() => _RemoteSignerDialogState();
@@ -245,7 +249,7 @@ class _RemoteSignerDialogState extends State<_RemoteSignerDialog> {
                         ),
                         onPressed: _working ? null : _copy,
                       ),
-                      if (widget.onPhone)
+                      if (widget.canOpenSigner)
                         TextButton.icon(
                           icon: const Icon(Icons.open_in_new),
                           label: Text(l10n.loginOpenSigner),

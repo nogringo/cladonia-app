@@ -68,6 +68,7 @@ SignerLogin keyLogin(String privateKey) {
 /// Logins without relays or a signer app.
 class FakeSigners implements Signers {
   bool signerAppInstalled = false;
+  bool nostrConnectOpens = false;
 
   /// What [signerApp] and [bunker] give: a [SignerLogin], or an exception
   /// they throw.
@@ -89,6 +90,9 @@ class FakeSigners implements Signers {
 
   @override
   Future<bool> hasSignerApp() async => signerAppInstalled;
+
+  @override
+  Future<bool> opensNostrConnect() async => nostrConnectOpens;
 
   @override
   Future<SignerLogin> signerApp() async => _next();

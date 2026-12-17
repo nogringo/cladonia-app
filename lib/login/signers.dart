@@ -4,6 +4,8 @@ import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:dostr_nip49/dostr_nip49.dart';
 import 'package:dostr_nip55/dostr_nip55.dart';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../protocol/nip98.dart';
 import 'key_login.dart';
@@ -160,6 +162,16 @@ class Signers {
       signer: signer,
     );
   }
+
+  /// Whether an app here opens `nostrconnect://` links, such as Peridot on
+  /// desktop. Android is not asked: it would need a `<queries>` entry.
+  Future<bool> opensNostrConnect() async => switch (defaultTargetPlatform) {
+    TargetPlatform.android => true,
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => canLaunchUrl(Uri.parse('nostrconnect://')),
+    _ => false,
+  };
 
   /// Whether a NIP-55 signer app is installed: only on Android.
   Future<bool> hasSignerApp() async {

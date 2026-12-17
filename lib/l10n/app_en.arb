@@ -90,7 +90,7 @@
   },
   "loginOpenSigner": "Open in a signer app",
   "@loginOpenSigner": {
-    "description": "Button that hands the nostrconnect link to a signer app on this phone (Android)."
+    "description": "Button that hands the nostrconnect link to a signer app on this device, such as Amber on Android or Peridot on desktop."
   },
   "loginWaitingSigner": "Waiting for your signer...",
   "@loginWaitingSigner": {

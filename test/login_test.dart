@@ -158,6 +158,20 @@ void main() {
     expect(await app.store.logins(), isEmpty);
   });
 
+  testWidgets('the code opens in a signer app only when one takes it', (
+    tester,
+  ) async {
+    await app.start(tester);
+    await openRemoteSigner(tester);
+    expect(inDialog('Open in a signer app'), findsNothing);
+
+    await tester.tap(inDialog('Cancel'));
+    await tester.pumpAndSettle();
+    app.signers.nostrConnectOpens = true;
+    await openRemoteSigner(tester);
+    expect(inDialog('Open in a signer app'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   testWidgets('a remote signer that answers the code logs in', (tester) async {
     answerLogin();
     await app.start(tester);

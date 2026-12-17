@@ -227,7 +227,7 @@ abstract class AppLocalizations {
   /// **'Link copied'**
   String get loginLinkCopied;
 
-  /// Button that hands the nostrconnect link to a signer app on this phone (Android).
+  /// Button that hands the nostrconnect link to a signer app on this device, such as Amber on Android or Peridot on desktop.
   ///
   /// In en, this message translates to:
   /// **'Open in a signer app'**

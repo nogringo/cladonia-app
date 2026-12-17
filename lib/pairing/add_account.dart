@@ -77,10 +77,12 @@ Future<void> addAccount(
     case _Way.signerApp:
       await logInWithSignerApp(context, accounts);
     case _Way.remoteSigner:
+      final canOpenSigner = await accounts.signers.opensNostrConnect();
+      if (!context.mounted) return;
       await showRemoteSignerLogin(
         context,
         accounts,
-        onPhone: defaultTargetPlatform == TargetPlatform.android,
+        canOpenSigner: canOpenSigner,
       );
     case _Way.privateKey:
       await showKeyLogin(context, accounts);

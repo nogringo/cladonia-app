@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- On macOS, Windows and Linux, the remote signer login offers "Open in a signer app" when an app such as Peridot opens `nostrconnect://` links, so the link no longer has to be copied into it.
+
 ### Changed
 
 - The macOS disk image opens on a window laid out for the install: Cladonia on the left, an arrow, and Applications on the right.
