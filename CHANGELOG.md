@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Changed
+
+- The macOS disk image window is a little taller, and its arrow is lighter, in the green of the icon, and centered between Cladonia and Applications.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added

@@ -35,7 +35,7 @@ The Release workflow runs CI's checks, builds a universal APK and an arm64 one w
 
 The Windows installer is made by Inno Setup from [windows/installer.iss](../windows/installer.iss). Its `AppId` ties updates and the uninstaller to the app: it must never change. The workflow installs and uninstalls it silently before publishing.
 
-The macOS disk image is made by dmgbuild 2.0.0 from [macos/dmg.py](../macos/dmg.py), which sets the window Finder opens: Cladonia on the left, dmgbuild's built-in arrow, and Applications on the right. dmgbuild 2 needs Python 3.11 or later and macOS 14 or later.
+The macOS disk image is made by dmgbuild 2.0.0 from [macos/dmg.py](../macos/dmg.py), which sets the window Finder opens: Cladonia on the left, an arrow, and Applications on the right. dmgbuild 2 needs Python 3.11 or later and macOS 14 or later. The arrow is the window's background, drawn in [macos/dmg/background.svg](../macos/dmg/background.svg) between the icon positions that `dmg.py` sets. After changing it, render both sizes, which dmgbuild joins into one image for regular and Retina screens: `rsvg-convert -w 640 macos/dmg/background.svg -o macos/dmg/background.png` and `rsvg-convert -w 1280 macos/dmg/background.svg -o macos/dmg/background@2x.png`.
 
 The AppImage is made by appimagetool 1.9.1 with the type2 runtime 20251108, both downloaded from their GitHub releases and checked against their SHA-256 in the workflow: to move to newer ones, change each URL and its checksum together.
 

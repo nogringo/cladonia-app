@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340">
+  <defs>
+    <marker id="head" viewBox="-14 -12 16 24" markerWidth="16" markerHeight="24" markerUnits="userSpaceOnUse" orient="auto" refX="0" refY="0">
+      <path d="M-11 -9 L0 0 L-11 9" fill="none" stroke="#7d927a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="640" height="340" fill="#ffffff"/>
+  <path d="M258 134 Q316 118 374 134" fill="none" stroke="#7d927a" stroke-width="3" stroke-linecap="round" marker-end="url(#head)"/>
+</svg>
