@@ -18,6 +18,12 @@ final _nevent = Nevent(
   kind: 1,
 ).encode();
 final _note = Note(_id).encode();
+final _naddr = Naddr(
+  identifier: 'lichens',
+  pubkey: 'cd' * 32,
+  kind: 30023,
+  relays: ['wss://relay.example.com'],
+).encode();
 
 Payload _payload(PayloadType type, {String? link}) => Payload(
   version: 1,
@@ -321,6 +327,52 @@ void main() {
     expect(open.opensMessages, isTrue);
     await open.openEvent('nostr:$_nevent');
     expect(launcher.launched.single.toString(), 'nostr:$_nevent');
+  });
+
+  group('an article', () {
+    test('opens by its address in the app that claims nostr: links', () async {
+      nostrApp.installed = 'Damus';
+      final open = await opener();
+
+      expect(
+        await open.open(_payload(PayloadType.article, link: 'nostr:$_naddr')),
+        isTrue,
+      );
+      expect(launcher.launched.single.toString(), 'nostr:$_naddr');
+    });
+
+    test('opens in a client that shows articles', () async {
+      final open = await opener();
+      await open.choose(const ClientChoice('web'));
+
+      await open.openEvent('nostr:$_naddr');
+      expect(
+        launcher.launched.single,
+        Uri.parse('https://web.example/a/$_naddr'),
+      );
+    });
+
+    test('opens on the web viewer when the client shows none', () async {
+      final open = await opener();
+      await open.choose(const ClientChoice('native'));
+
+      expect(await open.openEvent('nostr:$_naddr'), isTrue);
+      expect(launcher.launched.single, Uri.parse('https://njump.me/$_naddr'));
+    });
+
+    test('follows the custom link that names one', () async {
+      final open = await opener();
+      await open.choose(const CustomChoice(event: 'mine:{hex}'));
+      await open.openEvent('nostr:$_naddr');
+      expect(launcher.launched.single.host, 'njump.me');
+
+      await open.choose(
+        const CustomChoice(event: 'mine:{hex}', article: 'mine:a/{naddr}'),
+      );
+      await open.openEvent('nostr:$_naddr');
+      expect(launcher.launched.last.toString(), 'mine:a/$_naddr');
+      expect((await opener()).choice, open.choice);
+    });
   });
 
   test('lists the clients of the platform, the web viewer first', () {

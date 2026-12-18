@@ -355,6 +355,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notifyArticle(String name) {
+    return '$name published an article';
+  }
+
+  @override
   String notifyRepost(String name) {
     return '$name reposted your note';
   }
@@ -634,6 +639,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get typeReposts => 'Reposts';
 
   @override
+  String get typeArticles => 'Articles from accounts you follow';
+
+  @override
   String get sendersTitle => 'Who can notify you';
 
   @override
@@ -839,6 +847,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String openInCustomFormat(String nevent, String note, String hex) {
     return '$nevent, $note or $hex stands for the event.';
+  }
+
+  @override
+  String get openInCustomArticle => 'Link to an article (optional)';
+
+  @override
+  String openInCustomArticleFormat(String naddr) {
+    return '$naddr stands for the article.';
   }
 
   @override

@@ -25,6 +25,13 @@ void main() {
     expect(clients.map((client) => client.id), contains(EventOpener.viewerId));
   });
 
+  test('the web viewer opens articles, which other clients may not', () {
+    final viewer = clients.firstWhere(
+      (client) => client.id == EventOpener.viewerId,
+    );
+    expect(viewer.links['web']?.article, isNotNull);
+  });
+
   test('ids are unique', () {
     final ids = clients.map((client) => client.id).toList();
     expect(ids.toSet(), hasLength(ids.length));
@@ -44,11 +51,20 @@ void main() {
         );
         final event = sample.fill(links.event);
         expect(isLink(event), isTrue, reason: event);
-        for (final other in [?links.messages, ?links.home]) {
+        final article = switch (links.article) {
+          final format? => format.replaceAll(articlePlaceholder, 'naddr1'),
+          null => null,
+        };
+        expect(
+          links.article?.contains(articlePlaceholder) ?? true,
+          isTrue,
+          reason: '${client.id} $platform: no article placeholder',
+        );
+        for (final other in [?article, ?links.messages, ?links.home]) {
           expect(isLink(other), isTrue, reason: other);
         }
         if (platform == 'web') {
-          for (final link in [event, ?links.messages, ?links.home]) {
+          for (final link in [event, ?article, ?links.messages, ?links.home]) {
             expect(Uri.parse(link).scheme, 'https', reason: link);
           }
         }

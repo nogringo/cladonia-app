@@ -29,3 +29,26 @@ class EventRef {
       .replaceAll('{note}', note)
       .replaceAll('{hex}', hex);
 }
+
+/// An article (NIP-23), which a link names by its address: an edit replaces
+/// the event, and keeps the address.
+class ArticleRef {
+  ArticleRef._(this.naddr);
+
+  /// Null for a link that is not an naddr, with or without its `nostr:`
+  /// prefix.
+  static ArticleRef? parse(String link) => switch (Naddr.tryDecode(link)) {
+    final naddr? => ArticleRef._(naddr.encode()),
+    null => null,
+  };
+
+  /// With the relay hints of the original link.
+  final String naddr;
+
+  String get uri => 'nostr:$naddr';
+
+  String fill(String format) => format.replaceAll(articlePlaceholder, naddr);
+}
+
+/// What an article's link format holds in place of the article.
+const articlePlaceholder = '{naddr}';

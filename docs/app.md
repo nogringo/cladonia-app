@@ -47,13 +47,15 @@ Flutter: one code for the five platforms, compiled to native code. Native code o
    - When the message cannot be read (a key paired from the website, a signer that does not answer, a message the service no longer has), it shows as "New private message", with no sender. Android shows a notification's content on a locked screen only when its settings allow private content.
    - A reaction in a private conversation (a NIP-17 kind 7) shows as "Alice reacted to a private message", with the reaction, only when the key's Reactions setting is on: the service cannot tell it from a message, so the app reads that setting itself when one arrives, and treats it as off when it cannot read it. The reactions of one conversation make one notification. It opens like a direct message.
    - An access request, for a key of the server's operator, shows as "Alice asks for an account", with the request's message ([protocol](protocol.md#10-access-requests)). A member who follows the key sees the same title, and that they can sponsor it.
+   - An article of an account the key follows shows as "Alice published an article", with its title and its summary, or the start of its text made plain when it has no summary ([protocol](protocol.md#13-articles-of-followed-accounts)). It offers to mute its author. Cladonia stores no copy of it, so there is nothing to remove from an inbox or to report.
    - An email ([Nostr Mail](https://openspecs.uid.ovh/spec/npub1kg4sdvz3l4fr99n2jdz2vdxe2mpacva87hkdetv76ywacsfq5leqquw5te/nostr-mail-core), a gift-wrapped kind 1301) shows as "Email from Alice", with its subject and the start of its text, read from its MIME: encoded headers, the text part, or the HTML part made plain. Mail from outside Nostr comes signed by a bridge, so it shows the name or address of its From header instead, with no picture. An email too large to travel inline, stored on Blossom, shows its sender only: the app does not download it. The emails of one sender make one notification that lists their subjects. The Private messages switch covers them, since the service cannot tell them apart.
 3. **Opening**: a tap opens the event in the chosen client, through a `nostr:` link (NIP-21).
    - On Android, the system lists the apps that open `nostr:` links, and the choice is remembered.
    - Elsewhere, the app holds a list of known clients with the link format of each on each platform, kept in the repository so that anyone can add one ([assets/clients.json](../assets/clients.json)), plus a custom format and a web viewer (njump.me by default). On iOS, several apps may claim `nostr:` and the system does not say which one opens, hence the list.
    - Until the user chooses, an event opens in the app that claims `nostr:` links, when the system names one, and on the web viewer otherwise. An event the chosen client cannot open (its app is missing, say) opens on the web viewer.
+   - An article opens by its address (an `naddr`), which stays the same when its author edits it. A client's formats name a link for articles only when the client shows them, and so may a custom format: an article opens on the web viewer otherwise.
    - A direct message opens the client's messages screen when its format has one, and the client itself otherwise. No link format names a conversation, and a gift wrap id means nothing to another client. An email opens Nmail, the Nostr Mail client, by its app id since it claims no link, and [app.nostrmail.org](https://app.nostrmail.org) when it is not installed. An access request opens the Access requests screen when one of its keys is logged in here, and the website's administration page in the browser otherwise. A request the member can sponsor opens the website's sponsorship page.
-4. **Settings** of each account: types, senders, mutes and crowded threads ([protocol](protocol.md#4-settings-and-mutes)), shared by every device of the key. The client choice belongs to the device.
+4. **Settings** of each account: types, with the articles of followed accounts once the server watches them, senders, mutes and crowded threads ([protocol](protocol.md#4-settings-and-mutes)), shared by every device of the key. The client choice belongs to the device.
 5. **History**: the last 7 days from the server ([protocol](protocol.md#7-history)), merged with what the device received. After a time offline, what was missed shows as one notification ("12 new notifications") instead of twelve.
    - The list has a heading for each day. The reactions, reposts or zaps that one note received in a day make one row ("Alice, Bob and 3 others reacted"), which lists them on a tap, so that a popular note does not bury the replies. A mark on each sender's picture says what they did.
    - What arrived since the user last left the app shows in bold with a dot. Opening the app clears its notifications from the system's list, since the list now shows them.
@@ -66,7 +68,7 @@ Flutter: one code for the five platforms, compiled to native code. Native code o
 8. **Computers**: an icon in the menu bar or the system tray with the unread count, launch at login, and no window needed.
 9. **Languages**: English and French, like the website. The app follows the system's language unless one is chosen in its settings, and its notifications follow that choice too.
 
-Later: notifications for followed accounts and threads, once the server watches other relays for them, then hashtags and keywords; on Android, Pokey's `com.shared.NOSTR` broadcast, so that apps listening to it work with this one too.
+Later: the notes of accounts chosen one by one and the replies in followed threads, once the server subscribes to other relays for them, then hashtags and keywords; on Android, Pokey's `com.shared.NOSTR` broadcast, so that apps listening to it work with this one too.
 
 ## 5. Against Pokey
 
@@ -82,7 +84,7 @@ Pokey (KoalaSat, Android, MIT) is the reference among Nostr notification apps: a
 | What a push service sees | Nothing: no push service | An encrypted payload of fixed size |
 | History | Not yet | 7 days, from the server |
 | Actions in a notification | Mute an account | Mute an account or a thread |
-| Followed accounts and threads | Yes | Right after the first version |
+| Followed accounts and threads | Yes | The articles of every followed account; chosen accounts and threads later |
 | Hashtags and search terms | Yes | Later |
 | Private mute list | Applied | Not applied: Cladonia cannot read it |
 | Tor | Built in | No |

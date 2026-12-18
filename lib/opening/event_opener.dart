@@ -18,6 +18,7 @@ sealed class OpenChoice {
     {'kind': 'client', 'id': String id} => ClientChoice(id),
     {'kind': 'custom', 'event': String event} => CustomChoice(
       event: event,
+      article: json['article'] as String?,
       messages: json['messages'] as String?,
     ),
     _ => null,
@@ -57,16 +58,20 @@ final class ClientChoice extends OpenChoice {
 
 /// Link formats the user typed.
 final class CustomChoice extends OpenChoice {
-  const CustomChoice({required this.event, this.messages});
+  const CustomChoice({required this.event, this.article, this.messages});
 
   /// Holds one of [eventPlaceholders].
   final String event;
+
+  /// Holds `{naddr}`.
+  final String? article;
   final String? messages;
 
   @override
   Map<String, Object?> toJson() => {
     'kind': 'custom',
     'event': event,
+    'article': ?article,
     'messages': ?messages,
   };
 
@@ -74,10 +79,11 @@ final class CustomChoice extends OpenChoice {
   bool operator ==(Object other) =>
       other is CustomChoice &&
       other.event == event &&
+      other.article == article &&
       other.messages == messages;
 
   @override
-  int get hashCode => Object.hash(event, messages);
+  int get hashCode => Object.hash(event, article, messages);
 }
 
 /// The app the system opens `nostr:` links with.
@@ -263,9 +269,14 @@ class EventOpener extends ChangeNotifier {
     CustomChoice(:final messages) => messages != null,
   };
 
-  /// [link] is a `nostr:` note or nevent. Falls back to the web viewer.
+  /// [link] is a `nostr:` note or nevent, or the naddr of an article. Falls
+  /// back to the web viewer.
   Future<bool> openEvent(String? link) async {
-    final event = link == null ? null : EventRef.parse(link);
+    if (link == null) return false;
+    if (ArticleRef.parse(link) case final article?) {
+      return _openArticle(article);
+    }
+    final event = EventRef.parse(link);
     if (event == null) return false;
     final opened = switch (choice) {
       SystemChoice() => await _open(event.uri),
@@ -280,6 +291,21 @@ class EventOpener extends ChangeNotifier {
       for (final links in _client(viewerId)?.on(platform) ?? <ClientLinks>[])
         event.fill(links.event),
     ]);
+  }
+
+  /// In the chosen client when it shows articles, on the web viewer otherwise.
+  Future<bool> _openArticle(ArticleRef article) async {
+    List<String> linksOf(String id) => [
+      for (final links in _client(id)?.on(platform) ?? <ClientLinks>[])
+        if (links.article case final format?) article.fill(format),
+    ];
+    final opened = switch (choice) {
+      SystemChoice() => await _open(article.uri),
+      ClientChoice(:final id) => await _openFirst(linksOf(id)),
+      CustomChoice(article: final format) =>
+        format != null && await _open(article.fill(format)),
+    };
+    return opened || await _openFirst(linksOf(viewerId));
   }
 
   /// The client's messages screen when its links have one, or the client

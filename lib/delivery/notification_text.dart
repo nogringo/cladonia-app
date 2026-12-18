@@ -67,6 +67,16 @@ NotificationText describe(
         final lines => lines.join('\n'),
       },
     ),
+    PayloadType.article => (
+      l10n.notifyArticle(who),
+      switch ([
+        ?payload.title,
+        ?_readable(articleText(payload), accountLabel),
+      ]) {
+        [] => null,
+        final lines => lines.join('\n'),
+      },
+    ),
     PayloadType.summary => (l10n.notifySummary(payload.count ?? 0), null),
     PayloadType.test => (l10n.notifyTestTitle, l10n.notifyTestBody),
     PayloadType.invitation => (
@@ -211,6 +221,32 @@ NotificationText describeGroup(
     emojis: {for (final event in events.reversed) ...?event.emojis},
   );
 }
+
+/// What an article's payload says after its title: its summary, or the start
+/// of its text, which is Markdown, made plain on one line. A heading that
+/// repeats the title goes.
+String? articleText(Payload payload) {
+  final title = payload.title?.trim();
+  final lines = [
+    for (final line in (payload.content ?? '').split('\n'))
+      if (!_rule.hasMatch(line))
+        line
+            .replaceAll(_image, '')
+            .replaceAllMapped(_link, (match) => match[1]!)
+            .replaceFirst(_blockMark, '')
+            .replaceAll(_emphasis, '')
+            .trim(),
+  ];
+  return _flat(lines.where((line) => line != title).join(' '));
+}
+
+final _rule = RegExp(r'^\s*([-*_]\s*){3,}$');
+final _image = RegExp(r'!\[[^\]]*\]\([^)]*\)');
+final _link = RegExp(r'\[([^\]]*)\]\([^)]*\)');
+
+/// What opens a heading, a quote or a list item.
+final _blockMark = RegExp(r'^\s*(#{1,6}|>|[-*+]|\d+[.)])\s+');
+final _emphasis = RegExp(r'\*\*|__|~~|`');
 
 /// [text] with its `nostr:` links (NIP-27) made short: a key becomes
 /// `@name`, an event its shortened code.

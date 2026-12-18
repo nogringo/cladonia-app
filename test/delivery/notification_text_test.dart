@@ -44,6 +44,57 @@ void main() {
     expect(text.body, 'Agreed!');
   });
 
+  group('an article', () {
+    Payload article({String? title = 'Lichens', String? content}) => Payload(
+      version: 3,
+      keys: [_alice],
+      type: PayloadType.article,
+      at: DateTime.utc(2026),
+      author: _carol,
+      name: 'Carol',
+      title: title,
+      content: content,
+    );
+
+    test('shows who published it, its title and its summary', () {
+      final text = _en(article(content: 'Why they grow slowly'));
+      expect(text.title, 'Carol published an article');
+      expect(text.subtitle, 'Alice');
+      expect(text.body, 'Lichens\nWhy they grow slowly');
+
+      final french = describe(
+        article(),
+        AppLocalizationsFr(),
+        accountLabel: _label,
+      );
+      expect(french.title, 'Carol a publié un article');
+      expect(french.body, 'Lichens');
+    });
+
+    test('without a summary, shows the start of its text made plain', () {
+      const text =
+          '![cover](https://example.com/cover.png)\n\n'
+          '# Lichens\n\n'
+          'They are **two** organisms, see [the study](https://example.com/s).'
+          '\n\n---\n\n'
+          '> A quote\n'
+          '- and `one` item\n'
+          '1. then another';
+      expect(
+        articleText(article(content: text)),
+        'They are two organisms, see the study. A quote and one item '
+        'then another',
+      );
+      expect(articleText(article(content: '# Lichens\n')), isNull);
+      expect(articleText(article()), isNull);
+    });
+
+    test('without a title, shows its text alone', () {
+      final text = _en(article(title: null, content: 'Why they grow slowly'));
+      expect(text.body, 'Why they grow slowly');
+    });
+  });
+
   test('an event for two accounts names both', () {
     final text = _en(_payload(PayloadType.mention, keys: [_alice, _bob]));
     expect(text.title, 'Carol mentioned you');

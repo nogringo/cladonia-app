@@ -57,6 +57,26 @@ void main() {
     expect(summary.count, 12);
   });
 
+  test('an article carries its title, its summary and its address', () {
+    final json = {
+      'v': 3,
+      'keys': ['ab' * 32],
+      'type': 'article',
+      'at': 1764500000,
+      'id': 'cd' * 32,
+      'author': 'ef' * 32,
+      'name': 'Alice',
+      'title': 'Why lichens grow slowly',
+      'content': 'A summary',
+      'link': 'nostr:naddr1example',
+    };
+    final article = Payload.fromJson(json);
+    expect(article.type, PayloadType.article);
+    expect(article.title, 'Why lichens grow slowly');
+    expect(article.content, 'A summary');
+    expect(article.toJson(), json);
+  });
+
   test('an email keeps what the device read of it', () {
     final email = Payload(
       version: 1,

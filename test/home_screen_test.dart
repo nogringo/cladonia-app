@@ -540,6 +540,33 @@ void main() {
     expect(find.text('verification pending'), findsOneWidget);
   });
 
+  testWidgets('an article shows its title, then the start of its text', (
+    tester,
+  ) async {
+    await paired();
+    app.cache.items = [
+      HistoryItem(
+        payload: Payload(
+          version: 3,
+          keys: [_alice],
+          type: PayloadType.article,
+          at: DateTime.now(),
+          id: '01' * 32,
+          author: 'dd' * 32,
+          name: 'Lena',
+          title: 'Why lichens grow slowly',
+          content: '# Why lichens grow slowly\n\nThey are **two** organisms.',
+          link: 'nostr:naddr1example',
+        ),
+      ),
+    ];
+    await app.start(tester);
+
+    expect(find.text('Lena published an article'), findsOneWidget);
+    expect(find.text('Why lichens grow slowly'), findsOneWidget);
+    expect(find.text('They are two organisms.'), findsOneWidget);
+  });
+
   testWidgets('a notification in the list mutes its sender, with an undo', (
     tester,
   ) async {

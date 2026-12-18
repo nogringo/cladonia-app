@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- A notification when an account you follow publishes an article: "Alice published an article", with its title and its summary. Cladonia looks for the articles of the accounts you follow on the relays where they publish, so one arrives within about 5 minutes, once, and its later edits notify nothing. A switch in each account's settings, "Articles from accounts you follow", turns them off, and muting an account from the notification covers its articles. A tap opens the article in your client when it shows articles, and on njump.me otherwise; a custom link can name a format for articles. Each device needs this version.
+
 ### Fixed
 
 - The home screen said "Nothing in the last 7 days" when the 50 newest entries of the history were all private messages the app hides, such as the labels a mail client writes while you sort your mailbox. The app now reads the older pages until something shows, and says there is nothing only once it has read them all. With an account selected that has nothing in the pages read so far, "Show older notifications" stays in reach.

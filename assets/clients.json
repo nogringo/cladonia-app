@@ -4,7 +4,8 @@
     "name": "njump",
     "links": {
       "web": {
-        "event": "https://njump.me/{nevent}"
+        "event": "https://njump.me/{nevent}",
+        "article": "https://njump.me/{naddr}"
       }
     }
   },
@@ -14,6 +15,7 @@
     "links": {
       "web": {
         "event": "https://coracle.social/notes/{nevent}",
+        "article": "https://coracle.social/notes/{naddr}",
         "messages": "https://coracle.social/channels",
         "home": "https://coracle.social/"
       }
@@ -25,6 +27,7 @@
     "links": {
       "macos": {
         "event": "damus:nostr:{nevent}",
+        "article": "damus:nostr:{naddr}",
         "home": "damus:"
       }
     }
@@ -35,6 +38,7 @@
     "links": {
       "web": {
         "event": "https://ditto.pub/{nevent}",
+        "article": "https://ditto.pub/{naddr}",
         "home": "https://ditto.pub/"
       }
     }
@@ -45,6 +49,7 @@
     "links": {
       "web": {
         "event": "https://app.flotilla.social/notes/{nevent}",
+        "article": "https://app.flotilla.social/articles/{naddr}",
         "messages": "https://app.flotilla.social/chat",
         "home": "https://app.flotilla.social/"
       }
@@ -56,6 +61,7 @@
     "links": {
       "web": {
         "event": "https://social.iris.to/{nevent}",
+        "article": "https://social.iris.to/{naddr}",
         "home": "https://social.iris.to/"
       }
     }
@@ -66,6 +72,7 @@
     "links": {
       "web": {
         "event": "https://jumble.social/notes/{nevent}",
+        "article": "https://jumble.social/notes/{naddr}",
         "home": "https://jumble.social/"
       }
     }
@@ -76,6 +83,7 @@
     "links": {
       "web": {
         "event": "https://nostrudel.ninja/n/{nevent}",
+        "article": "https://nostrudel.ninja/articles/{naddr}",
         "messages": "https://nostrudel.ninja/messages",
         "home": "https://nostrudel.ninja/"
       }
@@ -87,6 +95,7 @@
     "links": {
       "web": {
         "event": "https://nostter.app/{nevent}",
+        "article": "https://nostter.app/{naddr}",
         "home": "https://nostter.app/"
       }
     }
@@ -107,10 +116,12 @@
     "links": {
       "macos": {
         "event": "primal://e/{note}",
+        "article": "primal://a/{naddr}",
         "messages": "primal://dms"
       },
       "web": {
         "event": "https://primal.net/e/{note}",
+        "article": "https://primal.net/a/{naddr}",
         "messages": "https://primal.net/dms",
         "home": "https://primal.net/"
       }
@@ -122,6 +133,7 @@
     "links": {
       "web": {
         "event": "https://snort.social/e/{nevent}",
+        "article": "https://snort.social/e/{naddr}",
         "messages": "https://snort.social/messages",
         "home": "https://snort.social/"
       }
@@ -133,6 +145,7 @@
     "links": {
       "web": {
         "event": "https://yakihonne.com/note/{nevent}",
+        "article": "https://yakihonne.com/article/{naddr}",
         "messages": "https://yakihonne.com/messages",
         "home": "https://yakihonne.com/"
       }

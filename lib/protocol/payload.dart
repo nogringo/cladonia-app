@@ -1,8 +1,9 @@
 import 'dart:convert';
 
 /// The newest payload version this app reads, which it tells the server
-/// (docs/protocol.md, section 2). Version 2 added [PayloadType.seen].
-const payloadVersion = 2;
+/// (docs/protocol.md, section 2). Version 2 added [PayloadType.seen], and
+/// version 3 [PayloadType.article].
+const payloadVersion = 3;
 
 enum PayloadType {
   mention,
@@ -39,6 +40,10 @@ enum PayloadType {
   /// shows nothing, and takes notifications off the screen.
   seen,
 
+  /// An article (kind 30023) of an account the key follows
+  /// (docs/protocol.md, section 13).
+  article,
+
   /// A type this version of the app does not know yet.
   unknown;
 
@@ -65,6 +70,7 @@ class Payload {
     this.author,
     this.name,
     this.picture,
+    this.title,
     this.content,
     this.emojis,
     this.amountMsat,
@@ -98,6 +104,7 @@ class Payload {
         author: _optional(json, 'author'),
         name: _optional(json, 'name'),
         picture: _optional(json, 'picture'),
+        title: _optional(json, 'title'),
         content: _optional(json, 'content'),
         emojis: switch (json['emojis']) {
           null => null,
@@ -162,6 +169,12 @@ class Payload {
   final String? author;
   final String? name;
   final String? picture;
+
+  /// Of an article.
+  final String? title;
+
+  /// The start of the event. For an article: its summary, or the start of
+  /// its Markdown text when it has none.
   final String? content;
 
   /// The image URL of each custom emoji (NIP-30) that [content] names, by
@@ -169,7 +182,8 @@ class Payload {
   final Map<String, String>? emojis;
   final int? amountMsat;
 
-  /// A `nostr:` link (NIP-21) that opens the event in a client.
+  /// A `nostr:` link (NIP-21) that opens the event in a client: an `nevent`,
+  /// or the `naddr` of an article.
   final String? link;
 
   /// For a summary: how many notifications were held back.
@@ -211,6 +225,7 @@ class Payload {
     'author': ?author,
     'name': ?name,
     'picture': ?picture,
+    'title': ?title,
     'content': ?content,
     'emojis': ?emojis,
     'amount_msat': ?amountMsat,
@@ -248,6 +263,7 @@ class Payload {
     author: author ?? this.author,
     name: name ?? this.name,
     picture: picture ?? this.picture,
+    title: title,
     content: content ?? this.content,
     emojis: emojis ?? this.emojis,
     amountMsat: amountMsat,

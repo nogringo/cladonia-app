@@ -284,13 +284,13 @@ void main() {
     // A server that does not keep the version.
     answerVersion(null);
     await service.refresh();
-    answerVersion(2);
+    answerVersion(3);
     await service.refresh();
     expect(registrations(), isEmpty);
 
-    answerVersion(1);
+    answerVersion(2);
     await service.refresh();
-    expect(registrations().single['payload_version'], 2);
+    expect(registrations().single['payload_version'], 3);
   });
 
   test('what was seen here is told to the server', () async {

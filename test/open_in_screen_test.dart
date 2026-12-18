@@ -153,6 +153,38 @@ void main() {
     expect(app.launcher.launched, [Uri.parse('https://mine.example/$_id')]);
   });
 
+  testWidgets('a custom link may name where articles open', (tester) async {
+    await start(tester);
+    await openScreen(tester);
+
+    await tester.tap(find.text('Custom link'));
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(TextButton, 'Save');
+    final article = find.widgetWithText(
+      TextField,
+      'Link to an article (optional)',
+    );
+    await tester.enterText(
+      find.byType(TextField).first,
+      'https://mine.example/{hex}',
+    );
+    await tester.enterText(article, 'https://mine.example/a/');
+    await tester.pump();
+    expect(tester.widget<TextButton>(save).onPressed, isNull);
+
+    await tester.enterText(article, 'https://mine.example/a/{naddr}');
+    await tester.pump();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      app.opener.choice,
+      const CustomChoice(
+        event: 'https://mine.example/{hex}',
+        article: 'https://mine.example/a/{naddr}',
+      ),
+    );
+  });
+
   testWidgets('Android leaves the choice to the system', (tester) async {
     app = AppHarness(background: FakeBackground());
     await start(tester);

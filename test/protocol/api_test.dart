@@ -52,7 +52,7 @@ void main() {
       'channel': 'connection',
       'public_key': encodeBase64Url(keys.publicKey),
       'auth_secret': encodeBase64Url(keys.authSecret),
-      'payload_version': 2,
+      'payload_version': 3,
     });
   });
 

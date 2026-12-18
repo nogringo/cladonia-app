@@ -496,6 +496,16 @@
       }
     }
   },
+  "notifyArticle": "{name} published an article",
+  "@notifyArticle": {
+    "description": "Notification title: an article (long-form text) that an account the user follows just published. The body shows the article's title and summary.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "notifyRepost": "{name} reposted your note",
   "@notifyRepost": {
     "description": "Notification title: a repost of one of the account's notes.",
@@ -875,6 +885,10 @@
   "@typeReposts": {
     "description": "Switch: reposts of the account's notes."
   },
+  "typeArticles": "Articles from accounts you follow",
+  "@typeArticles": {
+    "description": "Switch: a notification when an account the user follows publishes an article (long-form text)."
+  },
   "sendersTitle": "Who can notify you",
   "@sendersTitle": {
     "description": "Heading of the choice between everyone, the web of trust and the follows."
@@ -1143,6 +1157,20 @@
       "hex": {
         "type": "String",
         "example": "{hex}"
+      }
+    }
+  },
+  "openInCustomArticle": "Link to an article (optional)",
+  "@openInCustomArticle": {
+    "description": "Field of the custom link dialog: the format of a link to one article (long-form text)."
+  },
+  "openInCustomArticleFormat": "{naddr} stands for the article.",
+  "@openInCustomArticleFormat": {
+    "description": "Help below the article link field, and its error when the format does not hold it. The placeholder is the literal code {naddr}.",
+    "placeholders": {
+      "naddr": {
+        "type": "String",
+        "example": "{naddr}"
       }
     }
   },

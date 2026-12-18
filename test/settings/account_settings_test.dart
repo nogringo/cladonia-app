@@ -123,6 +123,38 @@ void main() {
     ]);
   });
 
+  testWidgets('articles have a switch once the server watches them', (
+    tester,
+  ) async {
+    const label = 'Articles from accounts you follow';
+    await open(tester);
+    expect(find.text(label), findsNothing);
+    await tester.tap(find.text('Reactions'));
+    await tester.pumpAndSettle();
+    expect(saved().single, {..._defaults, 'reactions': true});
+  });
+
+  testWidgets('the articles switch saves like the others', (tester) async {
+    const label = 'Articles from accounts you follow';
+    app.server.on(
+      'GET /api/device/keys/$_alice/settings',
+      (_) => json({..._defaults, 'articles': true}),
+    );
+    await open(tester);
+
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+
+    expect(saved(), [
+      {..._defaults, 'articles': false},
+    ]);
+    final articles = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(SwitchListTile),
+    );
+    expect(tester.widget<SwitchListTile>(articles).value, isFalse);
+  });
+
   testWidgets('a change the server cannot store is undone', (tester) async {
     app.server.on(
       'PUT /api/device/keys/$_alice/settings',

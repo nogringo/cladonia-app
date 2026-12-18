@@ -5,14 +5,20 @@ import '../protocol/models.dart';
 /// What a link format may hold in place of the event.
 const eventPlaceholders = ['{nevent}', '{note}', '{hex}'];
 
-/// The links of a client on one platform: an event, its private messages, and
-/// the client itself.
+/// The links of a client on one platform: an event, an article, its private
+/// messages, and the client itself.
 class ClientLinks {
-  const ClientLinks({required this.event, this.messages, this.home});
+  const ClientLinks({
+    required this.event,
+    this.article,
+    this.messages,
+    this.home,
+  });
 
   factory ClientLinks.fromJson(Map<String, Object?> json) => switch (json) {
     {'event': String event} => ClientLinks(
       event: event,
+      article: json['article'] as String?,
       messages: json['messages'] as String?,
       home: json['home'] as String?,
     ),
@@ -21,6 +27,9 @@ class ClientLinks {
 
   /// Holds one of [eventPlaceholders].
   final String event;
+
+  /// Holds `{naddr}`. Null for a client that shows no article (NIP-23).
+  final String? article;
   final String? messages;
   final String? home;
 }

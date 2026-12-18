@@ -152,6 +152,7 @@ class _CustomDialog extends StatefulWidget {
 
 class _CustomDialogState extends State<_CustomDialog> {
   late final _event = TextEditingController(text: widget.initial?.event);
+  late final _article = TextEditingController(text: widget.initial?.article);
   late final _messages = TextEditingController(text: widget.initial?.messages);
 
   /// Filled into the formats to check that they make links.
@@ -160,6 +161,7 @@ class _CustomDialogState extends State<_CustomDialog> {
   @override
   void dispose() {
     _event.dispose();
+    _article.dispose();
     _messages.dispose();
     super.dispose();
   }
@@ -168,6 +170,13 @@ class _CustomDialogState extends State<_CustomDialog> {
     final format = _event.text.trim();
     return eventPlaceholders.any(format.contains) &&
         _isLink(_sample.fill(format));
+  }
+
+  bool get _articleValid {
+    final format = _article.text.trim();
+    return format.isEmpty ||
+        (format.contains(articlePlaceholder) &&
+            _isLink(format.replaceAll(articlePlaceholder, 'naddr1')));
   }
 
   bool get _messagesValid {
@@ -179,11 +188,13 @@ class _CustomDialogState extends State<_CustomDialog> {
       Uri.tryParse(text)?.hasScheme == true && !text.contains(' ');
 
   void _save() {
-    if (!_eventValid || !_messagesValid) return;
+    if (!_eventValid || !_articleValid || !_messagesValid) return;
+    final article = _article.text.trim();
     final messages = _messages.text.trim();
     Navigator.of(context).pop(
       CustomChoice(
         event: _event.text.trim(),
+        article: article.isEmpty ? null : article,
         messages: messages.isEmpty ? null : messages,
       ),
     );
@@ -194,6 +205,7 @@ class _CustomDialogState extends State<_CustomDialog> {
     final l10n = AppLocalizations.of(context);
     final eventHelp = l10n.openInCustomFormat('{nevent}', '{note}', '{hex}');
     final eventShown = _event.text.isNotEmpty;
+    final articleHelp = l10n.openInCustomArticleFormat(articlePlaceholder);
     return AlertDialog(
       title: Text(l10n.openInCustom),
       content: SingleChildScrollView(
@@ -212,6 +224,19 @@ class _CustomDialogState extends State<_CustomDialog> {
                 helperMaxLines: 3,
                 errorText: eventShown && !_eventValid ? eventHelp : null,
                 errorMaxLines: 3,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _article,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: InputDecoration(
+                labelText: l10n.openInCustomArticle,
+                hintText: 'https://example.com/$articlePlaceholder',
+                helperText: _articleValid ? articleHelp : null,
+                errorText: _articleValid ? null : articleHelp,
               ),
               onChanged: (_) => setState(() {}),
             ),
@@ -236,7 +261,9 @@ class _CustomDialogState extends State<_CustomDialog> {
           child: Text(l10n.cancel),
         ),
         TextButton(
-          onPressed: _eventValid && _messagesValid ? _save : null,
+          onPressed: _eventValid && _articleValid && _messagesValid
+              ? _save
+              : null,
           child: Text(l10n.save),
         ),
       ],

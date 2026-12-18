@@ -131,6 +131,14 @@ void main() {
       }
     });
 
+    test('an article is in no inbox, so nothing removes it', () {
+      final article = event(PayloadType.article);
+
+      expect(canDelete(article), isFalse);
+      expect(canRemove(article), isFalse);
+      expect(canReportSpam(article), isFalse);
+    });
+
     test('a private message decrypted before wraps were marked stays', () {
       final old = event(PayloadType.dm).copyWith(participants: [spammer]);
 

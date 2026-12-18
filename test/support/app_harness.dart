@@ -369,7 +369,12 @@ const testClients = [
   KnownClient(
     id: 'njump',
     name: 'njump',
-    links: {'web': ClientLinks(event: 'https://njump.me/{nevent}')},
+    links: {
+      'web': ClientLinks(
+        event: 'https://njump.me/{nevent}',
+        article: 'https://njump.me/{naddr}',
+      ),
+    },
   ),
   KnownClient(
     id: 'web',
@@ -377,6 +382,7 @@ const testClients = [
     links: {
       'web': ClientLinks(
         event: 'https://web.example/e/{note}',
+        article: 'https://web.example/a/{naddr}',
         messages: 'https://web.example/messages',
         home: 'https://web.example/',
       ),

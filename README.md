@@ -66,6 +66,7 @@ On a computer, notifications open in a client chosen from [assets/clients.json](
   "links": {
     "web": {
       "event": "https://example.com/e/{nevent}",
+      "article": "https://example.com/a/{naddr}",
       "messages": "https://example.com/messages",
       "home": "https://example.com/"
     },
@@ -79,6 +80,7 @@ On a computer, notifications open in a client chosen from [assets/clients.json](
 
 - `links` holds `web`, which works everywhere, and the platforms where the client has its own app: `ios`, `macos`, `windows`, `linux`. The app tries the platform's links first, then the web's.
 - `event` holds `{nevent}`, `{note}` or `{hex}` (the event id in hex), whichever the client reads. The `nevent` carries the relay where the event was written.
+- `article` (optional) holds `{naddr}`, the address of an article (NIP-23), for a client that shows articles. Without it, an article opens on njump.me.
 - `messages` (optional) opens the client's private messages, and `home` (optional) the client itself, for a private message when there is no `messages`.
 - Give the source of each link format (a route in the client's code, or its documentation) in the pull request. `flutter test` checks the file's shape.
 

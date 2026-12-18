@@ -184,6 +184,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
           settings.reposts,
           (v) => settings.copyWith(reposts: v),
         ),
+        if (settings.articles case final articles?)
+          type(
+            l10n.typeArticles,
+            articles,
+            (v) => settings.copyWith(articles: v),
+          ),
         _Header(l10n.sendersTitle),
         RadioGroup<Senders>(
           groupValue: settings.senders,

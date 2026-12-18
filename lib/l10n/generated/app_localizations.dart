@@ -671,6 +671,12 @@ abstract class AppLocalizations {
   /// **'{name} reacted'**
   String notifyReaction(String name);
 
+  /// Notification title: an article (long-form text) that an account the user follows just published. The body shows the article's title and summary.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} published an article'**
+  String notifyArticle(String name);
+
   /// Notification title: a repost of one of the account's notes.
   ///
   /// In en, this message translates to:
@@ -1133,6 +1139,12 @@ abstract class AppLocalizations {
   /// **'Reposts'**
   String get typeReposts;
 
+  /// Switch: a notification when an account the user follows publishes an article (long-form text).
+  ///
+  /// In en, this message translates to:
+  /// **'Articles from accounts you follow'**
+  String get typeArticles;
+
   /// Heading of the choice between everyone, the web of trust and the follows.
   ///
   /// In en, this message translates to:
@@ -1462,6 +1474,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{nevent}, {note} or {hex} stands for the event.'**
   String openInCustomFormat(String nevent, String note, String hex);
+
+  /// Field of the custom link dialog: the format of a link to one article (long-form text).
+  ///
+  /// In en, this message translates to:
+  /// **'Link to an article (optional)'**
+  String get openInCustomArticle;
+
+  /// Help below the article link field, and its error when the format does not hold it. The placeholder is the literal code {naddr}.
+  ///
+  /// In en, this message translates to:
+  /// **'{naddr} stands for the article.'**
+  String openInCustomArticleFormat(String naddr);
 
   /// Field of the custom link dialog: where a private message notification opens.
   ///
