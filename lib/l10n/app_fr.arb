@@ -277,5 +277,22 @@
   "adminLoadFailed": "Les demandes d'accès n'ont pas pu être chargées.",
   "adminCardBody": "{count, plural, =1{Une demande attend une réponse.} other{{count} demandes attendent une réponse.}}",
   "adminCardAction": "Répondre",
-  "adminWaiting": "{count, plural, =0{Aucune en attente} =1{1 en attente} other{{count} en attente}}"
+  "adminWaiting": "{count, plural, =0{Aucune en attente} =1{1 en attente} other{{count} en attente}}",
+  "listsCardTitle": "Cladonia manque dans les listes de relais de {name}",
+  "listsCardBody": "Peu de ce qui est adressé à cette clé arrive sur Cladonia, et cette application ne peut donc pas vous en notifier.",
+  "listsCardAction": "Ajouter Cladonia",
+  "listsDialogTitle": "Ajouter Cladonia à vos listes de relais",
+  "listsDialogBody": "Vos listes nommeront ces relais. Votre clé les signe, puis elles sont publiées sur Cladonia, sur les relais où les listes sont cherchées et sur vos relais d'écriture.",
+  "listsRelayList": "Liste de relais (kind 10002)",
+  "listsDmList": "Relais de messages privés (kind 10050)",
+  "listsMarkRead": "lecture",
+  "listsMarkWrite": "écriture",
+  "listsMarkBoth": "lecture et écriture",
+  "listsAdded": "ajouté",
+  "listsNoneWarning": "Aucune liste n'a été trouvée pour votre clé. Si elle en a une qui n'a pas pu être trouvée, celle-ci la remplace.",
+  "listsConfirm": "Signer et publier",
+  "listsWorking": "Un instant...",
+  "listsFailedLogin": "Cette clé n'est plus connectée sur cet appareil.",
+  "listsFailedSigner": "Votre signataire a refusé ou n'a pas répondu.",
+  "listsFailedRelay": "Aucun relais n'a pris la liste. Vérifiez la connexion et réessayez."
 }

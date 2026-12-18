@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'accounts/accounts_controller.dart';
 import 'admin/admin_controller.dart';
 import 'admin/admin_screen.dart';
+import 'delivery/relay_lists_controller.dart';
 import 'delivery/channel_controller.dart';
 import 'delivery/delivery_controller.dart';
 import 'desktop/desktop_shell.dart';
@@ -33,6 +34,7 @@ class CladoniaApp extends StatefulWidget {
     required this.seen,
     required this.joining,
     required this.admin,
+    required this.lists,
     required this.adminTaps,
     required this.opener,
     required this.moderation,
@@ -51,6 +53,7 @@ class CladoniaApp extends StatefulWidget {
   final SeenMark seen;
   final JoiningController joining;
   final AdminController admin;
+  final RelayListsController lists;
   final AdminTaps adminTaps;
   final EventOpener opener;
   final Moderation moderation;
@@ -176,6 +179,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
           seen: widget.seen,
           joining: widget.joining,
           admin: widget.admin,
+          lists: widget.lists,
           opener: widget.opener,
           moderation: widget.moderation,
           pictures: widget.pictures,

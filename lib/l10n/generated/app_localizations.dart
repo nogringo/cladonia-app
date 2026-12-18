@@ -1762,6 +1762,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{None waiting} =1{1 waiting} other{{count} waiting}}'**
   String adminWaiting(int count);
+
+  /// Title of the home card of a key whose published relay lists do not name Cladonia.
+  ///
+  /// In en, this message translates to:
+  /// **'Cladonia is missing from the relay lists of {name}'**
+  String listsCardTitle(String name);
+
+  /// Body of the home card of a key whose relay lists do not name Cladonia.
+  ///
+  /// In en, this message translates to:
+  /// **'Little of what is addressed to this key reaches Cladonia, so this app cannot notify you of it.'**
+  String get listsCardBody;
+
+  /// Button of the relay lists card: opens the dialog that shows the lists to publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Cladonia'**
+  String get listsCardAction;
+
+  /// Title of the dialog that shows the relay lists to publish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Cladonia to your relay lists'**
+  String get listsDialogTitle;
+
+  /// Top of the relay lists dialog, above the lists.
+  ///
+  /// In en, this message translates to:
+  /// **'Your lists will name these relays. Your key signs them, then they are published on Cladonia, on the relays where lists are looked up, and on your write relays.'**
+  String get listsDialogBody;
+
+  /// Heading of the NIP-65 relay list in the relay lists dialog, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay list (kind 10002)'**
+  String get listsRelayList;
+
+  /// Heading of the NIP-17 relay list in the relay lists dialog, as on the website.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct message relays (kind 10050)'**
+  String get listsDmList;
+
+  /// Under a relay of a kind 10002: others write to the key there.
+  ///
+  /// In en, this message translates to:
+  /// **'read'**
+  String get listsMarkRead;
+
+  /// Under a relay of a kind 10002: the key writes there.
+  ///
+  /// In en, this message translates to:
+  /// **'write'**
+  String get listsMarkWrite;
+
+  /// Under a relay of a kind 10002 with no marker.
+  ///
+  /// In en, this message translates to:
+  /// **'read and write'**
+  String get listsMarkBoth;
+
+  /// Under a relay the dialog adds to a list.
+  ///
+  /// In en, this message translates to:
+  /// **'added'**
+  String get listsAdded;
+
+  /// Under a list the dialog creates, since no relay holds one.
+  ///
+  /// In en, this message translates to:
+  /// **'No list was found for your key. If it has one that could not be found, this one replaces it.'**
+  String get listsNoneWarning;
+
+  /// Button of the relay lists dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign and publish'**
+  String get listsConfirm;
+
+  /// Button of the relay lists dialog while the lists are signed and published.
+  ///
+  /// In en, this message translates to:
+  /// **'One moment...'**
+  String get listsWorking;
+
+  /// Error of the relay lists dialog: the login is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'This key is no longer logged in on this device.'**
+  String get listsFailedLogin;
+
+  /// Error of the relay lists dialog: no signature.
+  ///
+  /// In en, this message translates to:
+  /// **'Your signer refused or did not answer.'**
+  String get listsFailedSigner;
+
+  /// Error of the relay lists dialog: nothing was published.
+  ///
+  /// In en, this message translates to:
+  /// **'No relay took the list. Check the connection and try again.'**
+  String get listsFailedRelay;
 }
 
 class _AppLocalizationsDelegate

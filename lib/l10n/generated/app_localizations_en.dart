@@ -1109,4 +1109,62 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String listsCardTitle(String name) {
+    return 'Cladonia is missing from the relay lists of $name';
+  }
+
+  @override
+  String get listsCardBody =>
+      'Little of what is addressed to this key reaches Cladonia, so this app cannot notify you of it.';
+
+  @override
+  String get listsCardAction => 'Add Cladonia';
+
+  @override
+  String get listsDialogTitle => 'Add Cladonia to your relay lists';
+
+  @override
+  String get listsDialogBody =>
+      'Your lists will name these relays. Your key signs them, then they are published on Cladonia, on the relays where lists are looked up, and on your write relays.';
+
+  @override
+  String get listsRelayList => 'Relay list (kind 10002)';
+
+  @override
+  String get listsDmList => 'Direct message relays (kind 10050)';
+
+  @override
+  String get listsMarkRead => 'read';
+
+  @override
+  String get listsMarkWrite => 'write';
+
+  @override
+  String get listsMarkBoth => 'read and write';
+
+  @override
+  String get listsAdded => 'added';
+
+  @override
+  String get listsNoneWarning =>
+      'No list was found for your key. If it has one that could not be found, this one replaces it.';
+
+  @override
+  String get listsConfirm => 'Sign and publish';
+
+  @override
+  String get listsWorking => 'One moment...';
+
+  @override
+  String get listsFailedLogin =>
+      'This key is no longer logged in on this device.';
+
+  @override
+  String get listsFailedSigner => 'Your signer refused or did not answer.';
+
+  @override
+  String get listsFailedRelay =>
+      'No relay took the list. Check the connection and try again.';
 }

@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'accounts/accounts_controller.dart';
 import 'admin/admin_controller.dart';
+import 'delivery/relay_lists.dart';
+import 'delivery/relay_lists_controller.dart';
 import 'app.dart';
 import 'delivery/android_background.dart';
 import 'delivery/channel_controller.dart';
@@ -77,6 +79,12 @@ Future<void> main(List<String> args) async {
     device: parts.device,
     joining: joining,
   );
+  final lists = RelayListsController(
+    accounts: parts.accounts,
+    device: parts.device,
+    joining: joining,
+    lists: parts.lists,
+  );
   final language = parts.language;
   final service = android ? AndroidBackgroundChannel(language.texts) : null;
   final unread = Unread();
@@ -126,6 +134,7 @@ Future<void> main(List<String> args) async {
       seen: seen,
       joining: joining,
       admin: admin,
+      lists: lists,
       adminTaps: parts.adminTaps,
       opener: parts.opener!,
       moderation: parts.moderation,
@@ -208,6 +217,7 @@ class _Parts {
     this.adminTaps,
     this.profiles,
     this.moderation,
+    this.lists,
     this.deleted,
   );
 
@@ -292,6 +302,11 @@ class _Parts {
       adminTaps,
       profiles,
       moderation,
+      OutboxRelayLists(
+        relays: relays,
+        signerOf: accounts.signers.of,
+        client: http.Client(),
+      ),
       deleted.stream,
     );
   }
@@ -329,6 +344,7 @@ class _Parts {
   final AdminTaps adminTaps;
   final ProfileSource Function(Uri origin) profiles;
   final Moderation moderation;
+  final RelayLists lists;
 
   /// The events deleted or removed from a notification, for the list to
   /// leave out.

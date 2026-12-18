@@ -17,9 +17,9 @@ const nostrConnectRelays = [
   'wss://relay.primal.net',
 ];
 
-/// The app signs its logins, decrypts direct messages, and deletes or
-/// reports what reaches its keys on a relay that asks it to authenticate
-/// (NIP-42).
+/// The app signs its logins, decrypts direct messages, deletes or reports
+/// what reaches its keys on a relay that asks it to authenticate (NIP-42),
+/// and adds the server to its keys' relay lists.
 const _permissions = [
   'sign_event:$httpAuthKind',
   'nip44_decrypt',
@@ -27,11 +27,15 @@ const _permissions = [
   'sign_event:$_deletionKind',
   'sign_event:$_reportKind',
   'sign_event:$_relayAuthKind',
+  'sign_event:$_relayListKind',
+  'sign_event:$_dmRelayListKind',
 ];
 
 const _deletionKind = 5;
 const _reportKind = 1984;
 const _relayAuthKind = 22242;
+const _relayListKind = 10002;
+const _dmRelayListKind = 10050;
 
 const _metadata = Nip46ClientMetadata(
   name: 'Cladonia',
@@ -192,6 +196,8 @@ class Signers {
         Nip55Permission(type: 'sign_event', kind: _deletionKind),
         Nip55Permission(type: 'sign_event', kind: _reportKind),
         Nip55Permission(type: 'sign_event', kind: _relayAuthKind),
+        Nip55Permission(type: 'sign_event', kind: _relayListKind),
+        Nip55Permission(type: 'sign_event', kind: _dmRelayListKind),
       ],
     );
     final login = SignerAppLogin(

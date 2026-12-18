@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- A card on the home screen when the relay lists of a key (kind 10002 and kind 10050) do not name Cladonia, which is why little reaches it and nothing is notified. "Add Cladonia" shows the lists as they will be, has the key sign them and publishes them. A signer app or a remote signer is asked for these two kinds at login; with a login made before this version, the signer asks when the lists are signed, or refuses until the key logs in again.
+
 ### Changed
 
 - The macOS disk image window is a little taller, and its arrow is lighter, in the green of the icon, and centered between Cladonia and Applications.

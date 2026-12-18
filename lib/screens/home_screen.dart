@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../accounts/accounts_controller.dart';
 import '../admin/admin_controller.dart';
 import '../admin/admin_screen.dart';
+import '../delivery/relay_lists_controller.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/notification_actions.dart';
@@ -31,6 +32,7 @@ import '../settings/pictures_setting.dart';
 import 'accounts_screen.dart';
 import 'avatar.dart';
 import 'delivery_warnings.dart';
+import 'relay_lists_cards.dart';
 import 'emoji_text.dart';
 import 'settings_screen.dart';
 import 'when.dart';
@@ -45,6 +47,7 @@ class HomeScreen extends StatelessWidget {
     required this.seen,
     required this.joining,
     required this.admin,
+    required this.lists,
     required this.opener,
     required this.moderation,
     required this.pictures,
@@ -59,6 +62,7 @@ class HomeScreen extends StatelessWidget {
   final SeenMark seen;
   final JoiningController joining;
   final AdminController admin;
+  final RelayListsController lists;
   final EventOpener opener;
   final Moderation moderation;
   final PicturesSetting pictures;
@@ -122,6 +126,7 @@ class HomeScreen extends StatelessWidget {
               seen: seen,
               joining: joining,
               admin: admin,
+              lists: lists,
               opener: opener,
               moderation: moderation,
             ),
@@ -185,6 +190,7 @@ class _Notifications extends StatefulWidget {
     required this.seen,
     required this.joining,
     required this.admin,
+    required this.lists,
     required this.opener,
     required this.moderation,
   });
@@ -195,6 +201,7 @@ class _Notifications extends StatefulWidget {
   final SeenMark seen;
   final JoiningController joining;
   final AdminController admin;
+  final RelayListsController lists;
   final EventOpener opener;
   final Moderation moderation;
 
@@ -241,6 +248,7 @@ class _NotificationsState extends State<_Notifications> {
             children: [
               DeliveryWarnings(channels: widget.channels),
               JoiningCards(joining: joining, accounts: widget.accounts),
+              RelayListsCards(lists: widget.lists, accounts: widget.accounts),
               AdminCard(
                 admin: widget.admin,
                 accounts: widget.accounts,

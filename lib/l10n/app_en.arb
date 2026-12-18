@@ -1516,5 +1516,78 @@
         "type": "int"
       }
     }
+  },
+  "listsCardTitle": "Cladonia is missing from the relay lists of {name}",
+  "@listsCardTitle": {
+    "description": "Title of the home card of a key whose published relay lists do not name Cladonia.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "listsCardBody": "Little of what is addressed to this key reaches Cladonia, so this app cannot notify you of it.",
+  "@listsCardBody": {
+    "description": "Body of the home card of a key whose relay lists do not name Cladonia."
+  },
+  "listsCardAction": "Add Cladonia",
+  "@listsCardAction": {
+    "description": "Button of the relay lists card: opens the dialog that shows the lists to publish."
+  },
+  "listsDialogTitle": "Add Cladonia to your relay lists",
+  "@listsDialogTitle": {
+    "description": "Title of the dialog that shows the relay lists to publish."
+  },
+  "listsDialogBody": "Your lists will name these relays. Your key signs them, then they are published on Cladonia, on the relays where lists are looked up, and on your write relays.",
+  "@listsDialogBody": {
+    "description": "Top of the relay lists dialog, above the lists."
+  },
+  "listsRelayList": "Relay list (kind 10002)",
+  "@listsRelayList": {
+    "description": "Heading of the NIP-65 relay list in the relay lists dialog, as on the website."
+  },
+  "listsDmList": "Direct message relays (kind 10050)",
+  "@listsDmList": {
+    "description": "Heading of the NIP-17 relay list in the relay lists dialog, as on the website."
+  },
+  "listsMarkRead": "read",
+  "@listsMarkRead": {
+    "description": "Under a relay of a kind 10002: others write to the key there."
+  },
+  "listsMarkWrite": "write",
+  "@listsMarkWrite": {
+    "description": "Under a relay of a kind 10002: the key writes there."
+  },
+  "listsMarkBoth": "read and write",
+  "@listsMarkBoth": {
+    "description": "Under a relay of a kind 10002 with no marker."
+  },
+  "listsAdded": "added",
+  "@listsAdded": {
+    "description": "Under a relay the dialog adds to a list."
+  },
+  "listsNoneWarning": "No list was found for your key. If it has one that could not be found, this one replaces it.",
+  "@listsNoneWarning": {
+    "description": "Under a list the dialog creates, since no relay holds one."
+  },
+  "listsConfirm": "Sign and publish",
+  "@listsConfirm": {
+    "description": "Button of the relay lists dialog."
+  },
+  "listsWorking": "One moment...",
+  "@listsWorking": {
+    "description": "Button of the relay lists dialog while the lists are signed and published."
+  },
+  "listsFailedLogin": "This key is no longer logged in on this device.",
+  "@listsFailedLogin": {
+    "description": "Error of the relay lists dialog: the login is gone."
+  },
+  "listsFailedSigner": "Your signer refused or did not answer.",
+  "@listsFailedSigner": {
+    "description": "Error of the relay lists dialog: no signature."
+  },
+  "listsFailedRelay": "No relay took the list. Check the connection and try again.",
+  "@listsFailedRelay": {
+    "description": "Error of the relay lists dialog: nothing was published."
   }
 }

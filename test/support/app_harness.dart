@@ -11,6 +11,8 @@ import 'package:cladonia/delivery/android_background.dart';
 import 'package:cladonia/delivery/channel_controller.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
+import 'package:cladonia/delivery/relay_lists.dart';
+import 'package:cladonia/delivery/relay_lists_controller.dart';
 import 'package:cladonia/delivery/unified_push.dart';
 import 'package:cladonia/desktop/desktop_shell.dart';
 import 'package:cladonia/device/device_service.dart';
@@ -143,6 +145,31 @@ class FakeOpener implements MessageOpener {
     opened.add(payload.id ?? '');
     events.add(event);
     return answer(payload);
+  }
+}
+
+/// The lists of each key that lack the server, none unless a test sets them.
+class FakeRelayLists implements RelayLists {
+  final drafts = <String, List<ListDraft>>{};
+  final published = <ListDraft>[];
+
+  /// Thrown by the next publications, while set.
+  PublishException? failure;
+
+  @override
+  Future<List<ListDraft>> missing(Uri origin, String pubkey) async =>
+      drafts[pubkey] ?? const [];
+
+  @override
+  Future<Nip01Event> publish(
+    Uri origin,
+    KeyLogin login,
+    ListDraft draft, {
+    List<RelayUrl> writeRelays = const [],
+  }) async {
+    if (failure case final failure?) throw failure;
+    published.add(draft);
+    return draft.list;
   }
 }
 
@@ -435,6 +462,13 @@ class AppHarness {
     device: device,
     joining: joining,
   );
+  final relayLists = FakeRelayLists();
+  late final lists = RelayListsController(
+    accounts: accounts,
+    device: device,
+    joining: joining,
+    lists: relayLists,
+  );
   late final adminTaps = AdminTaps(device);
 
   final cache = MemoryHistoryCache();
@@ -478,6 +512,7 @@ class AppHarness {
         seen: seen,
         joining: joining,
         admin: admin,
+        lists: lists,
         adminTaps: adminTaps,
         opener: opener,
         moderation: moderation,

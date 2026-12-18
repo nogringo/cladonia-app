@@ -1120,4 +1120,63 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String listsCardTitle(String name) {
+    return 'Cladonia manque dans les listes de relais de $name';
+  }
+
+  @override
+  String get listsCardBody =>
+      'Peu de ce qui est adressé à cette clé arrive sur Cladonia, et cette application ne peut donc pas vous en notifier.';
+
+  @override
+  String get listsCardAction => 'Ajouter Cladonia';
+
+  @override
+  String get listsDialogTitle => 'Ajouter Cladonia à vos listes de relais';
+
+  @override
+  String get listsDialogBody =>
+      'Vos listes nommeront ces relais. Votre clé les signe, puis elles sont publiées sur Cladonia, sur les relais où les listes sont cherchées et sur vos relais d\'écriture.';
+
+  @override
+  String get listsRelayList => 'Liste de relais (kind 10002)';
+
+  @override
+  String get listsDmList => 'Relais de messages privés (kind 10050)';
+
+  @override
+  String get listsMarkRead => 'lecture';
+
+  @override
+  String get listsMarkWrite => 'écriture';
+
+  @override
+  String get listsMarkBoth => 'lecture et écriture';
+
+  @override
+  String get listsAdded => 'ajouté';
+
+  @override
+  String get listsNoneWarning =>
+      'Aucune liste n\'a été trouvée pour votre clé. Si elle en a une qui n\'a pas pu être trouvée, celle-ci la remplace.';
+
+  @override
+  String get listsConfirm => 'Signer et publier';
+
+  @override
+  String get listsWorking => 'Un instant...';
+
+  @override
+  String get listsFailedLogin =>
+      'Cette clé n\'est plus connectée sur cet appareil.';
+
+  @override
+  String get listsFailedSigner =>
+      'Votre signataire a refusé ou n\'a pas répondu.';
+
+  @override
+  String get listsFailedRelay =>
+      'Aucun relais n\'a pris la liste. Vérifiez la connexion et réessayez.';
 }
