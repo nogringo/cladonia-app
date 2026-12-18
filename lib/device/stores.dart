@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -14,13 +15,19 @@ abstract interface class KeyValueStore {
 class KeychainStore implements KeyValueStore {
   // The legacy Keychain needs no keychain-access-groups entitlement, which
   // would need a provisioning profile for a Developer ID build.
-  KeychainStore({String service = 'net.cladonia.app'})
+  KeychainStore({String service = _service})
     : _storage = FlutterSecureStorage(
         mOptions: MacOsOptions(
           accountName: service,
           usesDataProtectionKeychain: false,
         ),
       );
+
+  // The legacy Keychain is shared between apps, unlike the container: this
+  // follows the bundle identifiers of macos/Runner/Configs/AppInfo.xcconfig.
+  static const _service = kReleaseMode
+      ? 'net.cladonia.app'
+      : 'net.cladonia.app.dev';
 
   final FlutterSecureStorage _storage;
 

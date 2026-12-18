@@ -6,9 +6,14 @@
 
 // The application's name. By default this is also the title of the Flutter window.
 PRODUCT_NAME = Cladonia
+PRODUCT_NAME[config=Debug] = Cladonia Dev
+PRODUCT_NAME[config=Profile] = Cladonia Dev
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = net.cladonia.app
+// A development build keeps its own container, apart from the installed app's.
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = net.cladonia.app.dev
+PRODUCT_BUNDLE_IDENTIFIER[config=Profile] = net.cladonia.app.dev
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 nogringo.

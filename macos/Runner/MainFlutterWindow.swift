@@ -101,7 +101,7 @@ final class DesktopShell: NSObject, NSMenuDelegate {
     image?.isTemplate = true
     statusItem.button?.image = image
     statusItem.button?.imagePosition = .imageLeading
-    statusItem.button?.toolTip = "Cladonia"
+    statusItem.button?.toolTip = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String
     let menu = NSMenu()
     menu.delegate = self
     openItem.target = self
