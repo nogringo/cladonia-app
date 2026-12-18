@@ -141,6 +141,10 @@ abstract interface class Notifier {
   /// Takes the notifications off the screen, once the app shows them.
   Future<void> clear();
 
+  /// Takes the notifications of [ids] off the screen, once the user saw
+  /// them on another device.
+  Future<void> cancel(Set<int> ids);
+
   /// Gives the system the actions' titles again, after the language changed.
   Future<void> relabel();
 }
@@ -177,6 +181,11 @@ class SystemNotifier implements Notifier {
 
   /// Whether the Linux notification server reads the body as markup.
   bool _bodyMarkup = false;
+
+  /// The system lists a notification a moment after it is posted: until
+  /// then, the next one of a burst would not find it on the screen.
+  final _posted = <int, DateTime>{};
+  static const _listedWithin = Duration(seconds: 2);
 
   /// [onChoice] gets the taps, including the one that launched the app, and
   /// the actions on computers. On Android, actions run in an engine of their
@@ -279,21 +288,25 @@ class SystemNotifier implements Notifier {
 
   @override
   Future<Set<int>> onScreen() async {
+    final now = DateTime.now();
+    _posted.removeWhere((_, at) => now.difference(at) > _listedWithin);
     try {
       // Linux lists none, but forgets each notification closed.
       if (_linux case final linux?) {
-        return (await linux.getSystemIdMap()).keys.toSet();
+        return {...(await linux.getSystemIdMap()).keys, ..._posted.keys};
       }
       return {
         for (final active in await _plugin.getActiveNotifications()) ?active.id,
+        ..._posted.keys,
       };
     } on Exception {
-      return {};
+      return _posted.keys.toSet();
     }
   }
 
   @override
   Future<void> clear() async {
+    _posted.clear();
     try {
       if (defaultTargetPlatform != TargetPlatform.android) {
         await _plugin.cancelAll();
@@ -309,6 +322,46 @@ class SystemNotifier implements Notifier {
       // They stay until the user dismisses them.
     }
   }
+
+  @override
+  Future<void> cancel(Set<int> ids) async {
+    _posted.removeWhere((id, _) => ids.contains(id));
+    try {
+      if (defaultTargetPlatform != TargetPlatform.android) {
+        for (final id in ids) {
+          await _plugin.cancel(id: id);
+        }
+        return;
+      }
+      final active = [
+        for (final active in await _plugin.getActiveNotifications())
+          if (active.channelId == _channel) active,
+      ];
+      final left = <String?>{};
+      for (final shown in active) {
+        final id = shown.id;
+        if (id == null || _isSummary(shown)) continue;
+        if (ids.contains(id)) {
+          await _plugin.cancel(id: id, tag: shown.tag);
+        } else {
+          left.add(shown.groupKey);
+        }
+      }
+      // Android keeps a group's summary after its last notification.
+      for (final shown in active) {
+        if (_isSummary(shown) && !left.contains(shown.groupKey)) {
+          await _plugin.cancel(id: shown.id!, tag: shown.tag);
+        }
+      }
+    } on Exception {
+      // They stay until the user dismisses them.
+    }
+  }
+
+  bool _isSummary(ActiveNotification shown) => switch (shown.groupKey) {
+    final group? => shown.id == _summaryIdOf(group),
+    null => false,
+  };
 
   @override
   Future<void> show(ShownNotification notification) async {
@@ -400,12 +453,13 @@ class SystemNotifier implements Notifier {
         ),
       ),
     );
+    _posted[notification.id] = DateTime.now();
     // Android before 16 bundles a group only under a summary of its own.
     if (android) await _showSummary(notification);
   }
 
   Future<void> _showSummary(ShownNotification notification) => _plugin.show(
-    id: (notification.group.hashCode ^ 0x5a5a5a5a) & 0x7fffffff,
+    id: _summaryIdOf(notification.group),
     title: notification.text.subtitle,
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
@@ -470,6 +524,8 @@ class SystemNotifier implements Notifier {
 /// clicked: Windows keeps nothing else of it.
 String windowsLaunch(int id, Payload payload, [NotificationAction? action]) =>
     jsonEncode({'id': id, 'action': ?action?.id, 'payload': payload.toJson()});
+
+int _summaryIdOf(String group) => (group.hashCode ^ 0x5a5a5a5a) & 0x7fffffff;
 
 /// The app's icon, in notifications on Linux and Windows.
 const _appIcon = 'assets/icon/app.png';

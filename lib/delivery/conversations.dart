@@ -1,5 +1,6 @@
 import '../device/device_service.dart';
 import '../protocol/payload.dart';
+import 'seen.dart';
 
 /// Where a notification goes (app.md, section 4.2): under its account, in
 /// the one notification of its thread or conversation.
@@ -98,5 +99,34 @@ class Conversations {
       for (final MapEntry(:key, :value) in kept.entries) key: value.toJson(),
     });
     return conversation;
+  }
+
+  /// The ids of the notifications, among those [shown] on the screen, whose
+  /// every event the user [seen] on another device. Their conversations are
+  /// forgotten: one that holds an event not seen yet stays whole.
+  Future<Set<int>> seenElsewhere(Seen seen, {required Set<int> shown}) async {
+    final kept = <String, Object?>{};
+    final gone = <int>{};
+    for (final MapEntry(:key, :value)
+        in (await _device.conversations()).entries) {
+      final id = notificationIdOf(key);
+      if (shown.contains(id) && _allSeen(value, seen)) {
+        gone.add(id);
+      } else {
+        kept[key] = value;
+      }
+    }
+    if (gone.isNotEmpty) await _device.saveConversations(kept);
+    return gone;
+  }
+
+  bool _allSeen(Object? stored, Seen seen) {
+    try {
+      final events = Conversation.fromJson(stored! as Map<String, Object?>)
+          .events;
+      return events.isNotEmpty && events.every(seen.covers);
+    } on Object {
+      return false;
+    }
   }
 }

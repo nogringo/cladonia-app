@@ -234,6 +234,14 @@ class FakeNotifier implements Notifier {
     screen.clear();
   }
 
+  final cancelled = <int>[];
+
+  @override
+  Future<void> cancel(Set<int> ids) async {
+    cancelled.addAll(ids);
+    screen.removeAll(ids);
+  }
+
   int relabels = 0;
 
   @override

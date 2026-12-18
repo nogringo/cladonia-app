@@ -180,9 +180,12 @@ class DeviceService {
       });
     }
     final wanted = await _store.reception();
-    if (Reception(info.channel, info.endpoint) != wanted) {
-      // A 404 or 410 from the endpoint made the server drop it, or the last
-      // change of channel did not reach it.
+    final olderApp =
+        info.payloadVersion != null && info.payloadVersion != payloadVersion;
+    if (Reception(info.channel, info.endpoint) != wanted || olderApp) {
+      // A 404 or 410 from the endpoint made the server drop it, the last
+      // change of channel did not reach it, or another version of the app
+      // registered this device.
       try {
         await api(updated).register(await _registration(wanted));
       } on Exception {
@@ -314,6 +317,14 @@ class DeviceService {
   /// Leaves a server that cannot be reached, without telling it. It removes
   /// a device it has not heard from for 30 days.
   Future<void> forgetPairing() => _store.clearPairing();
+
+  /// Tells the server what the user saw here, for the keys' other devices:
+  /// the events of [ids], and everything that arrived up to [upTo].
+  Future<void> reportSeen({List<String> ids = const [], DateTime? upTo}) async {
+    final pairing = await _store.pairing();
+    if (pairing == null) return;
+    await api(pairing).seen(ids: ids, upTo: upTo);
+  }
 
   /// Mutes [target] for each of [keys] this device still holds.
   Future<void> mute(Iterable<String> keys, MuteKind kind, String target) =>

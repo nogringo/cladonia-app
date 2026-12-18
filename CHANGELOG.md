@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- A notification seen on one device leaves the others. Tap it on your computer, or open the app there, and it goes from your phone too, and from the unread count of your other computers. A computer that was asleep does not notify, when it wakes, what you saw elsewhere meanwhile. A notification you dismiss without opening it stays on your other devices. Each device needs this version.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added

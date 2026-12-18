@@ -91,10 +91,9 @@ class _CladoniaAppState extends State<CladoniaApp> {
       ),
       onResume: () {
         widget.seen.back();
-        unawaited(widget.delivery.clearShown());
+        _inFront();
         unawaited(widget.channels.resumed());
         unawaited(widget.delivery.loadArrival());
-        unawaited(widget.history.refresh());
         unawaited(widget.admin.refresh());
         unawaited(widget.opener.refreshSystemApp());
       },
@@ -103,7 +102,7 @@ class _CladoniaAppState extends State<CladoniaApp> {
     // login behind a closed window.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        unawaited(widget.delivery.clearShown());
+        _inFront();
       }
       _openAdminTap();
     });
@@ -115,6 +114,17 @@ class _CladoniaAppState extends State<CladoniaApp> {
     widget.adminTaps.removeListener(_openAdminTap);
     _lifecycle.dispose();
     super.dispose();
+  }
+
+  /// The list shows what the notifications said: they go from this screen,
+  /// and from the keys' other devices once the list is read again.
+  void _inFront() {
+    unawaited(widget.delivery.clearShown());
+    unawaited(
+      widget.history.refresh().whenComplete(
+        () => widget.delivery.sawEverything(listed: widget.history.newest),
+      ),
+    );
   }
 
   /// Before the first frame, the tap waits for it.

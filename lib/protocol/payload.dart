@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+/// The newest payload version this app reads, which it tells the server
+/// (docs/protocol.md, section 2). Version 2 added [PayloadType.seen].
+const payloadVersion = 2;
+
 enum PayloadType {
   mention,
   reply,
@@ -30,6 +34,10 @@ enum PayloadType {
   /// An access request from a key that one of this device's members follows,
   /// and can sponsor (docs/protocol.md, section 10).
   vouch,
+
+  /// What the user saw on another device (docs/protocol.md, section 12): it
+  /// shows nothing, and takes notifications off the screen.
+  seen,
 
   /// A type this version of the app does not know yet.
   unknown;
@@ -62,6 +70,8 @@ class Payload {
     this.amountMsat,
     this.link,
     this.count,
+    this.ids,
+    this.upTo,
     this.participants,
     this.subject,
     this.address,
@@ -99,6 +109,19 @@ class Payload {
         amountMsat: _optional(json, 'amount_msat'),
         link: _optional(json, 'link'),
         count: _optional(json, 'count'),
+        ids: switch (json['ids']) {
+          null => null,
+          List<Object?> ids when ids.every((id) => id is String) =>
+            List.unmodifiable(ids.cast<String>()),
+          _ => throw const FormatException('ids has the wrong type'),
+        },
+        upTo: switch (_optional<int>(json, 'up_to')) {
+          final seconds? => DateTime.fromMillisecondsSinceEpoch(
+            seconds * 1000,
+            isUtc: true,
+          ),
+          null => null,
+        },
         participants: switch (json['participants']) {
           null => null,
           List<Object?> keys when keys.every((key) => key is String) =>
@@ -152,6 +175,13 @@ class Payload {
   /// For a summary: how many notifications were held back.
   final int? count;
 
+  /// For [PayloadType.seen]: the events seen on another device.
+  final List<String>? ids;
+
+  /// For [PayloadType.seen]: everything that arrived up to this time was
+  /// seen on another device.
+  final DateTime? upTo;
+
   /// The keys of a direct message's conversation, sorted, once this device
   /// decrypted it. The server never sends it.
   final List<String>? participants;
@@ -186,6 +216,8 @@ class Payload {
     'amount_msat': ?amountMsat,
     'link': ?link,
     'count': ?count,
+    'ids': ?ids,
+    if (upTo case final upTo?) 'up_to': upTo.millisecondsSinceEpoch ~/ 1000,
     'participants': ?participants,
     'subject': ?subject,
     'address': ?address,
@@ -221,6 +253,8 @@ class Payload {
     amountMsat: amountMsat,
     link: link,
     count: count,
+    ids: ids,
+    upTo: upTo,
     participants: participants ?? this.participants,
     subject: subject ?? this.subject,
     address: address ?? this.address,

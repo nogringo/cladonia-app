@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cladonia/delivery/conversations.dart';
 import 'package:cladonia/delivery/delivery_controller.dart';
 import 'package:cladonia/delivery/notifier.dart';
+import 'package:cladonia/delivery/seen.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/l10n/generated/app_localizations_en.dart';
 import 'package:cladonia/login/key_login.dart';
@@ -31,6 +33,7 @@ void main() {
   late AppHarness app;
   late DeliveryController delivery;
   late List<Payload> received;
+  late List<Seen> seen;
 
   DeliveryController deliveryWith({MessageOpener? messages}) =>
       DeliveryController(
@@ -40,10 +43,12 @@ void main() {
         l10n: AppLocalizationsEn.new,
         messages: messages,
         onReceived: received.add,
+        onSeen: seen.add,
       );
 
   setUp(() {
     received = [];
+    seen = [];
     app = AppHarness();
     // The payloads of the fixture are encrypted for these keys.
     app.secrets.values['device_keys'] = jsonEncode({
@@ -229,6 +234,90 @@ void main() {
     expect(app.server.requests.last.headers['authorization'], 'Bearer secret');
   });
 
+  group('seen on another device', () {
+    final reply = Payload.decode(
+      utf8.encode(_fixture['payloads']['reply']['json'] as String),
+    );
+    final dm = Payload.decode(
+      utf8.encode(_fixture['payloads']['dm']['json'] as String),
+    );
+    int idOf(Payload payload) => notificationIdOf(conversationOf(payload));
+
+    test('the events it names leave the screen, and show nothing', () async {
+      await paired();
+      await delivery.received(_message('reply'));
+      await delivery.received(_message('dm'));
+      final arrival = delivery.lastArrival.value;
+
+      await delivery.received(_message('seen_ids'));
+
+      expect(app.notifier.cancelled, [idOf(reply)]);
+      expect(app.notifier.screen, {idOf(dm)});
+      expect(app.notifier.shown, hasLength(2));
+      expect(received, hasLength(2));
+      expect(seen.single.ids, {'01' * 32});
+      expect(delivery.lastArrival.value, arrival);
+      // The thread starts again with its next event.
+      expect(await app.store.conversations(), hasLength(1));
+    });
+
+    test('everything up to a time leaves the screen', () async {
+      await paired();
+      await delivery.received(_message('reply'));
+      await delivery.received(_message('dm'));
+      final later = Payload(
+        version: 1,
+        keys: [_alice],
+        type: PayloadType.mention,
+        at: dm.at.add(const Duration(seconds: 1)),
+        id: '09' * 32,
+      );
+      await delivery.show(later);
+
+      await delivery.received(_message('seen_up_to'));
+
+      expect(app.notifier.screen, {idOf(later)});
+    });
+
+    test('a thread with an event not seen yet stays whole', () async {
+      await paired();
+      await delivery.received(_message('reply'));
+      await delivery.show(
+        Payload(
+          version: 1,
+          keys: [_alice],
+          type: PayloadType.reply,
+          at: reply.at.add(const Duration(minutes: 1)),
+          id: '09' * 32,
+          thread: reply.thread,
+        ),
+      );
+
+      await delivery.received(_message('seen_ids'));
+
+      expect(app.notifier.cancelled, isEmpty);
+      expect(app.notifier.shown.last.text.title, '2 notifications in a thread');
+    });
+
+    test('what another account saw leaves this one alone', () async {
+      await paired();
+      await delivery.show(
+        Payload(
+          version: 1,
+          keys: [_bob],
+          type: PayloadType.mention,
+          at: reply.at,
+          id: '01' * 32,
+        ),
+      );
+
+      await delivery.received(_message('seen_ids'));
+      await delivery.received(_message('seen_up_to'));
+
+      expect(app.notifier.cancelled, isEmpty);
+    });
+  });
+
   group('after a time without a connection', () {
     final mark = DateTime.utc(2025, 11, 30, 10);
 
@@ -300,6 +389,28 @@ void main() {
         'Alice replied',
         'Bob mentioned you',
       ]);
+    });
+
+    test('what was seen on another device meanwhile is not shown, and '
+        'leaves the screen', () async {
+      await paired();
+      await delivery.received(_message('reply'));
+      history([
+        {...row(14, '0d', const Duration(hours: 2)), 'seen': true},
+        row(13, '0c', const Duration(minutes: 90)),
+        {...row(12, '01', const Duration(minutes: 53)), 'seen': true},
+      ]);
+
+      await delivery.catchUp();
+
+      expect(app.notifier.shown.map((n) => n.text.title), [
+        'Alice replied',
+        'Bob mentioned you',
+      ]);
+      expect(app.notifier.cancelled, hasLength(1));
+      expect(app.notifier.screen, hasLength(1));
+      expect(received.map((payload) => payload.id), ['01' * 32, '0c' * 32]);
+      expect(seen.single.ids, {'0d' * 32, '01' * 32});
     });
 
     test('without a mark, nothing counts as missed', () async {

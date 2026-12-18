@@ -58,6 +58,9 @@ class HistoryController extends ChangeNotifier {
   bool _reading = false;
 
   List<HistoryItem> get items => _items;
+
+  /// When the newest event of the list arrived, the hidden ones included.
+  DateTime? get newest => _all.firstOrNull?.payload.at;
   HistoryStatus get status => _status;
 
   /// Older notifications are on the server.

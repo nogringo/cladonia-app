@@ -264,6 +264,50 @@ void main() {
     expect(registrations().last['endpoint'], endpoint);
   });
 
+  test('refresh registers again a device that an older version of the app '
+      'registered', () async {
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on('PUT /api/device', (_) => empty());
+    void answerVersion(int? version) => server.on(
+      'GET /api/device',
+      (_) => json({
+        'id': 7,
+        'name': 'Pixel',
+        'platform': 'android',
+        'channel': 'connection',
+        'keys': [_alice],
+        'payload_version': ?version,
+      }),
+    );
+
+    // A server that does not keep the version.
+    answerVersion(null);
+    await service.refresh();
+    answerVersion(2);
+    await service.refresh();
+    expect(registrations(), isEmpty);
+
+    answerVersion(1);
+    await service.refresh();
+    expect(registrations().single['payload_version'], 2);
+  });
+
+  test('what was seen here is told to the server', () async {
+    await service.reportSeen(ids: ['01' * 32]);
+    expect(server.requests, isEmpty);
+
+    answerPairing(_alice, credential: 'secret');
+    await pair(_link());
+    server.on('POST /api/device/seen', (_) => empty());
+    await service.reportSeen(ids: ['01' * 32]);
+
+    expect(server.bodyOf(server.requests.last), {
+      'ids': ['01' * 32],
+    });
+    expect(server.requests.last.headers['authorization'], 'Bearer secret');
+  });
+
   test('removing the last key unpairs the device', () async {
     answerPairing(_alice, credential: 'secret');
     await pair(_link());

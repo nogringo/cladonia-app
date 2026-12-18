@@ -17,6 +17,7 @@ import '../settings/language_setting.dart';
 import '../settings/mutes.dart';
 import 'notification_text.dart';
 import 'notifier.dart';
+import 'seen_report.dart';
 
 /// Runs the action a notification's [choice] names, for the keys it
 /// concerns. When it fails, the notification comes back with that action
@@ -131,6 +132,7 @@ Future<void> notificationActionInBackground(
   final relays = RelayManager(
     nostrTransportFactory: webSocketTransportFactory(),
   );
+  final seen = SeenReport(device).notification(choice.payload);
   try {
     await actOnNotification(
       choice,
@@ -146,4 +148,5 @@ Future<void> notificationActionInBackground(
   } finally {
     await relays.dispose();
   }
+  await seen;
 }

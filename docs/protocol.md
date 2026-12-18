@@ -1,6 +1,6 @@
 # What the app expects from the server
 
-Status: 2026-12-04, payload version 1. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
+Status: 2026-12-18, payload version 2. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
 
 ## 1. What sends a notification
 
@@ -15,7 +15,7 @@ An event notifies a key when the key has an open account on Cladonia and at leas
 | `zap` | Kind 9735: sender and message from the zap request, amount from `bolt11` | On |
 | `dm` | Kinds 1059 and 4 | On |
 
-Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, `request`, sent to the operator's keys, and `vouch`, sent to a member who follows a key that asks for an account (section 10). The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
+Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, `request`, sent to the operator's keys, `vouch`, sent to a member who follows a key that asks for an account (section 10), and `seen`, which shows nothing and takes off the screen what the key saw on another device (section 12). The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
 
 ## 2. Pairing
 
@@ -40,7 +40,8 @@ The app pairs with `POST <origin>/api/device/pair`:
   "channel": "unifiedpush",
   "endpoint": "https://push.example/abc",
   "public_key": "...",
-  "auth_secret": "..."
+  "auth_secret": "...",
+  "payload_version": 2
 }
 ```
 
@@ -49,6 +50,7 @@ The app pairs with `POST <origin>/api/device/pair`:
 - `channel`: `unifiedpush` or `connection` (section 6). `endpoint` is only for `unifiedpush`, may be left out until the distributor gives one, and must be a public HTTPS URL of at most 2,048 bytes.
 - `public_key`: the device's P-256 public key, uncompressed (65 bytes starting with `0x04`), in unpadded base64url.
 - `auth_secret`: 16 random bytes, in unpadded base64url.
+- `payload_version`: the newest payload version the app reads (section 5), 1 when left out. The service sends the device nothing newer.
 
 A device that already has a credential sends it in `Authorization: Bearer <credential>`: the key is added to that device, and the registration replaces the stored one. The answer:
 
@@ -76,10 +78,11 @@ Every route below takes `Authorization: Bearer <credential>`. The credential ope
 
 | Route | Answer |
 |---|---|
-| `GET /api/device` | `{ id, name, platform, channel, endpoint, keys }`, `keys` in hex |
+| `GET /api/device` | `{ id, name, platform, channel, endpoint, payload_version, keys }`, `keys` in hex |
 | `PUT /api/device` | Replaces the registration (the body of pairing without `code`): `204` |
 | `DELETE /api/device` | Removes the device and all its pairings: `204` |
 | `POST /api/device/test` | Asks for a test notification through the device's channel: `202`, or `429` within a minute of the last one |
+| `POST /api/device/seen` | `{ ids, up_to }`: what the user saw on this device (section 12), `204` |
 | `GET /api/device/notifications?before=&limit=` | The history (section 7) |
 | `GET /api/device/messages/{id}` | `{ event }`, a direct message of the history (section 7), or `404` |
 | `DELETE /api/device/keys/{pubkey}` | Removes the key from this device: `204` |
@@ -162,7 +165,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 }
 ```
 
-- `v`: the format version, 1 today. An app that meets a higher version shows what it understands.
+- `v`: the version of the format the payload needs: 1, or 2 for a `seen` (section 12). A device gets only what the `payload_version` it registered reads (section 2), since an app shows a type it does not know as a plain notification. An app that meets a field it does not know shows what it understands.
 - `keys`: the device's keys this event notifies. A device paired with several of them gets one payload naming them all, with the highest-ranked type among them (`dm`, then `reply`, `zap`, `mention`, `repost`, `reaction`).
 - `at`: when the event arrived, in Unix seconds.
 - Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. `emojis` gives the image of each custom emoji (NIP-30) that `content` names as `:shortcode:`, by shortcode, taken from the `emoji` tags of the event (of the zap request for a zap); only HTTPS images are kept. When the JSON would not fit, the content is cut first (the emojis it no longer names go with it), then the emojis, the picture, the name and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
@@ -180,11 +183,12 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 `GET /api/device/notifications` returns, newest first, the notifications of the device's keys from the last 7 days that passed their settings (at most 500 per key):
 
 ```json
-{ "notifications": [{ "id": 381, "created_at": 1764500000, "body": { "v": 1, "...": "..." } }] }
+{ "notifications": [{ "id": 381, "created_at": 1764500000, "body": { "v": 1, "...": "..." }, "seen": true }] }
 ```
 
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
+- `seen` is `true` once a device of the key said its user saw the notification (section 12), and left out until then.
 - An entry is served only while its event is still stored and out of the key's trash (section 11), so a deleted or trashed event leaves the history too, and a restored one comes back. The entries of joining and of access requests have no event, and stay their 7 days.
 - The entry of a direct message (a gift wrap or a kind 4) also holds `event`: the event as the relay stores it (NIP-01 JSON), still encrypted. `GET /api/device/messages/{id}` returns that event alone, as `{ "event": {...} }`, while its entry is in the history of one of the device's keys, and `404` otherwise. An app uses it when a payload arrives: by then, the entry is already written.
 
@@ -249,3 +253,40 @@ The app takes events out of an inbox with the device's credential, which needs n
 - **Removing an event from the inbox**: `POST /api/device/keys/{pubkey}/inbox/remove` (section 3) moves the key's inbox pins to its trash, for any kind of event, gift wraps included. A pin in the trash serves nothing, counts in no quota and leaves the history (section 7). The key brings it back with `/inbox/restore`, or from the trash on the website, for 30 days. Then the pin goes for good: the relay deletes the event when no other key pins it, and deletes a gift wrap as its recipient's kind 5 would, so it is never stored again. While a pin is in the trash, the event sent to the relay again leaves it there. Copies on other relays stay.
 - **Deleting a direct message**: the app moves the gift wrap to the trash as above. When one of its keys is logged in, it also signs a kind 5 with `["e", <gift wrap id>]` and `["k", "1059"]`, and publishes it on the relays of the key's kind 10050 where the sender may have left the same wrap. A relay deletes a gift wrap whose `p` tag names the signer of the kind 5 (NIP-59), whatever key signed the wrap. The server's relay is left out, on every path: there the kind 5 would delete the wrap at once, past the trash.
 - **Reporting spam**: a kind 1984 (NIP-56) with `["e", <id>, "spam"]` and `["p", <author>]`, on the root of the server's relay (section 8). The relay asks every writer to authenticate (NIP-42), so the app answers as that key, and counts the report as done only when the relay answers `OK` true. Every kind 1984 the relay stores joins the operators' moderation queue. The app also publishes it on the key's NIP-65 write relays.
+
+## 12. Seen on another device
+
+A notification that its user saw on one device leaves the screen of the key's other devices.
+
+A device says what was seen with `POST /api/device/seen`, at the two moments when the app takes notifications off its own screen:
+
+```json
+{ "ids": ["<event id>"], "up_to": 1764500000 }
+```
+
+- `ids`: the events of a notification the user tapped, or chose an action of. At most 16, in hex.
+- `up_to`: when the app's window shows its list, the `at` of the newest notification the device knows. Every notification that arrived up to that second was seen. A time in the future counts as now.
+- One of the two is required. The service marks the history entries (section 7) they name, for the device's keys only, and answers `204`.
+
+A notification dismissed without being opened says nothing: its user may keep it for another device.
+
+When this is news for a key, each other device of that key that registered `payload_version` 2 or more gets a payload, encrypted and padded like the others (section 5):
+
+```json
+{
+  "v": 2,
+  "keys": ["<hex>"],
+  "type": "seen",
+  "at": 1764500200,
+  "ids": ["<event id>"],
+  "up_to": 1764500000
+}
+```
+
+- `keys`: the keys of the receiving device for which something was marked.
+- `ids` and `up_to`: as the device said them, each left out when it was not given.
+- It enters no history and counts in no burst (section 6), and saying the same thing twice sends it once. It is not urgent on UnifiedPush.
+
+The app shows nothing for it. It takes off its screen each notification that concerns one of `keys` and whose events are all in `ids` or arrived by `up_to`, so the notification of a thread stays whole while one of its events was not seen. A test notification stays.
+
+Nothing is kept for a device that is not connected (section 6). When it connects again and reads its history, the entries marked `seen` tell it what was seen meanwhile: it notifies none of them, and takes off its screen what it had shown before.

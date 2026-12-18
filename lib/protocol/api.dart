@@ -138,6 +138,18 @@ class CladoniaApi {
   /// Throws [ApiException] 429 within a minute of the last test.
   Future<void> requestTest() => _send('POST', '/device/test');
 
+  /// The user saw the events of [ids], and everything that arrived up to
+  /// [upTo], on this device: the keys' other devices take them off their
+  /// screen (docs/protocol.md, section 12).
+  Future<void> seen({List<String> ids = const [], DateTime? upTo}) => _send(
+    'POST',
+    '/device/seen',
+    body: {
+      if (ids.isNotEmpty) 'ids': ids,
+      if (upTo != null) 'up_to': upTo.millisecondsSinceEpoch ~/ 1000,
+    },
+  );
+
   /// Newest first; [before] is the smallest id of the previous page.
   Future<List<HistoryEntry>> history({int? before, int? limit}) async {
     final json = _object(

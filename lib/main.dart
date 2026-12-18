@@ -18,6 +18,8 @@ import 'delivery/delivery_controller.dart';
 import 'delivery/notification_actions.dart';
 import 'delivery/notifier.dart';
 import 'delivery/pictures.dart';
+import 'delivery/seen.dart';
+import 'delivery/seen_report.dart';
 import 'delivery/unified_push.dart';
 import 'desktop/desktop_shell.dart';
 import 'desktop/unread.dart';
@@ -102,6 +104,7 @@ Future<void> main(List<String> args) async {
             WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
       );
     },
+    onSeen: unread.seenElsewhere,
   );
   service?.listen(
     onReceived: (payload) => unawaited(delivery.forwarded(payload)),
@@ -267,6 +270,7 @@ class _Parts {
     await notifier.initialize(
       onChoice: (choice) {
         if (opener == null) return;
+        unawaited(SeenReport(device).notification(choice.payload));
         if (choice.action == null) {
           unawaited(() async {
             if (await adminTaps.take(choice.payload) ||
@@ -355,6 +359,7 @@ class _Parts {
     AndroidBackground? background,
     required bool interactive,
     void Function(Payload payload)? onReceived,
+    void Function(Seen seen)? onSeen,
   }) {
     final delivery = DeliveryController(
       accounts: accounts,
@@ -362,6 +367,7 @@ class _Parts {
       notifier: notifier,
       l10n: language.texts,
       onReceived: onReceived,
+      onSeen: onSeen,
       pictures: NetworkPictures(http.Client()),
       messages: messages,
     );

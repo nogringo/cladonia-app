@@ -16,6 +16,8 @@ import 'conversations.dart';
 import 'notification_text.dart';
 import 'notifier.dart';
 import 'pictures.dart';
+import 'seen.dart';
+import 'seen_report.dart';
 
 /// Shows what reaches the paired keys, through the channel a
 /// `ChannelController` keeps.
@@ -26,6 +28,7 @@ class DeliveryController {
     required this._notifier,
     required this._l10n,
     this._onReceived,
+    this._onSeen,
     this._pictures,
     this._messages,
   });
@@ -40,6 +43,10 @@ class DeliveryController {
   /// Each payload received and each event caught up, for the list of
   /// notifications and, on Android, the app's window.
   final void Function(Payload payload)? _onReceived;
+
+  /// What the user saw on another device, which no longer counts as unread
+  /// here.
+  final void Function(Seen seen)? _onSeen;
 
   /// Loads senders' pictures, unless the device turned them off.
   final PictureSource? _pictures;
@@ -85,6 +92,26 @@ class DeliveryController {
   /// The app's window lists them now. The next event of a thread starts a
   /// new notification.
   Future<void> clearShown() => _notifier.clear();
+
+  /// The app's window shows its list, which holds what arrived up to
+  /// [listed]: the keys' other devices take it off their screen too.
+  Future<void> sawEverything({DateTime? listed}) =>
+      SeenReport(_device).everything(listed: listed);
+
+  /// Takes off the screen the notifications whose every event the user saw
+  /// on another device.
+  Future<void> _seenElsewhere(Seen seen) {
+    final done = _showing.then((_) async {
+      final gone = await _conversations.seenElsewhere(
+        seen,
+        shown: await _notifier.onScreen(),
+      );
+      if (gone.isNotEmpty) await _notifier.cancel(gone);
+    });
+    _showing = done.catchError((Object _) {});
+    _onSeen?.call(seen);
+    return done;
+  }
 
   /// In the notification of its thread or conversation, which lists what
   /// it gathered since it appeared. Returns what showed, a direct message
@@ -157,6 +184,10 @@ class DeliveryController {
       // Not for this device's keys, or not a payload this app can read.
       return;
     }
+    if (payload.type == PayloadType.seen) {
+      await _seenElsewhere(Seen.of(payload));
+      return;
+    }
     final shown = await show(payload);
     final now = DateTime.now();
     lastArrival.value = now;
@@ -183,22 +214,31 @@ class DeliveryController {
     final upTo = await _device.historyUpTo();
     final api = _device.api(pairing);
     final missed = <HistoryEntry>[];
+    final seen = <String>{};
     DateTime? newest;
     int? before;
     try {
-      pages:
       for (var page = 0; page < _historyPages; page++) {
         final entries = await api.history(before: before, limit: _historyPage);
+        var caughtUp = false;
         for (final entry in entries) {
           newest ??= entry.createdAt;
-          if (upTo == null || !entry.createdAt.isAfter(upTo)) break pages;
-          missed.add(entry);
+          if (entry.payload.id case final id? when entry.seen) seen.add(id);
+          if (upTo == null || !entry.createdAt.isAfter(upTo)) {
+            caughtUp = true;
+          } else if (!caughtUp) {
+            missed.add(entry);
+          }
         }
-        if (entries.length < _historyPage) break;
+        if (caughtUp || entries.length < _historyPage) break;
         before = entries.last.id;
       }
     } on Exception {
       return;
+    }
+    // What was seen on another device meanwhile, of which no payload came.
+    if (seen.isNotEmpty) {
+      await _seenElsewhere(Seen(keys: pairing.keys.toSet(), ids: seen));
     }
     if (newest != null) {
       await _device.advanceHistoryUpTo(newest);
@@ -210,7 +250,8 @@ class DeliveryController {
     if (upTo == null) return;
     final items = [
       for (final item in itemsOf(missed))
-        if (!_shown.contains(item.eventId)) item,
+        if (!_shown.contains(item.eventId) && !seen.contains(item.eventId))
+          item,
     ];
     if (items.isEmpty) return;
     for (final item in items) {

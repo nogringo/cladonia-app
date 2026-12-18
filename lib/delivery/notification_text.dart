@@ -77,7 +77,7 @@ NotificationText describe(
     PayloadType.refusal => (l10n.notifyRefusal, l10n.notifyRefusalBody),
     PayloadType.request => (l10n.notifyRequest(who), content),
     PayloadType.vouch => (l10n.notifyRequest(who), l10n.notifyVouchBody),
-    PayloadType.unknown => (l10n.notifyUnknown, content),
+    PayloadType.seen || PayloadType.unknown => (l10n.notifyUnknown, content),
   };
   final accounts = payload.keys.map(accountLabel).join(', ');
   return NotificationText(

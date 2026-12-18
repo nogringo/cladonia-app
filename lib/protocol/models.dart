@@ -50,6 +50,7 @@ class Registration {
     'endpoint': ?endpoint,
     'public_key': encodeBase64Url(keys.publicKey),
     'auth_secret': encodeBase64Url(keys.authSecret),
+    'payload_version': payloadVersion,
   };
 }
 
@@ -86,6 +87,7 @@ class DeviceInfo {
     required this.channel,
     required this.keys,
     this.endpoint,
+    this.payloadVersion,
   });
 
   factory DeviceInfo.fromJson(Map<String, Object?> json) => switch (json) {
@@ -103,6 +105,7 @@ class DeviceInfo {
         channel: Channel.parse(channel),
         endpoint: json['endpoint'] as String?,
         keys: List<String>.unmodifiable(keys),
+        payloadVersion: json['payload_version'] as int?,
       ),
     _ => throw const FormatException('invalid device'),
   };
@@ -113,6 +116,10 @@ class DeviceInfo {
   final Channel channel;
   final String? endpoint;
   final List<String> keys;
+
+  /// The payload version the device registered, null from a server that
+  /// does not keep it.
+  final int? payloadVersion;
 }
 
 /// One of the devices of a key, as the device lists show it.
@@ -160,6 +167,7 @@ class HistoryEntry {
     required this.createdAt,
     required this.payload,
     this.event,
+    this.seen = false,
   });
 
   factory HistoryEntry.fromJson(Map<String, Object?> json) => switch (json) {
@@ -176,6 +184,7 @@ class HistoryEntry {
           final Map<String, Object?> event => event,
           _ => null,
         },
+        seen: json['seen'] == true,
       ),
     _ => throw const FormatException('invalid history entry'),
   };
@@ -187,6 +196,9 @@ class HistoryEntry {
 
   /// For a direct message: the event, still encrypted, as NIP-01 JSON.
   final Map<String, Object?>? event;
+
+  /// A device of the key said its user saw it.
+  final bool seen;
 }
 
 enum Senders {

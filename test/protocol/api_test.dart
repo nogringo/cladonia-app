@@ -52,6 +52,7 @@ void main() {
       'channel': 'connection',
       'public_key': encodeBase64Url(keys.publicKey),
       'auth_secret': encodeBase64Url(keys.authSecret),
+      'payload_version': 2,
     });
   });
 
@@ -133,6 +134,44 @@ void main() {
       'before': '20',
       'limit': '50',
     });
+  });
+
+  test('what was seen goes as event ids, a time, or both', () async {
+    server.on('POST /api/device/seen', (_) => empty());
+    final device = api(credential: 'secret');
+
+    await device.seen(ids: ['01' * 32]);
+    await device.seen(upTo: DateTime.utc(2025, 11, 30, 10, 53, 20, 900));
+
+    expect(server.bodyOf(server.requests.first), {
+      'ids': ['01' * 32],
+    });
+    expect(server.bodyOf(server.requests.last), {'up_to': 1764500000});
+    expect(server.requests.last.headers['authorization'], 'Bearer secret');
+  });
+
+  test('a history entry says whether it was seen', () async {
+    Map<String, Object?> entry(int id, {bool? seen}) => {
+      'id': id,
+      'created_at': 1764500000,
+      'body': {
+        'v': 1,
+        'keys': [_key],
+        'type': 'mention',
+        'at': 1764500000,
+      },
+      'seen': ?seen,
+    };
+    server.on(
+      'GET /api/device/notifications',
+      (_) => json({
+        'notifications': [entry(12, seen: true), entry(11)],
+      }),
+    );
+
+    final history = await api(credential: 'secret').history();
+
+    expect(history.map((entry) => entry.seen), [true, false]);
   });
 
   test('settings round trip', () async {

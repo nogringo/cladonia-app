@@ -412,6 +412,13 @@ void main() {
     expect(newIn('Carol replied'), findsNothing);
     expect(await app.store.seenUpTo(), now.toUtc());
     expect(app.notifier.clears, clears + 1);
+    // The keys' other devices clear them too.
+    final said = app.server.requests.lastWhere(
+      (request) => request.url.path == '/api/device/seen',
+    );
+    expect(app.server.bodyOf(said), {
+      'up_to': now.millisecondsSinceEpoch ~/ 1000,
+    });
   });
 
   testWidgets('a custom emoji shows its image, or its shortcode without '

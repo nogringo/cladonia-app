@@ -107,6 +107,28 @@ void main() {
     expect(payload.content, 'hi');
   });
 
+  test('what was seen on another device names events, a time, or both', () {
+    final payload = Payload.fromJson({
+      'v': 2,
+      'keys': ['ab' * 32],
+      'type': 'seen',
+      'at': 1764500200,
+      'ids': ['01' * 32],
+      'up_to': 1764500100,
+    });
+    expect(payload.type, PayloadType.seen);
+    expect(payload.ids, ['01' * 32]);
+    expect(
+      payload.upTo,
+      DateTime.fromMillisecondsSinceEpoch(1764500100 * 1000, isUtc: true),
+    );
+    expect(Payload.fromJson(payload.toJson()).toJson(), payload.toJson());
+    expect(
+      () => Payload.fromJson({...payload.toJson(), 'ids': 'all'}),
+      throwsFormatException,
+    );
+  });
+
   test('a payload without its required fields is refused', () {
     expect(
       () => Payload.fromJson({'v': 1, 'type': 'reply', 'at': 0}),
