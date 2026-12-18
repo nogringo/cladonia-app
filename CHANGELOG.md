@@ -4,6 +4,8 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-18
+
 ### Added
 
 - A notification seen on one device leaves the others. Tap it on your computer, or open the app there, and it goes from your phone too, and from the unread count of your other computers. A computer that was asleep does not notify, when it wakes, what you saw elsewhere meanwhile. A notification you dismiss without opening it stays on your other devices. Each device needs this version.
@@ -142,7 +144,8 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified once your account is open.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/nogringo/cladonia-app/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/nogringo/cladonia-app/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/nogringo/cladonia-app/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/nogringo/cladonia-app/compare/v0.7.0...v0.8.0
