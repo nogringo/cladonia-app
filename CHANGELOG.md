@@ -4,6 +4,8 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
 ### Added
 
 - A card on the home screen when the relay lists of a key (kind 10002 and kind 10050) do not name Cladonia, which is why little reaches it and nothing is notified. "Add Cladonia" shows the lists as they will be, has the key sign them and publishes them. A signer app or a remote signer is asked for these two kinds at login; with a login made before this version, the signer asks when the lists are signed, or refuses until the key logs in again.
@@ -136,7 +138,8 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified once your account is open.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/nogringo/cladonia-app/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/nogringo/cladonia-app/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/nogringo/cladonia-app/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/nogringo/cladonia-app/compare/v0.6.0...v0.7.0
