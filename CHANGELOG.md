@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- The home screen said "Nothing in the last 7 days" when the 50 newest entries of the history were all private messages the app hides, such as the labels a mail client writes while you sort your mailbox. The app now reads the older pages until something shows, and says there is nothing only once it has read them all. With an account selected that has nothing in the pages read so far, "Show older notifications" stays in reach.
+
 ## [0.11.0] - 2026-12-18
 
 ### Added

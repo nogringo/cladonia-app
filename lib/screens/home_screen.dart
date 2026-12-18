@@ -269,6 +269,8 @@ class _NotificationsState extends State<_Notifications> {
                   (true, HistoryStatus.failed) => _HistoryMessage.failed(
                     history,
                   ),
+                  // An account filter may leave nothing of the pages read.
+                  (false, _) when history.hasMore => const SizedBox.shrink(),
                   _ => const _HistoryMessage.empty(),
                 },
               for (final day in daysOf(shown)) ...[
@@ -276,7 +278,7 @@ class _NotificationsState extends State<_Notifications> {
                 for (final row in day.rows)
                   ..._rowOf(row, showAccount: showAccount),
               ],
-              if (shown.isNotEmpty && history.hasMore)
+              if (items.isNotEmpty && history.hasMore)
                 Padding(
                   padding: const EdgeInsets.all(8),
                   child: Center(

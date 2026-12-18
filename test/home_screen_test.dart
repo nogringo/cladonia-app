@@ -289,6 +289,57 @@ void main() {
     expect(find.text('Carol replied'), findsOneWidget);
   });
 
+  testWidgets('an account with nothing in the pages read offers the older '
+      'ones, instead of saying it has nothing', (tester) async {
+    final bob = 'bb' * 32;
+    await paired();
+    await app.store.savePairing(
+      (await app.store.pairing())!.withKeys([_alice, bob]),
+    );
+    await app.store.saveProfiles({
+      _alice: const Profile(name: 'Alice'),
+      bob: const Profile(name: 'Bob'),
+    });
+    final at = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    Map<String, Object?> row(int id, String key, String name) => {
+      'id': id,
+      'created_at': at - (100 - id) * 60,
+      'body': {
+        'v': 1,
+        'keys': [key],
+        'type': 'reply',
+        'at': at - (100 - id) * 60,
+        'id': id.toRadixString(16).padLeft(64, '0'),
+        'name': name,
+        'link': 'nostr:nevent1example',
+      },
+    };
+    final rows = [
+      for (var id = 100; id > 50; id--) row(id, _alice, 'Carol'),
+      row(50, bob, 'Dave'),
+    ];
+    app.server.on('GET /api/device/notifications', (request) {
+      final before = int.tryParse(request.url.queryParameters['before'] ?? '');
+      final limit = int.parse(request.url.queryParameters['limit']!);
+      return json({
+        'notifications': rows
+            .where((row) => before == null || (row['id']! as int) < before)
+            .take(limit)
+            .toList(),
+      });
+    });
+    await app.start(tester);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Bob'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing in the last 7 days'), findsNothing);
+
+    await tester.tap(find.text('Show older notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dave replied'), findsOneWidget);
+    expect(find.text('Show older notifications'), findsNothing);
+  });
+
   HistoryItem item(
     String id,
     PayloadType type, {

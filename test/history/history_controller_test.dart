@@ -29,7 +29,7 @@ Map<String, Object?> _row(
     'keys': [key ?? _alice],
     'type': type,
     'at': _seconds(ago),
-    'id': event * 32,
+    'id': event * (64 ~/ event.length),
     'name': 'Alice',
   },
 };
@@ -37,8 +37,14 @@ Map<String, Object?> _row(
 /// A direct message's row, with its event as the server gives it.
 Map<String, Object?> _dm(int id, String event) => {
   ..._row(id, event, type: 'dm'),
-  'event': {'id': event * 32, 'kind': 1059},
+  'event': {'id': event * (64 ~/ event.length), 'kind': 1059},
 };
+
+/// As many direct messages as [count], the newest with the id [from].
+List<Map<String, Object?>> _dms(int count, {required int from}) => [
+  for (var i = 0; i < count; i++)
+    _dm(from - i, (from - i).toRadixString(16).padLeft(64, '0')),
+];
 
 Payload _push(String event, {Duration ago = Duration.zero}) => Payload(
   version: 1,
@@ -95,6 +101,10 @@ void main() {
 
   List<String> events() => [
     for (final item in history.items) item.eventId.substring(0, 2),
+  ];
+
+  List<String?> befores() => [
+    for (final page in pages) page.url.queryParameters['before'],
   ];
 
   test('what a gift wrap turned out to be stays when the history names it '
@@ -325,6 +335,88 @@ void main() {
       expect(events(), ['01', '03', '04']);
       expect(history.items.first.payload.content, 'Lunch?');
       expect(opened(), ['01', '02', '03', '03']);
+    });
+
+    test('a first page that shows nothing gives way to the older ones, and '
+        'stays out of the way at a refresh', () async {
+      opener.answer = (_) => null;
+      answer([
+        ..._dms(HistoryController.pageSize, from: 200),
+        _row(100, 'f1', ago: const Duration(hours: 1)),
+        _row(99, 'f2', ago: const Duration(hours: 2)),
+      ]);
+      await paired();
+      await pumpEventQueue(times: 500);
+
+      expect(events(), ['f1', 'f2']);
+      expect(history.status, HistoryStatus.ready);
+      expect(history.hasMore, isFalse);
+      expect(befores(), [null, '151']);
+
+      final shown = <int>[];
+      history.addListener(() => shown.add(history.items.length));
+      pages.clear();
+      await history.refresh();
+      await pumpEventQueue();
+
+      expect(shown, everyElement(2), reason: 'the list never went empty');
+      expect(befores(), [null, '151']);
+      expect(opener.opened, hasLength(HistoryController.pageSize));
+    });
+
+    test('older pages that cannot be read say so, instead of an empty '
+        'list', () async {
+      opener.answer = (_) => null;
+      final rows = [
+        ..._dms(HistoryController.pageSize, from: 200),
+        _row(100, 'f1', ago: const Duration(hours: 1)),
+      ];
+      app.server.on('GET /api/device/notifications', (request) {
+        if (request.url.queryParameters.containsKey('before')) {
+          return json({'error': 'down'}, status: 503);
+        }
+        return json({
+          'notifications': rows.take(HistoryController.pageSize).toList(),
+        });
+      });
+      await paired();
+      await pumpEventQueue(times: 500);
+
+      expect(history.items, isEmpty);
+      expect(history.status, HistoryStatus.failed);
+
+      answer(rows);
+      await history.refresh();
+
+      expect(events(), ['f1']);
+      expect(history.status, HistoryStatus.ready);
+    });
+
+    test('a history that shows nothing is empty once it is read to its '
+        'end', () async {
+      opener.answer = (_) => null;
+      answer(_dms(HistoryController.pageSize + 10, from: 200));
+      await paired();
+      await pumpEventQueue(times: 500);
+
+      expect(history.items, isEmpty);
+      expect(history.status, HistoryStatus.ready);
+      expect(history.hasMore, isFalse);
+      expect(befores(), [null, '151']);
+    });
+
+    test('more hidden messages than the list holds leave room for what '
+        'shows', () async {
+      opener.answer = (_) => null;
+      answer([
+        ..._dms(HistoryController.maxItems + 20, from: 1000),
+        _row(100, 'f1', ago: const Duration(hours: 1)),
+      ]);
+      await paired();
+      await pumpEventQueue(times: 5000);
+
+      expect(events(), ['f1']);
+      expect(history.hasMore, isFalse);
     });
 
     test('a signer that keeps failing is left alone until a refresh', () async {

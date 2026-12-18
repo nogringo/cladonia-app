@@ -45,6 +45,9 @@ class HistoryController extends ChangeNotifier {
   HistoryStatus _status = HistoryStatus.loading;
   bool _hasMore = false;
   bool _loadingMore = false;
+
+  /// The smallest id the server gave, where the next page starts.
+  int? _oldest;
   Future<void>? _refreshing;
   Future<void> _saving = Future.value();
   String? _pairedAs;
@@ -85,21 +88,32 @@ class HistoryController extends ChangeNotifier {
   Future<void> refresh() =>
       _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
 
+  /// Reads the page before the last one, and the ones before it while
+  /// nothing shows: a page may hold only what this device hides.
   Future<void> loadMore() async {
-    final pairing = _accounts.pairing;
-    final before = _all
-        .map((item) => item.serverId)
-        .nonNulls
-        .fold<int?>(null, (smallest, id) => min(smallest ?? id, id));
-    if (pairing == null || before == null || !_hasMore || _loadingMore) {
-      return;
-    }
+    if (_loadingMore) return;
     _loadingMore = true;
+    try {
+      while (await _older() && _items.isEmpty && _hasMore) {}
+    } finally {
+      _loadingMore = false;
+    }
+    if (_items.isEmpty && _hasMore && _status == HistoryStatus.loading) {
+      _status = HistoryStatus.failed;
+      notifyListeners();
+    }
+  }
+
+  /// Whether the page before the last one was read.
+  Future<bool> _older() async {
+    final pairing = _accounts.pairing;
+    final before = _oldest;
+    if (pairing == null || before == null || !_hasMore) return false;
     try {
       final entries = await _device
           .api(pairing)
           .history(before: before, limit: pageSize);
-      if (!_isCurrent(pairing.credential)) return;
+      if (!_isCurrent(pairing.credential)) return false;
       _remember(entries);
       final byId = {for (final item in _all) item.eventId: item};
       for (final item in itemsOf(entries)) {
@@ -110,13 +124,20 @@ class HistoryController extends ChangeNotifier {
         );
       }
       _hasMore = entries.length == pageSize;
+      _oldest = _smallestId(entries) ?? before;
+      _status = HistoryStatus.ready;
       _set(byId.values.toList());
+      return true;
     } on Exception {
       // Offline: the end of the list offers it again.
-    } finally {
-      _loadingMore = false;
+      return false;
     }
   }
+
+  static int? _smallestId(List<HistoryEntry> entries) => entries.fold<int?>(
+    null,
+    (smallest, entry) => min(smallest ?? entry.id, entry.id),
+  );
 
   /// An event deleted or removed from this device leaves the list at once.
   void hide(String id) {
@@ -188,6 +209,7 @@ class HistoryController extends ChangeNotifier {
       _pairedAs = null;
       _keys = const [];
       _hasMore = false;
+      _oldest = null;
       _status = HistoryStatus.ready;
       _use(const []);
       _events.clear();
@@ -200,6 +222,10 @@ class HistoryController extends ChangeNotifier {
     if (identity == _pairedAs && listEquals(keys, _keys)) return;
     final added =
         identity != _pairedAs || keys.any((key) => !_keys.contains(key));
+    if (identity != _pairedAs) {
+      _hasMore = false;
+      _oldest = null;
+    }
     _pairedAs = identity;
     _keys = keys;
     _set(_all);
@@ -209,25 +235,35 @@ class HistoryController extends ChangeNotifier {
   Future<void> _refresh() async {
     final pairing = _accounts.pairing;
     if (pairing == null) return;
-    final List<HistoryEntry> entries;
-    try {
-      entries = await _device.api(pairing).history(limit: pageSize);
-    } on Exception {
-      if (_items.isEmpty) _status = HistoryStatus.failed;
-      notifyListeners();
-      return;
+    final api = _device.api(pairing);
+    final entries = <HistoryEntry>[];
+    var fetched = const <HistoryItem>[];
+    var deleted = const <String>{};
+    var full = true;
+    // The list starts at the first page that shows something, since a page
+    // may hold only what this device hides.
+    while (full && _tidy(fetched, _keys).every((item) => item.hidden)) {
+      final List<HistoryEntry> page;
+      try {
+        page = await api.history(before: _smallestId(entries), limit: pageSize);
+      } on Exception {
+        if (_items.isEmpty) _status = HistoryStatus.failed;
+        notifyListeners();
+        return;
+      }
+      if (entries.isEmpty) deleted = await _deleted();
+      if (!_isCurrent(pairing.credential)) return;
+      entries.addAll(page);
+      full = page.length == pageSize;
+      final known = {for (final item in _all) item.eventId: item};
+      fetched = _withoutDeleted([
+        for (final item in itemsOf(entries))
+          if (known[item.eventId] case final old? when old.read)
+            old.merge(item)
+          else
+            item,
+      ], deleted);
     }
-    final deleted = await _deleted();
-    if (!_isCurrent(pairing.credential)) return;
-    final known = {for (final item in _all) item.eventId: item};
-    final fetched = [
-      for (final item in itemsOf(entries))
-        if (known[item.eventId] case final old? when old.read)
-          old.merge(item)
-        else
-          item,
-    ];
-    final full = entries.length == pageSize;
     final ids = {for (final item in fetched) item.eventId};
     final newest = fetched.firstOrNull?.payload.at;
     // Older pages are read again on demand, so that no gap opens between
@@ -242,6 +278,7 @@ class HistoryController extends ChangeNotifier {
     _remember(entries);
     _unread.clear();
     _hasMore = full;
+    _oldest = _smallestId(entries);
     _status = HistoryStatus.ready;
     _set(_withoutDeleted([...fetched, ...arrived], deleted));
   }
@@ -322,15 +359,20 @@ class HistoryController extends ChangeNotifier {
 
   void _set(List<HistoryItem> items) {
     _use(_tidy(items, _keys));
+    // The list is not known to be empty until the older pages are read.
+    final unsettled = _items.isEmpty && _hasMore;
+    if (unsettled) _status = HistoryStatus.loading;
     notifyListeners();
     final snapshot = _all;
     _saving = _saving
         .then((_) => _cache.save(snapshot))
         .catchError((Object _) {});
     unawaited(_read());
+    if (unsettled) unawaited(loadMore());
   }
 
-  /// Newest first, within 7 days, for the keys still paired.
+  /// Newest first, within 7 days, for the keys still paired. The hidden ones
+  /// do not count in [maxItems], or enough of them would push out what shows.
   List<HistoryItem> _tidy(List<HistoryItem> items, List<String> keys) {
     final since = _now().subtract(kept);
     final tidy = <HistoryItem>[];
@@ -358,6 +400,10 @@ class HistoryController extends ChangeNotifier {
           ? byTime
           : (b.serverId ?? 0).compareTo(a.serverId ?? 0);
     });
-    return tidy.length > maxItems ? tidy.sublist(0, maxItems) : tidy;
+    var shown = 0;
+    return [
+      for (final item in tidy)
+        if (item.hidden || shown++ < maxItems) item,
+    ];
   }
 }
