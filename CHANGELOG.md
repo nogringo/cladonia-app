@@ -4,6 +4,8 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-18
+
 ### Added
 
 - A notification when an account you follow publishes an article: "Alice published an article", with its title and its summary. Cladonia looks for the articles of the accounts you follow on the relays where they publish, so one arrives within about 5 minutes, once, and its later edits notify nothing. A switch in each account's settings, "Articles from accounts you follow", turns them off, and muting an account from the notification covers its articles. A tap opens the article in your client when it shows articles, and on njump.me otherwise; a custom link can name a format for articles. Each device needs this version.
@@ -152,7 +154,8 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified once your account is open.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/nogringo/cladonia-app/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/nogringo/cladonia-app/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/nogringo/cladonia-app/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/nogringo/cladonia-app/compare/v0.8.0...v0.9.0
