@@ -746,6 +746,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectionStopped => 'Not connected';
 
   @override
+  String get distributorGeneric => 'The distributor';
+
+  @override
+  String distributorFailedUnregistered(String name) {
+    return '$name dropped Cladonia\'s registration.';
+  }
+
+  @override
+  String distributorFailedNetwork(String name) {
+    return '$name could not register Cladonia: it had no network.';
+  }
+
+  @override
+  String distributorFailedAction(String name) {
+    return '$name needs something from you before it can deliver. Open it and check that it is set up.';
+  }
+
+  @override
+  String distributorFailedVapid(String name) {
+    return '$name asks for a VAPID key, which Cladonia does not send. Another distributor can take its place.';
+  }
+
+  @override
+  String distributorFailedInternal(String name) {
+    return '$name could not register Cladonia.';
+  }
+
+  @override
+  String distributorFailedNoEndpoint(String name) {
+    return '$name did not answer. Open it and check that it runs.';
+  }
+
+  @override
+  String distributorFailedEndpoint(String name) {
+    return '$name gave an address Cladonia cannot post to: it must be a public HTTPS address.';
+  }
+
+  @override
+  String get distributorRetry =>
+      'Cladonia asks again each time you come back to it.';
+
+  @override
   String get testHint =>
       'A test notification goes through the same channel as the others.';
 

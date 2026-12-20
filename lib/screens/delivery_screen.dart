@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/push_connection.dart';
+import '../delivery/unified_push.dart';
 import '../desktop/desktop_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/api.dart';
@@ -205,7 +206,32 @@ class _ChannelText extends StatelessWidget {
               : l10n.channelUnifiedPushThrough(distributor),
         );
       case Channel.connection when channels.background != null:
-        return Text(l10n.channelConnectionBackground);
+        return ValueListenableBuilder(
+          valueListenable: channels.distributorFailure,
+          builder: (context, failure, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.channelConnectionBackground),
+              if (failure != null) ...[
+                const SizedBox(height: 4),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _failureText(
+                      l10n,
+                      failure,
+                      distributor ?? l10n.distributorGeneric,
+                    ),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+                Text(l10n.distributorRetry),
+              ],
+            ],
+          ),
+        );
       case Channel.connection:
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,4 +253,18 @@ class _ChannelText extends StatelessWidget {
         return Text(l10n.channelNone);
     }
   }
+
+  static String _failureText(
+    AppLocalizations l10n,
+    DistributorFailure failure,
+    String name,
+  ) => switch (failure) {
+    DistributorFailure.unregistered => l10n.distributorFailedUnregistered(name),
+    DistributorFailure.network => l10n.distributorFailedNetwork(name),
+    DistributorFailure.actionRequired => l10n.distributorFailedAction(name),
+    DistributorFailure.vapidRequired => l10n.distributorFailedVapid(name),
+    DistributorFailure.internalError => l10n.distributorFailedInternal(name),
+    DistributorFailure.noEndpoint => l10n.distributorFailedNoEndpoint(name),
+    DistributorFailure.endpointRefused => l10n.distributorFailedEndpoint(name),
+  };
 }

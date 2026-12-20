@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:cladonia/delivery/channel_controller.dart';
 import 'package:cladonia/delivery/push_connection.dart';
+import 'package:cladonia/delivery/unified_push.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/protocol/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -251,6 +252,10 @@ void main() {
 
       expect(background.running, isTrue);
       expect(channels.channel.value, Channel.connection);
+      expect(
+        channels.distributorFailure.value,
+        DistributorFailure.endpointRefused,
+      );
       expect(await app.device.reception(), Reception.connection);
     });
 
@@ -268,8 +273,44 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 50));
 
         expect(background.running, isTrue);
+        expect(
+          channels.distributorFailure.value,
+          DistributorFailure.noEndpoint,
+        );
       },
     );
+
+    test('a refused registration says why, until one succeeds', () async {
+      distributor
+        ..packages = ['io.heckel.ntfy']
+        ..available = true;
+      await paired();
+      await channels.start();
+      await pumpEventQueue();
+
+      distributor.lost(DistributorFailure.actionRequired);
+      await pumpEventQueue();
+
+      expect(channels.channel.value, Channel.connection);
+      expect(
+        channels.distributorFailure.value,
+        DistributorFailure.actionRequired,
+      );
+
+      await channels.resumed();
+      expect(distributor.registrations, 2, reason: 'asked again on return');
+      expect(
+        channels.distributorFailure.value,
+        DistributorFailure.actionRequired,
+        reason: 'kept until the distributor answers',
+      );
+
+      distributor.endpoint(endpoint);
+      await pumpEventQueue();
+
+      expect(channels.channel.value, Channel.unifiedpush);
+      expect(channels.distributorFailure.value, isNull);
+    });
 
     test('an endpoint kept from the last launch is used at once', () async {
       await withEndpoint();
@@ -291,7 +332,7 @@ void main() {
     test('a lost distributor hands over to the connection', () async {
       await withEndpoint();
 
-      distributor.lost();
+      distributor.lost(DistributorFailure.unregistered);
       await pumpEventQueue();
 
       expect(background.running, isTrue);
@@ -337,7 +378,7 @@ void main() {
         distributor.message(Uint8List.fromList([7]));
         distributor.endpoint(endpoint);
         await pumpEventQueue();
-        distributor.lost();
+        distributor.lost(DistributorFailure.unregistered);
         await pumpEventQueue();
 
         expect(messages.single, [7]);

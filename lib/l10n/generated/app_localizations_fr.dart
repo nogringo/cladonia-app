@@ -754,6 +754,48 @@ class AppLocalizationsFr extends AppLocalizations {
   String get connectionStopped => 'Non connecté';
 
   @override
+  String get distributorGeneric => 'Le distributeur';
+
+  @override
+  String distributorFailedUnregistered(String name) {
+    return '$name a abandonné l\'enregistrement de Cladonia.';
+  }
+
+  @override
+  String distributorFailedNetwork(String name) {
+    return '$name n\'a pas pu enregistrer Cladonia : il n\'avait pas de réseau.';
+  }
+
+  @override
+  String distributorFailedAction(String name) {
+    return '$name attend quelque chose de vous avant de pouvoir livrer. Ouvrez-le et vérifiez qu\'il est configuré.';
+  }
+
+  @override
+  String distributorFailedVapid(String name) {
+    return '$name demande une clé VAPID, que Cladonia n\'envoie pas. Un autre distributeur peut le remplacer.';
+  }
+
+  @override
+  String distributorFailedInternal(String name) {
+    return '$name n\'a pas pu enregistrer Cladonia.';
+  }
+
+  @override
+  String distributorFailedNoEndpoint(String name) {
+    return '$name n\'a pas répondu. Ouvrez-le et vérifiez qu\'il fonctionne.';
+  }
+
+  @override
+  String distributorFailedEndpoint(String name) {
+    return '$name a donné une adresse à laquelle Cladonia ne peut pas écrire : elle doit être une adresse HTTPS publique.';
+  }
+
+  @override
+  String get distributorRetry =>
+      'Cladonia redemande chaque fois que vous y revenez.';
+
+  @override
   String get testHint =>
       'Une notification de test passe par le même canal que les autres.';
 

@@ -1,5 +1,26 @@
 import 'package:flutter/foundation.dart';
+import 'package:unifiedpush_platform_interface/data/failed_reason.dart';
 import 'package:unifiedpush_platform_interface/unifiedpush_platform_interface.dart';
+
+/// Why an installed distributor delivers nothing.
+enum DistributorFailure {
+  /// The distributor dropped the registration it had.
+  unregistered,
+  network,
+
+  /// The user has something to do in the distributor, such as logging in.
+  actionRequired,
+
+  /// The distributor wants a VAPID key, which the app does not send.
+  vapidRequired,
+  internalError,
+
+  /// No endpoint came in time.
+  noEndpoint,
+
+  /// The server posts only to public HTTPS endpoints.
+  endpointRefused,
+}
 
 /// The UnifiedPush distributor the user installed, such as ntfy, on Android.
 abstract interface class Distributor {
@@ -8,7 +29,7 @@ abstract interface class Distributor {
   Future<void> listen({
     required void Function(String endpoint) onEndpoint,
     required void Function(Uint8List message) onMessage,
-    required void Function() onLost,
+    required void Function(DistributorFailure failure) onLost,
   });
 
   /// The distributors installed, by package name.
@@ -37,12 +58,17 @@ class UnifiedPushDistributor implements Distributor {
   Future<void> listen({
     required void Function(String endpoint) onEndpoint,
     required void Function(Uint8List message) onMessage,
-    required void Function() onLost,
+    required void Function(DistributorFailure failure) onLost,
   }) async {
     await _platform.initializeCallback(
       onNewEndpoint: (endpoint, _) => onEndpoint(endpoint.url),
-      onRegistrationFailed: (_, _) => onLost(),
-      onUnregistered: (_) => onLost(),
+      onRegistrationFailed: (reason, _) => onLost(switch (reason) {
+        FailedReason.network => DistributorFailure.network,
+        FailedReason.actionRequired => DistributorFailure.actionRequired,
+        FailedReason.vapidRequired => DistributorFailure.vapidRequired,
+        FailedReason.internalError => DistributorFailure.internalError,
+      }),
+      onUnregistered: (_) => onLost(DistributorFailure.unregistered),
       // The connector tries keys of its own, which the server never uses: the
       // message comes still encrypted for the device's keys.
       onMessage: (message, _) {

@@ -1,3 +1,4 @@
+import 'package:cladonia/delivery/unified_push.dart';
 import 'package:cladonia/desktop/desktop_shell.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/protocol/models.dart';
@@ -177,6 +178,34 @@ void main() {
     expect(find.text('No UnifiedPush distributor'), findsOneWidget);
     expect(find.text('Find a distributor'), findsOneWidget);
     expect(find.text('Notifications may stop'), findsNothing);
+  });
+
+  testWidgets('Android says why its distributor is not in use', (tester) async {
+    final distributor = FakeDistributor()
+      ..packages = ['io.heckel.ntfy']
+      ..inUse = 'io.heckel.ntfy';
+    final background = FakeBackground()
+      ..appNames['io.heckel.ntfy'] = 'ntfy'
+      ..optimized = false;
+    app = AppHarness(background: background, distributor: distributor);
+    await open(tester);
+
+    app.channels.channel.value = Channel.connection;
+    app.channels.distributorFailure.value = DistributorFailure.vapidRequired;
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'ntfy asks for a VAPID key, which Cladonia does not send. '
+        'Another distributor can take its place.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('No UnifiedPush distributor'), findsNothing);
+
+    app.channels.distributorFailure.value = null;
+    await tester.pumpAndSettle();
+    expect(find.textContaining('VAPID'), findsNothing);
   });
 
   testWidgets('a warning already known is there as the screen opens', (

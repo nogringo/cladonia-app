@@ -84,6 +84,9 @@ class ChannelController {
   ));
   int _riskCheck = 0;
 
+  /// Why the connection is in use although a distributor is installed.
+  final distributorFailure = ValueNotifier<DistributorFailure?>(null);
+
   PushConnection? _connection;
   String? _connectedAs;
   String? _pairedAs;
@@ -133,9 +136,11 @@ class ChannelController {
     final distributor = _distributor;
     if (distributor != null) {
       final installed = await _installed(distributor);
-      if (installed.isNotEmpty && !listEquals(installed, _distributorsSeen)) {
-        await _choose();
-        return;
+      if (installed.isNotEmpty) {
+        final changed = !listEquals(installed, _distributorsSeen);
+        // Back from the distributor, where the user may have fixed a failure.
+        if (changed || distributorFailure.value != null) await _choose();
+        if (changed) return;
       }
     }
     await _startService();
@@ -194,7 +199,7 @@ class ChannelController {
   Future<void> _listen() async => _distributor?.listen(
     onEndpoint: (endpoint) => unawaited(_endpoint(endpoint)),
     onMessage: _received,
-    onLost: () => unawaited(_lost()),
+    onLost: (failure) => unawaited(_lost(failure)),
   );
 
   void _follow() {
@@ -239,7 +244,9 @@ class ChannelController {
         } else {
           _endpointTimer = Timer(
             _endpointWait,
-            () => unawaited(_useConnection(choice)),
+            () => unawaited(
+              _useConnection(choice, DistributorFailure.noEndpoint),
+            ),
           );
         }
         await distributor.register();
@@ -256,7 +263,9 @@ class ChannelController {
     } on ApiException catch (error) {
       // The server posts only to public HTTPS endpoints.
       if (error.statusCode == 400) {
-        if (_following) await _useConnection(_choice);
+        if (_following) {
+          await _useConnection(_choice, DistributorFailure.endpointRefused);
+        }
         return;
       }
     } on Exception {
@@ -267,20 +276,24 @@ class ChannelController {
 
   /// Without the app's window, the service cannot start: the app falls back
   /// to the connection when it next opens.
-  Future<void> _lost() async {
+  Future<void> _lost(DistributorFailure failure) async {
     _endpointTimer?.cancel();
-    if (_following && _accounts.pairing != null) await _useConnection(_choice);
+    if (_following && _accounts.pairing != null) {
+      await _useConnection(_choice, failure);
+    }
   }
 
   Future<void> _useUnifiedPush() async {
+    distributorFailure.value = null;
     channel.value = Channel.unifiedpush;
     await _closeConnection();
     await _stopService();
   }
 
-  Future<void> _useConnection(int choice) async {
+  Future<void> _useConnection(int choice, [DistributorFailure? failure]) async {
     final pairing = _accounts.pairing;
     if (choice != _choice || pairing == null) return;
+    distributorFailure.value = failure;
     channel.value = Channel.connection;
     if (background == null) {
       _openConnection(pairing);
@@ -297,6 +310,7 @@ class ChannelController {
   Future<void> _unpaired() async {
     _choice++;
     _endpointTimer?.cancel();
+    distributorFailure.value = null;
     channel.value = null;
     await _closeConnection();
     await _stopService();

@@ -1313,6 +1313,60 @@ abstract class AppLocalizations {
   /// **'Not connected'**
   String get connectionStopped;
 
+  /// Stands for the name of the UnifiedPush distributor when it is unknown. Starts a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'The distributor'**
+  String get distributorGeneric;
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, removed the registration it had.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} dropped Cladonia\'s registration.'**
+  String distributorFailedUnregistered(String name);
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, had no network when asked.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not register Cladonia: it had no network.'**
+  String distributorFailedNetwork(String name);
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, waits for the user, for instance to log in to its push server.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs something from you before it can deliver. Open it and check that it is set up.'**
+  String distributorFailedAction(String name);
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, requires a VAPID key. VAPID is a name, not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks for a VAPID key, which Cladonia does not send. Another distributor can take its place.'**
+  String distributorFailedVapid(String name);
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, failed without a reason.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} could not register Cladonia.'**
+  String distributorFailedInternal(String name);
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, gave no address within 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} did not answer. Open it and check that it runs.'**
+  String distributorFailedNoEndpoint(String name);
+
+  /// Shown on Android under the channel, when the app keeps its own connection because the distributor {name}, an app such as ntfy, gave an address the server refuses.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} gave an address Cladonia cannot post to: it must be a public HTTPS address.'**
+  String distributorFailedEndpoint(String name);
+
+  /// Follows the reason a distributor failed: the app registers again whenever it returns to the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cladonia asks again each time you come back to it.'**
+  String get distributorRetry;
+
   /// Above the button that asks the server for a test notification.
   ///
   /// In en, this message translates to:

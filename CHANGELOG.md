@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Fixed
+
+- On Android, when a UnifiedPush distributor is installed and Cladonia keeps its own connection all the same, the Delivery screen now says why: the distributor had no network, waits for you to do something in it, asks for a VAPID key, dropped Cladonia's registration, did not answer, or gave an address Cladonia cannot post to. Until now the screen only showed the connection. Cladonia also asks the distributor again each time you come back to the app, where it used to wait for the next start.
+
 ## [0.12.0] - 2026-12-18
 
 ### Added

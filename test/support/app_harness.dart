@@ -275,13 +275,13 @@ class FakeDistributor implements Distributor {
 
   late void Function(String endpoint) endpoint;
   late void Function(Uint8List message) message;
-  late void Function() lost;
+  late void Function(DistributorFailure failure) lost;
 
   @override
   Future<void> listen({
     required void Function(String endpoint) onEndpoint,
     required void Function(Uint8List message) onMessage,
-    required void Function() onLost,
+    required void Function(DistributorFailure failure) onLost,
   }) async {
     endpoint = onEndpoint;
     message = onMessage;
