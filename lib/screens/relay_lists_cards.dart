@@ -9,8 +9,8 @@ import '../l10n/generated/app_localizations.dart';
 import '../messages/moderation.dart';
 import 'notice_card.dart';
 
-/// A card on the home screen for each key whose relay lists do not name the
-/// server, so that little reaches it there (app.md, section 4.6).
+/// A card for each key whose relay lists do not name the server, so that
+/// little reaches it there (app.md, section 4.6).
 class RelayListsCards extends StatelessWidget {
   const RelayListsCards({
     super.key,

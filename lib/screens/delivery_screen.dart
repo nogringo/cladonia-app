@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../accounts/accounts_controller.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
 import '../delivery/push_connection.dart';
+import '../delivery/relay_lists_controller.dart';
 import '../delivery/unified_push.dart';
 import '../desktop/desktop_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../protocol/api.dart';
 import '../protocol/models.dart';
 import 'delivery_warnings.dart';
+import 'relay_lists_cards.dart';
 import 'when.dart';
 
 enum _Test { idle, sending, sent, tooSoon, failed }
@@ -22,11 +25,15 @@ class DeliveryScreen extends StatefulWidget {
     super.key,
     required this.delivery,
     required this.channels,
+    required this.accounts,
+    required this.lists,
     this.loginItem,
   });
 
   final DeliveryController delivery;
   final ChannelController channels;
+  final AccountsController accounts;
+  final RelayListsController lists;
 
   /// Set on a computer, where notifications arrive only while the app runs.
   final LoginItemSetting? loginItem;
@@ -106,6 +113,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         ),
         children: [
           DeliveryWarnings(channels: channels, distributor: true),
+          RelayListsCards(lists: widget.lists, accounts: widget.accounts),
           ValueListenableBuilder(
             valueListenable: delivery.lastArrival,
             builder: (context, at, _) => ListTile(

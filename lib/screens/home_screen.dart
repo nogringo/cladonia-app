@@ -109,6 +109,7 @@ class HomeScreen extends StatelessWidget {
                         pictures: pictures,
                         language: language,
                         accounts: accounts,
+                        lists: lists,
                         admin: admin,
                       ),
                     ),

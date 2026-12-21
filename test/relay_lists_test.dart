@@ -86,6 +86,23 @@ void main() {
     expect(find.text(_card), findsNothing);
   });
 
+  testWidgets('the Delivery screen offers it too', (tester) async {
+    await app.start(tester);
+    await tester.tap(find.byTooltip('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delivery'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_card), findsOneWidget);
+    await tester.tap(find.text('Add Cladonia'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign and publish'));
+    await tester.pumpAndSettle();
+
+    expect(app.relayLists.published, isNotEmpty);
+    expect(find.text(_card), findsNothing);
+  });
+
   testWidgets('a signer that refuses leaves the card', (tester) async {
     app.relayLists.failure = const PublishException(PublishFailure.signer);
     await app.start(tester);

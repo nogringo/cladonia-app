@@ -7,6 +7,7 @@ import '../admin/admin_controller.dart';
 import '../admin/admin_screen.dart';
 import '../delivery/channel_controller.dart';
 import '../delivery/delivery_controller.dart';
+import '../delivery/relay_lists_controller.dart';
 import '../desktop/desktop_shell.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../opening/event_opener.dart';
@@ -25,6 +26,7 @@ class SettingsScreen extends StatelessWidget {
     required this.pictures,
     required this.language,
     required this.accounts,
+    required this.lists,
     required this.admin,
     this.loginItem,
   });
@@ -38,6 +40,7 @@ class SettingsScreen extends StatelessWidget {
   final PicturesSetting pictures;
   final LanguageSetting language;
   final AccountsController accounts;
+  final RelayListsController lists;
   final AdminController admin;
 
   @override
@@ -60,6 +63,8 @@ class SettingsScreen extends StatelessWidget {
                 builder: (_) => DeliveryScreen(
                   delivery: delivery,
                   channels: channels,
+                  accounts: accounts,
+                  lists: lists,
                   loginItem: loginItem,
                 ),
               ),
