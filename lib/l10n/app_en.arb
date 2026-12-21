@@ -1100,6 +1100,38 @@
   "@testSent": {
     "description": "Below the test button, once the server accepted the request."
   },
+  "testAccepted": "Accepted by the push server. If nothing shows, open your distributor and check that it runs.",
+  "@testAccepted": {
+    "description": "Below the test button on Android, once the push server of the UnifiedPush distributor (an app such as ntfy) took the test notification."
+  },
+  "testRefused": "Your distributor's push server refused it (error {status}), so no notification gets through. Check the distributor's settings, or try another one.",
+  "@testRefused": {
+    "description": "Error below the test button on Android: the push server of the UnifiedPush distributor (an app such as ntfy) refused the test notification. {status} is an HTTP status.",
+    "placeholders": {
+      "status": {
+        "type": "int",
+        "example": "403"
+      }
+    }
+  },
+  "testGivenUp": "Your distributor's push server did not take it after several tries (error {status}). Try again later.",
+  "@testGivenUp": {
+    "description": "Error below the test button on Android: the push server of the UnifiedPush distributor (an app such as ntfy) kept failing. {status} is an HTTP status.",
+    "placeholders": {
+      "status": {
+        "type": "int",
+        "example": "503"
+      }
+    }
+  },
+  "testUnanswered": "Your distributor's push server did not answer. Try again later.",
+  "@testUnanswered": {
+    "description": "Error below the test button on Android: the push server of the UnifiedPush distributor (an app such as ntfy) could not be reached."
+  },
+  "testAddressLost": "The push server no longer knows this device. Close Cladonia and open it again to get a new address.",
+  "@testAddressLost": {
+    "description": "Error below the test button on Android: the address the UnifiedPush distributor gave no longer exists on its push server."
+  },
   "noDistributorTitle": "No UnifiedPush distributor",
   "@noDistributorTitle": {
     "description": "Heading of the note shown on Android when no distributor app is installed. UnifiedPush is a name, not translated."

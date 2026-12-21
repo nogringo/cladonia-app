@@ -1379,6 +1379,36 @@ abstract class AppLocalizations {
   /// **'Asked. It should arrive within seconds.'**
   String get testSent;
 
+  /// Below the test button on Android, once the push server of the UnifiedPush distributor (an app such as ntfy) took the test notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted by the push server. If nothing shows, open your distributor and check that it runs.'**
+  String get testAccepted;
+
+  /// Error below the test button on Android: the push server of the UnifiedPush distributor (an app such as ntfy) refused the test notification. {status} is an HTTP status.
+  ///
+  /// In en, this message translates to:
+  /// **'Your distributor\'s push server refused it (error {status}), so no notification gets through. Check the distributor\'s settings, or try another one.'**
+  String testRefused(int status);
+
+  /// Error below the test button on Android: the push server of the UnifiedPush distributor (an app such as ntfy) kept failing. {status} is an HTTP status.
+  ///
+  /// In en, this message translates to:
+  /// **'Your distributor\'s push server did not take it after several tries (error {status}). Try again later.'**
+  String testGivenUp(int status);
+
+  /// Error below the test button on Android: the push server of the UnifiedPush distributor (an app such as ntfy) could not be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'Your distributor\'s push server did not answer. Try again later.'**
+  String get testUnanswered;
+
+  /// Error below the test button on Android: the address the UnifiedPush distributor gave no longer exists on its push server.
+  ///
+  /// In en, this message translates to:
+  /// **'The push server no longer knows this device. Close Cladonia and open it again to get a new address.'**
+  String get testAddressLost;
+
   /// Heading of the note shown on Android when no distributor app is installed. UnifiedPush is a name, not translated.
   ///
   /// In en, this message translates to:

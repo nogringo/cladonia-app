@@ -795,6 +795,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testSent => 'Asked. It should arrive within seconds.';
 
   @override
+  String get testAccepted =>
+      'Accepted by the push server. If nothing shows, open your distributor and check that it runs.';
+
+  @override
+  String testRefused(int status) {
+    return 'Your distributor\'s push server refused it (error $status), so no notification gets through. Check the distributor\'s settings, or try another one.';
+  }
+
+  @override
+  String testGivenUp(int status) {
+    return 'Your distributor\'s push server did not take it after several tries (error $status). Try again later.';
+  }
+
+  @override
+  String get testUnanswered =>
+      'Your distributor\'s push server did not answer. Try again later.';
+
+  @override
+  String get testAddressLost =>
+      'The push server no longer knows this device. Close Cladonia and open it again to get a new address.';
+
+  @override
   String get noDistributorTitle => 'No UnifiedPush distributor';
 
   @override

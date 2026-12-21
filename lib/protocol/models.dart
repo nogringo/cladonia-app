@@ -79,6 +79,41 @@ class Paired {
   final String pubkey;
 }
 
+/// What became of a push to the device's UnifiedPush endpoint.
+enum PushOutcome {
+  /// The push server took it, which does not say that it reached the device.
+  accepted,
+  refused,
+
+  /// Given up after several tries.
+  failed,
+
+  /// An outcome this version of the app does not know.
+  unknown;
+
+  static PushOutcome parse(String name) => PushOutcome.values.firstWhere(
+    (outcome) => outcome.name == name,
+    orElse: () => PushOutcome.unknown,
+  );
+}
+
+class LastPush {
+  const LastPush(this.outcome, {this.status});
+
+  factory LastPush.fromJson(Map<String, Object?> json) => switch (json) {
+    {'outcome': String outcome} => LastPush(
+      PushOutcome.parse(outcome),
+      status: json['status'] as int?,
+    ),
+    _ => throw const FormatException('invalid last push'),
+  };
+
+  final PushOutcome outcome;
+
+  /// The HTTP status of the push server, null when it did not answer.
+  final int? status;
+}
+
 class DeviceInfo {
   const DeviceInfo({
     required this.id,
@@ -88,6 +123,8 @@ class DeviceInfo {
     required this.keys,
     this.endpoint,
     this.payloadVersion,
+    this.tellsLastPush = false,
+    this.lastPush,
   });
 
   factory DeviceInfo.fromJson(Map<String, Object?> json) => switch (json) {
@@ -106,6 +143,11 @@ class DeviceInfo {
         endpoint: json['endpoint'] as String?,
         keys: List<String>.unmodifiable(keys),
         payloadVersion: json['payload_version'] as int?,
+        tellsLastPush: json.containsKey('last_push'),
+        lastPush: switch (json['last_push']) {
+          final Map<String, Object?> push => LastPush.fromJson(push),
+          _ => null,
+        },
       ),
     _ => throw const FormatException('invalid device'),
   };
@@ -120,6 +162,13 @@ class DeviceInfo {
   /// The payload version the device registered, null from a server that
   /// does not keep it.
   final int? payloadVersion;
+
+  /// False from a server that does not keep [lastPush].
+  final bool tellsLastPush;
+
+  /// The last push to [endpoint], null until one ends after the device
+  /// registered it or asked for a test.
+  final LastPush? lastPush;
 }
 
 /// One of the devices of a key, as the device lists show it.

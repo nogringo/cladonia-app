@@ -73,6 +73,7 @@ void main() {
 
     expect(device.keys, [_key]);
     expect(device.channel, Channel.connection);
+    expect(device.tellsLastPush, isFalse);
     expect(server.requests.single.headers['authorization'], 'Bearer secret');
   });
 

@@ -144,6 +144,120 @@ void main() {
     );
   });
 
+  group('a test through UnifiedPush', () {
+    late Map<String, Object?> device;
+    late int asked;
+
+    Future<void> sendTest(WidgetTester tester) async {
+      app = AppHarness(
+        background: FakeBackground()..optimized = false,
+        distributor: FakeDistributor(),
+      );
+      await open(tester);
+      app.channels.channel.value = Channel.unifiedpush;
+      app.server
+        ..on('POST /api/device/test', (_) => empty(202))
+        ..on('GET /api/device', (_) {
+          asked++;
+          return json(device);
+        });
+      await tester.tap(find.text('Send a test notification'));
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, Object?> push(String outcome, [int? status]) => {
+      'outcome': outcome,
+      'status': status,
+      'at': 1766300000,
+    };
+
+    final sent = find.text('Asked. It should arrive within seconds.');
+
+    setUp(() {
+      asked = 0;
+      device = {
+        'id': 7,
+        'name': 'Pixel',
+        'platform': 'android',
+        'channel': 'unifiedpush',
+        'endpoint': 'https://push.example/abc',
+        'last_push': null,
+        'keys': [_alice],
+      };
+    });
+
+    testWidgets('waits for the server to know what became of it', (
+      tester,
+    ) async {
+      await sendTest(tester);
+      expect(sent, findsOneWidget);
+      expect(asked, 0);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(asked, 1);
+      expect(sent, findsOneWidget);
+
+      device['last_push'] = push('refused', 403);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(asked, 2);
+      expect(sent, findsNothing);
+      expect(find.textContaining('refused it (error 403)'), findsOneWidget);
+
+      await tester.pump(const Duration(minutes: 2));
+      expect(asked, 2);
+    });
+
+    for (final (outcome, status, text) in [
+      ('accepted', 201, 'Accepted by the push server.'),
+      ('failed', 503, 'after several tries (error 503)'),
+      ('failed', null, 'did not answer'),
+      ('refused', 410, 'no longer knows this device'),
+    ]) {
+      testWidgets('$outcome with $status', (tester) async {
+        device['last_push'] = push(outcome, status);
+        await sendTest(tester);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('goes nowhere without an address', (tester) async {
+      device['endpoint'] = null;
+      await sendTest(tester);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('no longer knows this device'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('stops asking when no answer comes', (tester) async {
+      await sendTest(tester);
+      for (var second = 0; second < 120; second++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(asked, 8);
+      expect(sent, findsOneWidget);
+    });
+
+    testWidgets('asks an older server once', (tester) async {
+      device.remove('last_push');
+      await sendTest(tester);
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+
+      expect(asked, 1);
+      expect(sent, findsOneWidget);
+    });
+  });
+
   testWidgets('Android names its distributor', (tester) async {
     final distributor = FakeDistributor()
       ..packages = ['io.heckel.ntfy']

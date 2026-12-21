@@ -89,6 +89,12 @@ class DeliveryController {
     if (pairing != null) await _device.api(pairing).requestTest();
   }
 
+  /// The device as the server knows it, with what became of its last push.
+  Future<DeviceInfo?> registered() async {
+    final pairing = _accounts.pairing;
+    return pairing == null ? null : _device.api(pairing).device();
+  }
+
   /// The app's window lists them now. The next event of a thread starts a
   /// new notification.
   Future<void> clearShown() => _notifier.clear();

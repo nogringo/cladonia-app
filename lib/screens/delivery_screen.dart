@@ -19,6 +19,19 @@ import 'when.dart';
 
 enum _Test { idle, sending, sent, tooSoon, failed }
 
+/// When to ask the server what became of a test, each wait after the previous
+/// one: it gives up on a push after about a minute.
+const _outcomeWaits = [
+  Duration(seconds: 1),
+  Duration(seconds: 2),
+  Duration(seconds: 3),
+  Duration(seconds: 5),
+  Duration(seconds: 10),
+  Duration(seconds: 15),
+  Duration(seconds: 20),
+  Duration(seconds: 20),
+];
+
 /// Whether notifications reach this device, and how (app.md, section 4.6).
 class DeliveryScreen extends StatefulWidget {
   const DeliveryScreen({
@@ -47,6 +60,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   String? _distributor;
   _Test _test = _Test.idle;
 
+  /// The device once the server knows what became of the test, on
+  /// UnifiedPush.
+  DeviceInfo? _pushed;
+  Timer? _outcomeTimer;
+
   @override
   void initState() {
     super.initState();
@@ -65,6 +83,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
 
   @override
   void dispose() {
+    _outcomeTimer?.cancel();
     widget.channels.channel.removeListener(_loadDistributor);
     _lifecycle.dispose();
     super.dispose();
@@ -76,7 +95,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   }());
 
   Future<void> _sendTest() async {
-    setState(() => _test = _Test.sending);
+    setState(() {
+      _test = _Test.sending;
+      _pushed = null;
+    });
     _Test result;
     try {
       await widget.delivery.sendTest();
@@ -86,7 +108,35 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     } on Exception {
       result = _Test.failed;
     }
-    if (mounted) setState(() => _test = result);
+    if (!mounted) return;
+    setState(() => _test = result);
+    if (result == _Test.sent &&
+        widget.channels.channel.value == Channel.unifiedpush) {
+      _outcomeTimer?.cancel();
+      _awaitOutcome(_outcomeWaits);
+    }
+  }
+
+  void _awaitOutcome(List<Duration> waits) {
+    if (waits.isEmpty) return;
+    late final Timer timer;
+    timer = Timer(waits.first, () async {
+      DeviceInfo? device;
+      try {
+        device = await widget.delivery.registered();
+      } on Exception {
+        // Offline for now.
+      }
+      if (!mounted || timer != _outcomeTimer) return;
+      if (device == null) return _awaitOutcome(waits.sublist(1));
+      if (device.channel != Channel.unifiedpush) return;
+      if (device.lastPush != null || device.endpoint == null) {
+        setState(() => _pushed = device);
+      } else if (device.tellsLastPush) {
+        _awaitOutcome(waits.sublist(1));
+      }
+    });
+    _outcomeTimer = timer;
   }
 
   @override
@@ -98,12 +148,19 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     final muted = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final testResult = switch (_test) {
-      _Test.idle || _Test.sending => null,
-      _Test.sent => l10n.testSent,
-      _Test.tooSoon => l10n.testTooSoon,
-      _Test.failed => l10n.testFailed,
-    };
+    final pushed = _pushed;
+    final outcome = pushed == null ? null : _outcomeText(l10n, pushed);
+    final testResult =
+        outcome ??
+        switch (_test) {
+          _Test.idle || _Test.sending => null,
+          _Test.sent => l10n.testSent,
+          _Test.tooSoon => l10n.testTooSoon,
+          _Test.failed => l10n.testFailed,
+        };
+    final testFailed = outcome == null
+        ? _test != _Test.sent
+        : pushed?.lastPush?.outcome != PushOutcome.accepted;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.deliveryTitle)),
       body: ListView(
@@ -175,9 +232,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     liveRegion: true,
                     child: Text(
                       testResult,
-                      style: _test == _Test.sent
-                          ? muted
-                          : muted?.copyWith(color: theme.colorScheme.error),
+                      style: testFailed
+                          ? muted?.copyWith(color: theme.colorScheme.error)
+                          : muted,
                     ),
                   ),
                 ],
@@ -188,6 +245,23 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       ),
     );
   }
+}
+
+/// Null for an outcome this version of the app does not know.
+String? _outcomeText(AppLocalizations l10n, DeviceInfo device) {
+  final push = device.lastPush;
+  // The server drops an endpoint on a 404 or 410, and pushes nowhere without
+  // one.
+  if (push == null || push.status == 404 || push.status == 410) {
+    return l10n.testAddressLost;
+  }
+  return switch ((push.outcome, push.status)) {
+    (PushOutcome.accepted, _) => l10n.testAccepted,
+    (PushOutcome.refused, final status?) => l10n.testRefused(status),
+    (PushOutcome.failed, final status?) => l10n.testGivenUp(status),
+    (PushOutcome.refused || PushOutcome.failed, null) => l10n.testUnanswered,
+    (PushOutcome.unknown, _) => null,
+  };
 }
 
 class _ChannelText extends StatelessWidget {

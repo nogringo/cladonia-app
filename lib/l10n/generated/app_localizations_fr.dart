@@ -804,6 +804,28 @@ class AppLocalizationsFr extends AppLocalizations {
       'Demandée. Elle devrait arriver dans quelques secondes.';
 
   @override
+  String get testAccepted =>
+      'Acceptée par le serveur push. Si rien ne s\'affiche, ouvrez votre distributeur et vérifiez qu\'il fonctionne.';
+
+  @override
+  String testRefused(int status) {
+    return 'Le serveur push de votre distributeur l\'a refusée (erreur $status) : aucune notification ne passe. Vérifiez les réglages du distributeur, ou essayez-en un autre.';
+  }
+
+  @override
+  String testGivenUp(int status) {
+    return 'Le serveur push de votre distributeur ne l\'a pas prise après plusieurs essais (erreur $status). Réessayez plus tard.';
+  }
+
+  @override
+  String get testUnanswered =>
+      'Le serveur push de votre distributeur n\'a pas répondu. Réessayez plus tard.';
+
+  @override
+  String get testAddressLost =>
+      'Le serveur push ne connaît plus cet appareil. Fermez Cladonia puis rouvrez l\'app pour obtenir une nouvelle adresse.';
+
+  @override
   String get noDistributorTitle => 'Aucun distributeur UnifiedPush';
 
   @override

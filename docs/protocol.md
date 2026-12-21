@@ -1,6 +1,6 @@
 # What the app expects from the server
 
-Status: 2026-12-18, payload version 3. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
+Status: 2026-12-21, payload version 3. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
 
 ## 1. What sends a notification
 
@@ -78,7 +78,7 @@ Every route below takes `Authorization: Bearer <credential>`. The credential ope
 
 | Route | Answer |
 |---|---|
-| `GET /api/device` | `{ id, name, platform, channel, endpoint, payload_version, keys }`, `keys` in hex |
+| `GET /api/device` | `{ id, name, platform, channel, endpoint, payload_version, last_push, keys }`, `keys` in hex, `last_push` in section 6 |
 | `PUT /api/device` | Replaces the registration (the body of pairing without `code`): `204` |
 | `DELETE /api/device` | Removes the device and all its pairings: `204` |
 | `POST /api/device/test` | Asks for a test notification through the device's channel: `202`, or `429` within a minute of the last one |
@@ -176,7 +176,8 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 
 ## 6. Delivery
 
-- **UnifiedPush** (Android): the service sends a `POST` (RFC 8030) to the device's endpoint, with a `TTL` of one day, and `Urgency: high` for replies and direct messages. A `404` or `410` drops the endpoint: the app registers a new one with `PUT /api/device` when it next starts.
+- **UnifiedPush** (Android): the service sends a `POST` (RFC 8030) to the device's endpoint, with a `TTL` of one day, and `Urgency: high` for replies and direct messages. A `404` or `410` drops the endpoint: the app registers a new one with `PUT /api/device` when it next starts. A `5xx`, a `429` or no answer is tried 3 times over a minute.
+- **What became of a push**: `last_push` of `GET /api/device` is `{ outcome, status, at }` for the last push to the device's endpoint, or `null`. `outcome` is `accepted` (the push server took it, which does not say that it reached the device), `refused`, or `failed` once the service gave up; `status` is the HTTP status of the push server, `null` when it did not answer; `at` is when the service began to send it, in Unix seconds. It goes back to `null` when the endpoint changes and when the device asks for a test, so what comes next tells what became of the test, or of a push sent after it. A connection has none. The answer of an older server lacks the field.
 - **Connection** (computers, and Android without a distributor): a websocket to `wss://push.cladonia.net`, with `Authorization: Bearer <credential>`. Each binary message is one encrypted payload. The service pings every 30 seconds and closes a connection silent for 90 seconds, so the app answers pings. A device that is not connected gets nothing at that moment, and finds it in its history.
 - **Bursts**: a device gets at most 20 notifications per key per minute. Beyond that, the service sends one `summary` per minute with the `count` held back.
 
