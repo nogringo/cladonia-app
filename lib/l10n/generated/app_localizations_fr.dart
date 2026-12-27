@@ -570,6 +570,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Votre signataire n\'a pas signé la suppression.';
 
   @override
+  String get signerWaiting =>
+      'En attente de votre signataire. Approuvez-y la demande.';
+
+  @override
   String get removeAction => 'Retirer';
 
   @override

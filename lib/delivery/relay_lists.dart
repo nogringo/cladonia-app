@@ -6,6 +6,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:http/http.dart' as http;
 
 import '../login/key_login.dart';
+import '../login/signer_wait.dart';
 import '../messages/moderation.dart';
 import '../profiles/profile.dart';
 import '../protocol/server.dart';
@@ -134,13 +135,15 @@ abstract interface class RelayLists {
   Future<List<ListDraft>> missing(Uri origin, String pubkey);
 
   /// Signs [draft] with [login] and publishes it on the server's relay,
-  /// where lists are looked up, and on [writeRelays]. Throws a
+  /// where lists are looked up, and on [writeRelays]. The signer has until
+  /// the user gives up on [wait], and a few seconds without one. Throws a
   /// [PublishException].
   Future<Nip01Event> publish(
     Uri origin,
     KeyLogin login,
     ListDraft draft, {
     List<RelayUrl> writeRelays = const [],
+    SignerWait? wait,
   });
 }
 
@@ -166,7 +169,7 @@ class OutboxRelayLists implements RelayLists {
   final RelayUrl Function(Uri origin) _relayOf;
   final List<String> _indexers;
 
-  /// For the signature, and for the relays' answers.
+  /// For the relays' answers, and for a signature nobody can give up on.
   final Duration timeout;
   final Duration lookupWait;
 
@@ -239,25 +242,37 @@ class OutboxRelayLists implements RelayLists {
     KeyLogin login,
     ListDraft draft, {
     List<RelayUrl> writeRelays = const [],
+    SignerWait? wait,
   }) async {
+    if (wait?.isCancelled ?? false) {
+      throw const PublishException(PublishFailure.signer);
+    }
     final home = _relayOf(origin);
     final signer = _signerOf(login);
+    wait?.follow(signer);
     try {
       final Nip01Event signed;
       try {
-        signed = await signer.sign(draft.list).timeout(timeout);
+        signed = await patiently(
+          signer.sign(draft.list),
+          wait: wait,
+          limit: timeout,
+        );
       } on Exception {
         throw const PublishException(PublishFailure.signer);
       }
-      final outcomes = await _publishes
-          .publish(
-            signed,
-            relays: {..._known(home), ...writeRelays},
-            auth: AuthPolicy.allow(signer),
-            timeout: timeout,
-          )
-          .done
-          .timeout(timeout * 3, onTimeout: () => const {});
+      final publish = _publishes.publish(
+        signed,
+        relays: {..._known(home), ...writeRelays},
+        auth: AuthPolicy.allow(signer),
+        timeout: timeout,
+      );
+      final outcomes = await patiently(
+        publish.done,
+        wait: wait,
+        limit: timeout * 3,
+        otherwise: () => publish.outcomes,
+      );
       if (!outcomes.values.any((outcome) => outcome.accepted)) {
         throw const PublishException(PublishFailure.relay);
       }

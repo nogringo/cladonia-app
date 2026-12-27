@@ -6,6 +6,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 
 import '../device/device_service.dart';
 import '../login/key_login.dart';
+import '../login/signer_wait.dart';
 import '../protocol/models.dart';
 import '../protocol/payload.dart';
 import '../protocol/server.dart';
@@ -14,7 +15,7 @@ enum PublishFailure {
   /// None of the event's keys is logged in on this device.
   noLogin,
 
-  /// The signer refused, or did not answer.
+  /// The signer refused, did not answer, or the user gave up on it.
   signer,
 
   /// The server's relay did not take it.
@@ -56,11 +57,15 @@ bool canReportSpam(Payload payload) =>
     payload.author != null;
 
 /// What this device does about an event that reached its keys.
+///
+/// With a [SignerWait], the signer has until the user gives up, which leaves
+/// everything as it was before the signature, and only stops waiting for the
+/// relays after it. Without one, the signer has a few seconds.
 abstract interface class Moderation {
   /// Moves a gift wrap to the trash of its keys on the server, and deletes it
   /// from their other NIP-17 relays. Throws a [PublishException], or an
   /// [ApiException] when the server did not move it.
-  Future<void> delete(Payload payload);
+  Future<void> delete(Payload payload, {SignerWait? wait});
 
   /// Moves an event out of the inboxes of its keys on the server, into their
   /// trash. Throws an [ApiException].
@@ -73,7 +78,7 @@ abstract interface class Moderation {
   /// Removes an event that [canReportSpam] accepts, mutes its author and
   /// reports it as spam. Throws a [PublishException], or what a failed
   /// removal or mute throws.
-  Future<void> reportSpam(Payload payload);
+  Future<void> reportSpam(Payload payload, {SignerWait? wait});
 }
 
 /// Moves events to the trash and back with the device's credential, which
@@ -107,7 +112,7 @@ class RelayModeration implements Moderation {
   /// server's relay.
   final List<String> _indexers;
 
-  /// For each signature, and for the relays' answers.
+  /// For the relays' answers, and for each signature nobody can give up on.
   final Duration timeout;
 
   /// For the key's relay lists.
@@ -122,14 +127,14 @@ class RelayModeration implements Moderation {
   /// may have left the same wrap. The server's relay is left out, on every
   /// path: there the kind 5 would delete the wrap for good, past the trash.
   @override
-  Future<void> delete(Payload payload) async {
+  Future<void> delete(Payload payload, {SignerWait? wait}) async {
     final id = payload.id!;
     final signing = await _signing(payload);
     if (signing == null) {
       await _device.trash(payload.keys, id);
     } else {
       final (:home, :login) = signing;
-      await _withSigner(login, (signer) async {
+      await _withSigner(login, wait, (signer) async {
         final lookup = _dmRelays(home, login.pubkey);
         final request = await _sign(
           signer,
@@ -138,11 +143,13 @@ class RelayModeration implements Moderation {
             ['k', _giftWrap],
           ]),
           lookup,
+          wait,
         );
         await _ignoringOnFailure(lookup, _device.trash(payload.keys, id));
         await _publish(
           signer,
           request,
+          wait: wait,
           others: [
             for (final url in await lookup)
               if (!_onServer(url, home)) url,
@@ -171,12 +178,12 @@ class RelayModeration implements Moderation {
   /// the reporter's write relays (NIP-65), where clients look for it. It is
   /// signed first, so that a refusing signer leaves the event where it was.
   @override
-  Future<void> reportSpam(Payload payload) async {
+  Future<void> reportSpam(Payload payload, {SignerWait? wait}) async {
     final author = payload.author!;
     final (:home, :login) =
         await _signing(payload) ??
         (throw const PublishException(PublishFailure.noLogin));
-    await _withSigner(login, (signer) async {
+    await _withSigner(login, wait, (signer) async {
       final lookup = _writeRelays(home, login.pubkey);
       final report = await _sign(
         signer,
@@ -185,6 +192,7 @@ class RelayModeration implements Moderation {
           ['p', author],
         ]),
         lookup,
+        wait,
       );
       await _ignoringOnFailure(lookup, () async {
         await remove(payload);
@@ -193,6 +201,7 @@ class RelayModeration implements Moderation {
       await _publish(
         signer,
         report,
+        wait: wait,
         home: home,
         others: [
           for (final url in await lookup)
@@ -213,9 +222,11 @@ class RelayModeration implements Moderation {
 
   Future<void> _withSigner(
     KeyLogin login,
+    SignerWait? wait,
     Future<void> Function(NostrSigner signer) action,
   ) async {
     final signer = _signerOf(login);
+    wait?.follow(signer);
     try {
       await action(signer);
     } finally {
@@ -234,9 +245,10 @@ class RelayModeration implements Moderation {
     NostrSigner signer,
     Nip01Event event,
     Future<List<RelayUrl>> lookup,
+    SignerWait? wait,
   ) async {
     try {
-      return await signer.sign(event).timeout(timeout);
+      return await patiently(signer.sign(event), wait: wait, limit: timeout);
     } on Exception {
       // Its relays may be gone by the time it ends.
       lookup.ignore();
@@ -263,19 +275,18 @@ class RelayModeration implements Moderation {
   Future<void> _publish(
     NostrSigner signer,
     Nip01Event signed, {
+    required SignerWait? wait,
     RelayUrl? home,
     List<RelayUrl> others = const [],
   }) async {
     final atHome = home == null
         ? null
-        : _publishes
-              .publish(
-                signed,
-                relays: [home],
-                auth: AuthPolicy.require(signer),
-                timeout: timeout,
-              )
-              .done;
+        : _publishes.publish(
+            signed,
+            relays: [home],
+            auth: AuthPolicy.require(signer),
+            timeout: timeout,
+          );
     final there = others.isEmpty
         ? Future<void>.value()
         : _publishes
@@ -287,12 +298,17 @@ class RelayModeration implements Moderation {
               )
               .done
               .then((_) {});
-    final outcomes = await atHome?.timeout(
-      timeout * 3,
-      onTimeout: () => const {},
-    );
+    final outcomes = atHome == null
+        ? null
+        : await patiently(
+            atHome.done,
+            wait: wait,
+            limit: timeout * 3,
+            otherwise: () => atHome.outcomes,
+          );
     // The signer answers their authentication until they are done.
-    await there.timeout(timeout * 3, onTimeout: () {});
+    await patiently(there, wait: wait, limit: timeout * 3, otherwise: () {});
+    if (wait?.isCancelled ?? false) return;
     if (home != null && outcomes?[home]?.accepted != true) {
       throw const PublishException(PublishFailure.relay);
     }

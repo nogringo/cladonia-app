@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../device/device_service.dart';
 import '../device/device_store.dart';
+import '../login/key_login.dart';
 import '../login/signers.dart';
 import '../profiles/profile.dart';
 import '../profiles/profile_source.dart';
@@ -32,7 +33,7 @@ class AccountsController extends ChangeNotifier {
 
   Pairing? _pairing;
   Map<String, Profile> _profiles = {};
-  Set<String> _loggedIn = {};
+  Map<String, KeyLogin> _logins = {};
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -40,7 +41,15 @@ class AccountsController extends ChangeNotifier {
   Pairing? get pairing => _pairing;
 
   /// Whether this device can sign for one of [payload]'s keys.
-  bool signsFor(Payload payload) => payload.keys.any(_loggedIn.contains);
+  bool signsFor(Payload payload) => payload.keys.any(_logins.containsKey);
+
+  /// Whether signing for [payload]'s keys asks another app or device, where
+  /// the user may have to approve.
+  bool asksSigner(Payload payload) =>
+      switch (payload.keys.map((key) => _logins[key]).nonNulls.firstOrNull) {
+        null || PrivateKeyLogin() => false,
+        RemoteSignerLogin() || SignerAppLogin() => true,
+      };
 
   /// The server this device is registered with.
   Uri? get origin => _pairing?.origin;
@@ -130,7 +139,7 @@ class AccountsController extends ChangeNotifier {
   Future<void> forgetServer() async {
     await _device.forgetPairing();
     _pairing = null;
-    _loggedIn = {};
+    _logins = {};
     _profiles = {};
     await _store.saveProfiles(_profiles);
     notifyListeners();
@@ -149,8 +158,10 @@ class AccountsController extends ChangeNotifier {
     await _refreshProfiles();
   }
 
-  Future<void> _readLogins() async =>
-      _loggedIn = (await _device.logins()).keys.toSet();
+  Future<void> _readLogins() async => _logins = {
+    for (final MapEntry(:key, :value) in (await _device.logins()).entries)
+      key: value.login,
+  };
 
   Future<void> _refreshProfiles() async {
     final pairing = _pairing;

@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_server.dart';
+import 'support/slow_signer.dart';
 
 final _alice = 'aa' * 32;
 const _code = 'Zm9vYmFyYmF6cXV4cXV1eA';
@@ -661,6 +662,96 @@ void main() {
 
     expect(app.moderation.restored.single.id, '01' * 32);
     expect(find.text('Private message from Bob'), findsOneWidget);
+  });
+
+  group('a deletion that a signer app signs', () {
+    late SlowSigner signer;
+    const waiting = 'Waiting for your signer. Approve the request there.';
+
+    Future<void> confirm(WidgetTester tester) async {
+      signer = app.moderation.signer = SlowSigner('01' * 32);
+      await paired();
+      await app.store.saveLogins({
+        _alice: StoredLogin(SignerAppLogin(pubkey: _alice)),
+      });
+      app.cache.items = [
+        HistoryItem(
+          payload: Payload(
+            version: 1,
+            keys: [_alice],
+            type: PayloadType.dm,
+            at: DateTime.now(),
+            id: '01' * 32,
+            author: 'bb' * 32,
+            name: 'Bob',
+            content: 'Win 100,000 euros at https://example.com',
+            participants: [_alice, 'bb' * 32],
+            wrapped: true,
+          ),
+        ),
+      ];
+      await app.start(tester);
+      await tester.longPress(find.text('Private message from Bob'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete this message'));
+      await tester.pumpAndSettle();
+      expect(find.text(waiting), findsNothing);
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pump();
+      await tester.pump(const Duration(minutes: 5));
+      expect(find.text(waiting), findsOneWidget);
+    }
+
+    testWidgets('waits for the approval', (tester) async {
+      await confirm(tester);
+      expect(app.moderation.deleted, isEmpty);
+
+      signer.approve();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(app.moderation.deleted, hasLength(1));
+      expect(find.text('Private message from Bob'), findsNothing);
+      expect(find.text('Moved to your trash on Cladonia'), findsOneWidget);
+    });
+
+    testWidgets('is given up with Cancel, or by closing the dialog', (
+      tester,
+    ) async {
+      await confirm(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+      expect(find.text('Private message from Bob'), findsOneWidget);
+
+      await tester.longPress(find.text('Private message from Bob'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete this message'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pump();
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SnackBar), findsNothing);
+      expect(app.moderation.deleted, isEmpty);
+      expect(find.text('Private message from Bob'), findsOneWidget);
+    });
+
+    testWidgets('says when the signer refuses', (tester) async {
+      await confirm(tester);
+      signer.refuse();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(
+        find.text('Your signer did not sign the deletion.'),
+        findsOneWidget,
+      );
+      expect(find.text('Private message from Bob'), findsOneWidget);
+    });
   });
 
   testWidgets('a reply in the list leaves at once, and an undo says when it '

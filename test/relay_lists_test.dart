@@ -6,12 +6,15 @@ import 'package:cladonia/profiles/profile.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/app_harness.dart';
 import 'support/fake_server.dart';
+import 'support/slow_signer.dart';
 
 final _secret = '01' * 32;
 final _pubkey = Bip340Signer(_secret).publicKey;
+const _waiting = 'Waiting for your signer. Approve the request there.';
 const _card = 'Cladonia is missing from the relay lists of Dana';
 
 void main() {
@@ -115,6 +118,33 @@ void main() {
     expect(find.text('Your signer refused or did not answer.'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    expect(find.text(_card), findsOneWidget);
+  });
+
+  testWidgets('the dialog says that the signer waits, and Cancel gives up', (
+    tester,
+  ) async {
+    final signer = app.relayLists.signer = SlowSigner(_secret);
+    await app.start(tester);
+    await tester.tap(find.text('Add Cladonia'));
+    await tester.pumpAndSettle();
+    expect(find.text(_waiting), findsNothing);
+
+    await tester.tap(find.text('Sign and publish'));
+    await tester.pump();
+    await tester.pump(const Duration(minutes: 5));
+    expect(find.text(_waiting), findsOneWidget);
+    signer.approve();
+    await tester.pump();
+    await tester.pump();
+    expect(app.relayLists.published, hasLength(1));
+    expect(find.text(_waiting), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(app.relayLists.published, hasLength(1));
     expect(find.text(_card), findsOneWidget);
   });
 

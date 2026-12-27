@@ -35,6 +35,7 @@ import 'delivery_warnings.dart';
 import 'relay_lists_cards.dart';
 import 'emoji_text.dart';
 import 'settings_screen.dart';
+import 'signing_dialog.dart';
 import 'when.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -492,30 +493,6 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
     }
   }
 
-  Future<bool> _confirm({
-    required String title,
-    required String body,
-    required String confirm,
-  }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(body),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(AppLocalizations.of(context).cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(confirm),
-            ),
-          ],
-        ),
-      ) ==
-      true;
-
   Future<void> _delete(Payload payload) async {
     final moderation = _moderation;
     final history = _history;
@@ -523,14 +500,16 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
     if (moderation == null || id == null) return;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await _confirm(
-      title: l10n.deleteMessageTitle,
-      body: l10n.deleteMessageBody,
-      confirm: l10n.deleteMessageConfirm,
-    );
-    if (!confirmed) return;
     try {
-      await moderation.delete(payload);
+      final deleted = await confirmAndSign(
+        context,
+        title: l10n.deleteMessageTitle,
+        body: l10n.deleteMessageBody,
+        confirm: l10n.deleteMessageConfirm,
+        asksSigner: _accounts.asksSigner(payload),
+        action: (wait) => moderation.delete(payload, wait: wait),
+      );
+      if (!deleted) return;
     } on Exception catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(deleteFailure(error, l10n))),
@@ -563,25 +542,28 @@ mixin _RowMenu<T extends StatefulWidget> on State<T> {
 
   Future<void> _reportSpam(Payload payload) async {
     final moderation = _moderation;
+    final history = _history;
     final id = payload.id;
     if (moderation == null || id == null) return;
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await _confirm(
-      title: l10n.reportSpamTitle,
-      body: l10n.reportSpamBody(_whoOf(payload)),
-      confirm: l10n.reportSpamConfirm,
-    );
-    if (!confirmed) return;
     try {
-      await moderation.reportSpam(payload);
+      final reported = await confirmAndSign(
+        context,
+        title: l10n.reportSpamTitle,
+        body: l10n.reportSpamBody(_whoOf(payload)),
+        confirm: l10n.reportSpamConfirm,
+        asksSigner: _accounts.asksSigner(payload),
+        action: (wait) => moderation.reportSpam(payload, wait: wait),
+      );
+      if (!reported) return;
     } on Exception catch (error) {
       messenger.showSnackBar(
         SnackBar(content: Text(inboxFailure(error, l10n))),
       );
       return;
     }
-    _history?.hide(id);
+    history?.hide(id);
   }
 
   /// The row is gone by the time the undo is pressed, so nothing of it is

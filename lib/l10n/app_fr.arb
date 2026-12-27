@@ -151,6 +151,7 @@
   "deleteMessageConfirm": "Supprimer",
   "deleteMessageFailed": "Impossible de supprimer le message",
   "deleteErrorSigner": "Votre signataire n'a pas signé la suppression.",
+  "signerWaiting": "En attente de votre signataire. Approuvez-y la demande.",
   "removeAction": "Retirer",
   "reportSpamAction": "Signaler le spam",
   "removeMenu": "Retirer de la boîte de réception",

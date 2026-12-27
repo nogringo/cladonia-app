@@ -1,5 +1,6 @@
 import 'package:cladonia/delivery/relay_lists.dart';
 import 'package:cladonia/login/key_login.dart';
+import 'package:cladonia/login/signer_wait.dart';
 import 'package:cladonia/messages/moderation.dart';
 import 'package:cladonia/profiles/profile.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
@@ -9,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../support/fake_relay.dart';
+import '../support/slow_signer.dart';
 
 void main() {
   final me = Bip340Signer(Bip340.generateKeyPair().privateKey);
@@ -153,18 +155,23 @@ void main() {
       return relay;
     }
 
-    OutboxRelayLists lists(FakeRelay home, {int inboxStatus = 200}) {
+    OutboxRelayLists lists(
+      FakeRelay home, {
+      int inboxStatus = 200,
+      NostrSigner? signer,
+      Duration timeout = const Duration(seconds: 3),
+    }) {
       final url = RelayUrl.parse(home.url);
       return OutboxRelayLists(
         relays: relays,
-        signerOf: (_) => Bip340Signer(me.privateKey!),
+        signerOf: (_) => signer ?? Bip340Signer(me.privateKey!),
         client: MockClient((request) async {
           expect(request.url.path, '/${npubOf(me.publicKey)}/inbox');
           return http.Response('{}', inboxStatus);
         }),
         relayOf: (_) => url,
         indexers: const [],
-        timeout: const Duration(seconds: 3),
+        timeout: timeout,
         lookupWait: const Duration(seconds: 1),
       );
     }
@@ -250,6 +257,72 @@ void main() {
       expect(signed.sig, isNotNull);
       expect([for (final event in home.published) event.id], [signed.id]);
       expect([for (final event in outbox.published) event.id], [signed.id]);
+    });
+
+    group('a signer that waits for its user', () {
+      const short = Duration(milliseconds: 200);
+      final draft = ListDraft(
+        kind: RelayListKind.dm,
+        current: null,
+        list: withRelay(RelayListKind.dm, null, me.publicKey, mine.dm),
+      );
+      final refused = throwsA(
+        isA<PublishException>().having(
+          (error) => error.failure,
+          'failure',
+          PublishFailure.signer,
+        ),
+      );
+
+      test('has until they give up', () async {
+        final home = await relay([]);
+        final signer = SlowSigner(me.privateKey!);
+
+        final publishing = lists(
+          home,
+          signer: signer,
+          timeout: short,
+        ).publish(origin, login, draft, wait: SignerWait());
+        await Future<void>.delayed(short * 4);
+        signer.approve();
+        final signed = await publishing;
+
+        expect([for (final event in home.published) event.id], [signed.id]);
+      });
+
+      test('has a time limit when nobody can give up', () async {
+        final home = await relay([]);
+
+        await expectLater(
+          lists(
+            home,
+            signer: SlowSigner(me.privateKey!),
+            timeout: short,
+          ).publish(origin, login, draft),
+          refused,
+        );
+      });
+
+      test('is not asked for the next list once they gave up', () async {
+        final home = await relay([]);
+        final signer = SlowSigner(me.privateKey!);
+        final service = lists(home, signer: signer);
+        final wait = SignerWait();
+
+        final publishing = expectLater(
+          service.publish(origin, login, draft, wait: wait),
+          refused,
+        );
+        wait.cancel();
+        await publishing;
+        await expectLater(
+          service.publish(origin, login, draft, wait: wait),
+          refused,
+        );
+
+        expect(signer.asked, hasLength(1));
+        expect(home.published, isEmpty);
+      });
     });
 
     test('a list no relay takes is a failure', () async {

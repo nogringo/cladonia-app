@@ -24,6 +24,7 @@ import 'package:cladonia/history/history_item.dart';
 import 'package:cladonia/history/seen_mark.dart';
 import 'package:cladonia/joining/joining_controller.dart';
 import 'package:cladonia/login/key_login.dart';
+import 'package:cladonia/login/signer_wait.dart';
 import 'package:cladonia/login/signers.dart';
 import 'package:cladonia/messages/direct_messages.dart';
 import 'package:cladonia/messages/moderation.dart';
@@ -39,6 +40,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_server.dart';
+import 'slow_signer.dart';
 
 class FakeProfiles implements ProfileSource {
   final profiles = <String, Profile>{};
@@ -148,6 +150,22 @@ class FakeOpener implements MessageOpener {
   }
 }
 
+Future<void> _signed(SlowSigner? signer, SignerWait? wait) async {
+  if (signer == null) return;
+  wait?.follow(signer);
+  try {
+    await patiently(
+      signer.sign(
+        Nip01Event(pubkey: signer.publicKey, kind: 5, tags: [], content: ''),
+      ),
+      wait: wait,
+      limit: const Duration(seconds: 10),
+    );
+  } on Exception {
+    throw const PublishException(PublishFailure.signer);
+  }
+}
+
 /// The lists of each key that lack the server, none unless a test sets them.
 class FakeRelayLists implements RelayLists {
   final drafts = <String, List<ListDraft>>{};
@@ -155,6 +173,9 @@ class FakeRelayLists implements RelayLists {
 
   /// Thrown by the next publications, while set.
   PublishException? failure;
+
+  /// Asked before each publication, while set.
+  SlowSigner? signer;
 
   @override
   Future<List<ListDraft>> missing(Uri origin, String pubkey) async =>
@@ -166,7 +187,9 @@ class FakeRelayLists implements RelayLists {
     KeyLogin login,
     ListDraft draft, {
     List<RelayUrl> writeRelays = const [],
+    SignerWait? wait,
   }) async {
+    await _signed(signer, wait);
     if (failure case final failure?) throw failure;
     published.add(draft);
     return draft.list;
@@ -182,8 +205,12 @@ class FakeModeration implements Moderation {
   /// Thrown by the next actions, while set.
   Exception? failure;
 
+  /// Asked before each deletion and report, while set.
+  SlowSigner? signer;
+
   @override
-  Future<void> delete(Payload payload) async {
+  Future<void> delete(Payload payload, {SignerWait? wait}) async {
+    await _signed(signer, wait);
     if (failure case final failure?) throw failure;
     deleted.add(payload);
   }
@@ -201,7 +228,8 @@ class FakeModeration implements Moderation {
   }
 
   @override
-  Future<void> reportSpam(Payload payload) async {
+  Future<void> reportSpam(Payload payload, {SignerWait? wait}) async {
+    await _signed(signer, wait);
     if (failure case final failure?) throw failure;
     reported.add(payload);
   }

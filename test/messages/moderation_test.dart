@@ -2,6 +2,7 @@ import 'package:cladonia/device/device_service.dart';
 import 'package:cladonia/device/device_store.dart';
 import 'package:cladonia/device/this_device.dart';
 import 'package:cladonia/login/key_login.dart';
+import 'package:cladonia/login/signer_wait.dart';
 import 'package:cladonia/messages/moderation.dart';
 import 'package:cladonia/protocol/api.dart';
 import 'package:cladonia/protocol/models.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_relay.dart';
 import '../support/fake_server.dart';
+import '../support/slow_signer.dart';
 
 void main() {
   late Bip340Signer me;
@@ -58,7 +60,11 @@ void main() {
     return relay;
   }
 
-  RelayModeration moderation(FakeRelay home, {NostrSigner? signer}) {
+  RelayModeration moderation(
+    FakeRelay home, {
+    NostrSigner? signer,
+    Duration timeout = const Duration(seconds: 3),
+  }) {
     final url = RelayUrl.parse(home.url);
     return RelayModeration(
       device: DeviceService(
@@ -70,7 +76,7 @@ void main() {
       relays: relays,
       relayOf: (_) => url,
       indexers: const [],
-      timeout: const Duration(seconds: 3),
+      timeout: timeout,
       lookupWait: const Duration(seconds: 1),
     );
   }
@@ -231,6 +237,60 @@ void main() {
       expect(await store.deletedMessages(), isEmpty);
     });
 
+    test('waits for the signer until the user gives up', () async {
+      final home = await relay(const [], auth: true);
+      server.on(trashOf(me.publicKey), (_) => empty());
+      final signer = SlowSigner(me.privateKey!);
+
+      final deleting = moderation(
+        home,
+        signer: signer,
+        timeout: _short,
+      ).delete(message.copyWith(keys: [me.publicKey]), wait: SignerWait());
+      await _asked(signer, [5]);
+      await Future<void>.delayed(_short * 4);
+      expect(server.requests, isEmpty);
+      signer.approve();
+      await deleting;
+
+      expect(await store.deletedMessages(), [wrapId]);
+    });
+
+    test('has a time limit when nobody can give up', () async {
+      final home = await relay(const [], auth: true);
+
+      await expectLater(
+        moderation(
+          home,
+          signer: SlowSigner(me.privateKey!),
+          timeout: _short,
+        ).delete(message.copyWith(keys: [me.publicKey])),
+        throwsA(_failure(PublishFailure.signer)),
+      );
+      expect(server.requests, isEmpty);
+    });
+
+    test('does nothing when the user gives up on the signer', () async {
+      final home = await relay(const [], auth: true);
+      final signer = SlowSigner(me.privateKey!);
+      final wait = SignerWait();
+
+      final deleting = expectLater(
+        moderation(
+          home,
+          signer: signer,
+        ).delete(message.copyWith(keys: [me.publicKey]), wait: wait),
+        throwsA(_failure(PublishFailure.signer)),
+      );
+      await _asked(signer, [5]);
+      expect(wait.asking.value, isTrue);
+      wait.cancel();
+      await deleting;
+
+      expect(server.requests, isEmpty);
+      expect(await store.deletedMessages(), isEmpty);
+    });
+
     test('publishes nothing when the server does not move it', () async {
       final inbox = await relay(const []);
       final lists = <Nip01Event>[];
@@ -378,6 +438,51 @@ void main() {
       expect(await store.deletedMessages(), [replyId]);
     });
 
+    test('waits for the relay authentication to be approved too', () async {
+      final home = await relay(const [], auth: true);
+      server
+        ..on(trashOf(me.publicKey), (_) => empty())
+        ..on('POST /api/device/keys/${me.publicKey}/mutes', (_) => empty());
+      final signer = SlowSigner(me.privateKey!);
+
+      final reporting = moderation(
+        home,
+        signer: signer,
+        timeout: _short,
+      ).reportSpam(reply.copyWith(keys: [me.publicKey]), wait: SignerWait());
+      await _asked(signer, [1984]);
+      signer.approve();
+      await _asked(signer, [1984, 22242]);
+      await Future<void>.delayed(_short * 4);
+      signer.approve();
+      await reporting;
+
+      expect(home.published.single.kind, 1984);
+    });
+
+    test('is done without the report when the user gives up on the relay '
+        'authentication', () async {
+      final home = await relay(const [], auth: true);
+      server
+        ..on(trashOf(me.publicKey), (_) => empty())
+        ..on('POST /api/device/keys/${me.publicKey}/mutes', (_) => empty());
+      final signer = SlowSigner(me.privateKey!);
+      final wait = SignerWait();
+
+      final reporting = moderation(
+        home,
+        signer: signer,
+      ).reportSpam(reply.copyWith(keys: [me.publicKey]), wait: wait);
+      await _asked(signer, [1984]);
+      signer.approve();
+      await _asked(signer, [1984, 22242]);
+      wait.cancel();
+      await reporting;
+
+      expect(home.published, isEmpty);
+      expect(await store.deletedMessages(), [replyId]);
+    });
+
     test('fails without a login for its keys', () async {
       final home = await relay(const [], auth: true);
 
@@ -411,6 +516,15 @@ Matcher _failure(PublishFailure failure) => isA<PublishException>().having(
   'failure',
   failure,
 );
+
+const _short = Duration(milliseconds: 200);
+
+Future<void> _asked(SlowSigner signer, List<int> kinds) async {
+  while (signer.asked.length < kinds.length) {
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+  }
+  expect(signer.asked, kinds);
+}
 
 class _Refusing extends Bip340Signer {
   _Refusing(super.privateKey);

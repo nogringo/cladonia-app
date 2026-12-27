@@ -564,6 +564,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteErrorSigner => 'Your signer did not sign the deletion.';
 
   @override
+  String get signerWaiting =>
+      'Waiting for your signer. Approve the request there.';
+
+  @override
   String get removeAction => 'Remove';
 
   @override

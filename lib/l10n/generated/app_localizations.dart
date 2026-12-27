@@ -1001,6 +1001,12 @@ abstract class AppLocalizations {
   /// **'Your signer did not sign the deletion.'**
   String get deleteErrorSigner;
 
+  /// In a dialog, while a signer app or a remote signer has not answered a signature request (deletion, spam report, relay lists). The dialog's Cancel button gives up.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your signer. Approve the request there.'**
+  String get signerWaiting;
+
   /// Action that moves an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server, into its trash. Kept short: Android shows it as a button.
   ///
   /// In en, this message translates to:

@@ -6,8 +6,10 @@ import '../accounts/accounts_controller.dart';
 import '../delivery/relay_lists.dart';
 import '../delivery/relay_lists_controller.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../login/signer_wait.dart';
 import '../messages/moderation.dart';
 import 'notice_card.dart';
+import 'signing_dialog.dart';
 
 /// A card for each key whose relay lists do not name the server, so that
 /// little reaches it there (app.md, section 4.6).
@@ -60,21 +62,23 @@ class _AddDialog extends StatefulWidget {
 }
 
 class _AddDialogState extends State<_AddDialog> {
-  bool _working = false;
+  /// Set while the lists are signed and published.
+  SignerWait? _wait;
   PublishFailure? _failure;
 
   Future<void> _publish() async {
+    final wait = SignerWait();
     setState(() {
-      _working = true;
+      _wait = wait;
       _failure = null;
     });
     try {
-      await widget.lists.add(widget.pubkey);
-      if (mounted) Navigator.of(context).pop();
+      await widget.lists.add(widget.pubkey, wait: wait);
+      if (mounted && !wait.isCancelled) Navigator.of(context).pop();
     } on PublishException catch (error) {
-      if (mounted) {
+      if (mounted && !wait.isCancelled) {
         setState(() {
-          _working = false;
+          _wait = null;
           _failure = error.failure;
         });
       }
@@ -86,46 +90,59 @@ class _AddDialogState extends State<_AddDialog> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final drafts = widget.lists.of(widget.pubkey);
-    return AlertDialog(
-      title: Text(l10n.listsDialogTitle),
-      content: SingleChildScrollView(
-        child: Column(
+    final wait = _wait;
+    return PopScope(
+      onPopInvokedWithResult: (_, _) => wait?.cancel(),
+      child: AlertDialog(
+        title: Text(l10n.listsDialogTitle),
+        content: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(l10n.listsDialogBody),
-            for (final draft in drafts) _Draft(draft: draft),
-            if (_failure case final failure?) ...[
-              const SizedBox(height: 16),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  switch (failure) {
-                    PublishFailure.noLogin => l10n.listsFailedLogin,
-                    PublishFailure.signer => l10n.listsFailedSigner,
-                    PublishFailure.relay => l10n.listsFailedRelay,
-                  },
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.listsDialogBody),
+                    for (final draft in drafts) _Draft(draft: draft),
+                  ],
+                ),
+              ),
+            ),
+            if (wait != null) SignerWaitNote(wait: wait),
+            if (_failure case final failure?)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    switch (failure) {
+                      PublishFailure.noLogin => l10n.listsFailedLogin,
+                      PublishFailure.signer => l10n.listsFailedSigner,
+                      PublishFailure.relay => l10n.listsFailedRelay,
+                    },
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
                   ),
                 ),
               ),
-            ],
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          FilledButton(
+            onPressed: wait != null || drafts.isEmpty
+                ? null
+                : () => unawaited(_publish()),
+            child: Text(wait != null ? l10n.listsWorking : l10n.listsConfirm),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _working ? null : () => Navigator.of(context).pop(),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        FilledButton(
-          onPressed: _working || drafts.isEmpty
-              ? null
-              : () => unawaited(_publish()),
-          child: Text(_working ? l10n.listsWorking : l10n.listsConfirm),
-        ),
-      ],
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../accounts/accounts_controller.dart';
 import '../device/device_service.dart';
 import '../joining/joining_controller.dart';
+import '../login/signer_wait.dart';
 import '../messages/moderation.dart';
 import 'relay_lists.dart';
 
@@ -73,9 +74,9 @@ class RelayListsController extends ChangeNotifier {
   }
 
   /// Signs and publishes the lists of [pubkey] with the server added, the
-  /// kind 10002 first since the others go to its write relays. Throws a
-  /// [PublishException].
-  Future<void> add(String pubkey) async {
+  /// kind 10002 first since the others go to its write relays. Giving up on
+  /// [wait] leaves the lists not published yet. Throws a [PublishException].
+  Future<void> add(String pubkey, {SignerWait? wait}) async {
     final origin = _accounts.origin;
     final login = (await _device.logins())[pubkey]?.login;
     if (origin == null || login == null) {
@@ -91,6 +92,7 @@ class RelayListsController extends ChangeNotifier {
         login,
         draft,
         writeRelays: writeRelays,
+        wait: wait,
       );
       if (draft.kind == RelayListKind.relays) {
         writeRelays = writeRelaysOf(signed);

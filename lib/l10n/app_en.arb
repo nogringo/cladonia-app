@@ -787,6 +787,10 @@
   "@deleteErrorSigner": {
     "description": "Why a deletion failed: the signer (signer app, remote signer) refused or did not answer."
   },
+  "signerWaiting": "Waiting for your signer. Approve the request there.",
+  "@signerWaiting": {
+    "description": "In a dialog, while a signer app or a remote signer has not answered a signature request (deletion, spam report, relay lists). The dialog's Cancel button gives up."
+  },
   "removeAction": "Remove",
   "@removeAction": {
     "description": "Action that moves an event (reply, mention, reaction, repost, zap, NIP-04 private message) out of the account's inbox on the server, into its trash. Kept short: Android shows it as a button."
