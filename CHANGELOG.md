@@ -4,6 +4,10 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+### Added
+
+- A notification when an account you follow starts a live: "Alice went live", with its title and its summary. It arrives within about 5 minutes of the start, once, even if the stream drops and comes back within the hour. Lives streamed through zap.stream, streamstr, Shosho, Let's Fo Live and StreamRoad count, and so do those the account signs itself; a live that a stranger publishes in its name does not. A switch in each account's settings, "Lives from accounts you follow", turns them off. A tap opens the live in your client when it plays lives, and on zap.stream otherwise. This needs the server's next version, and each device needs this version of the app.
+
 ### Fixed
 
 - On Android, when a UnifiedPush distributor is installed and Cladonia keeps its own connection all the same, the Delivery screen now says why: the distributor had no network, waits for you to do something in it, asks for a VAPID key, dropped Cladonia's registration, did not answer, or gave an address Cladonia cannot post to. Until now the screen only showed the connection. Cladonia also asks the distributor again each time you come back to the app, where it used to wait for the next start.

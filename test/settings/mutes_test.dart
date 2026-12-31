@@ -48,15 +48,13 @@ void main() {
     }
   });
 
-  test('an article offers its author, and has no thread', () {
-    final article = _payload(
-      PayloadType.article,
-      author: author,
-      thread: thread,
-    );
+  test('an article offers its author, a live its host, and no thread', () {
+    for (final type in [PayloadType.article, PayloadType.live]) {
+      final published = _payload(type, author: author, thread: thread);
 
-    expect(mutesOffered(article), [MuteKind.account]);
-    expect(mutesOffered(_payload(PayloadType.article)), isEmpty);
+      expect(mutesOffered(published), [MuteKind.account]);
+      expect(mutesOffered(_payload(type)), isEmpty);
+    }
   });
 
   test('a private message offers its sender once the device read it', () {

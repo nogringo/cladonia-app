@@ -137,12 +137,14 @@ void main() {
       }
     });
 
-    test('an article is in no inbox, so nothing removes it', () {
-      final article = event(PayloadType.article);
+    test('an article or a live is in no inbox, so nothing removes it', () {
+      for (final type in [PayloadType.article, PayloadType.live]) {
+        final published = event(type);
 
-      expect(canDelete(article), isFalse);
-      expect(canRemove(article), isFalse);
-      expect(canReportSpam(article), isFalse);
+        expect(canDelete(published), isFalse);
+        expect(canRemove(published), isFalse);
+        expect(canReportSpam(published), isFalse);
+      }
     });
 
     test('a private message decrypted before wraps were marked stays', () {

@@ -375,6 +375,49 @@ void main() {
     });
   });
 
+  group('a live', () {
+    final naddr = Naddr(
+      identifier: 'walk',
+      pubkey: 'cd' * 32,
+      kind: 30311,
+      relays: ['wss://relay.example.com'],
+    ).encode();
+
+    test('opens by its address in the app that claims nostr: links', () async {
+      nostrApp.installed = 'Damus';
+      final open = await opener();
+
+      expect(
+        await open.open(_payload(PayloadType.live, link: 'nostr:$naddr')),
+        isTrue,
+      );
+      expect(launcher.launched.single.toString(), 'nostr:$naddr');
+    });
+
+    test('opens in a client that plays lives', () async {
+      final open = await opener();
+      await open.choose(const ClientChoice('web'));
+
+      await open.openEvent('nostr:$naddr');
+      expect(
+        launcher.launched.single,
+        Uri.parse('https://web.example/l/$naddr'),
+      );
+    });
+
+    test('opens on zap.stream with any other choice', () async {
+      final open = await opener();
+      for (final choice in const [
+        ClientChoice('native'),
+        CustomChoice(event: 'mine:{hex}', article: 'mine:a/{naddr}'),
+      ]) {
+        await open.choose(choice);
+        expect(await open.openEvent('nostr:$naddr'), isTrue);
+        expect(launcher.launched.last, Uri.parse('https://zap.stream/$naddr'));
+      }
+    });
+  });
+
   test('lists the clients of the platform, the web viewer first', () {
     expect(
       clientsOn(testClients, DevicePlatform.macos).map((client) => client.id),

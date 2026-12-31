@@ -39,6 +39,7 @@
       "web": {
         "event": "https://ditto.pub/{nevent}",
         "article": "https://ditto.pub/{naddr}",
+        "live": "https://ditto.pub/{naddr}",
         "home": "https://ditto.pub/"
       }
     }
@@ -84,6 +85,7 @@
       "web": {
         "event": "https://nostrudel.ninja/n/{nevent}",
         "article": "https://nostrudel.ninja/articles/{naddr}",
+        "live": "https://nostrudel.ninja/streams/{naddr}",
         "messages": "https://nostrudel.ninja/messages",
         "home": "https://nostrudel.ninja/"
       }

@@ -175,8 +175,8 @@ class _CustomDialogState extends State<_CustomDialog> {
   bool get _articleValid {
     final format = _article.text.trim();
     return format.isEmpty ||
-        (format.contains(articlePlaceholder) &&
-            _isLink(format.replaceAll(articlePlaceholder, 'naddr1')));
+        (format.contains(addressPlaceholder) &&
+            _isLink(format.replaceAll(addressPlaceholder, 'naddr1')));
   }
 
   bool get _messagesValid {
@@ -205,7 +205,7 @@ class _CustomDialogState extends State<_CustomDialog> {
     final l10n = AppLocalizations.of(context);
     final eventHelp = l10n.openInCustomFormat('{nevent}', '{note}', '{hex}');
     final eventShown = _event.text.isNotEmpty;
-    final articleHelp = l10n.openInCustomArticleFormat(articlePlaceholder);
+    final articleHelp = l10n.openInCustomArticleFormat(addressPlaceholder);
     return AlertDialog(
       title: Text(l10n.openInCustom),
       content: SingleChildScrollView(
@@ -234,7 +234,7 @@ class _CustomDialogState extends State<_CustomDialog> {
               autocorrect: false,
               decoration: InputDecoration(
                 labelText: l10n.openInCustomArticle,
-                hintText: 'https://example.com/$articlePlaceholder',
+                hintText: 'https://example.com/$addressPlaceholder',
                 helperText: _articleValid ? articleHelp : null,
                 errorText: _articleValid ? null : articleHelp,
               ),

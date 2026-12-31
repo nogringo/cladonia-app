@@ -77,6 +77,13 @@ NotificationText describe(
         final lines => lines.join('\n'),
       },
     ),
+    PayloadType.live => (
+      l10n.notifyLive(who),
+      switch ([?payload.title, ?content]) {
+        [] => null,
+        final lines => lines.join('\n'),
+      },
+    ),
     PayloadType.summary => (l10n.notifySummary(payload.count ?? 0), null),
     PayloadType.test => (l10n.notifyTestTitle, l10n.notifyTestBody),
     PayloadType.invitation => (

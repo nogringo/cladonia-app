@@ -360,6 +360,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String notifyLive(String name) {
+    return '$name went live';
+  }
+
+  @override
   String notifyRepost(String name) {
     return '$name reposted your note';
   }
@@ -644,6 +649,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get typeArticles => 'Articles from accounts you follow';
+
+  @override
+  String get typeLives => 'Lives from accounts you follow';
 
   @override
   String get sendersTitle => 'Who can notify you';

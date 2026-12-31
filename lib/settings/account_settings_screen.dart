@@ -190,6 +190,8 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             articles,
             (v) => settings.copyWith(articles: v),
           ),
+        if (settings.lives case final lives?)
+          type(l10n.typeLives, lives, (v) => settings.copyWith(lives: v)),
         _Header(l10n.sendersTitle),
         RadioGroup<Senders>(
           groupValue: settings.senders,

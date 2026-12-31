@@ -268,6 +268,7 @@ class KeySettings {
     required this.zaps,
     required this.directMessages,
     this.articles,
+    this.lives,
     required this.senders,
     required this.maxPTags,
   });
@@ -294,6 +295,10 @@ class KeySettings {
           final bool articles => articles,
           _ => null,
         },
+        lives: switch (json['lives']) {
+          final bool lives => lives,
+          _ => null,
+        },
         senders: Senders.values.firstWhere(
           (value) => value.name == senders,
           orElse: () => throw FormatException('unknown senders $senders'),
@@ -313,6 +318,10 @@ class KeySettings {
   /// The articles of the accounts the key follows (docs/protocol.md,
   /// section 13). Null from a server that does not watch them yet.
   final bool? articles;
+
+  /// The lives of the accounts the key follows (docs/protocol.md,
+  /// section 14). Null from a server that does not watch them yet.
+  final bool? lives;
   final Senders senders;
 
   /// An event that tags more keys notifies only as a reply.
@@ -326,6 +335,7 @@ class KeySettings {
     bool? zaps,
     bool? directMessages,
     bool? articles,
+    bool? lives,
     Senders? senders,
     int? maxPTags,
   }) => KeySettings(
@@ -336,6 +346,7 @@ class KeySettings {
     zaps: zaps ?? this.zaps,
     directMessages: directMessages ?? this.directMessages,
     articles: articles ?? this.articles,
+    lives: lives ?? this.lives,
     senders: senders ?? this.senders,
     maxPTags: maxPTags ?? this.maxPTags,
   );
@@ -348,6 +359,7 @@ class KeySettings {
     'zaps': zaps,
     'direct_messages': directMessages,
     'articles': ?articles,
+    'lives': ?lives,
     'senders': senders.name,
     'max_p_tags': maxPTags,
   };

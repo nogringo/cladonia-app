@@ -568,6 +568,31 @@ void main() {
     expect(find.text('They are two organisms.'), findsOneWidget);
   });
 
+  testWidgets('a live shows its title, then its summary', (tester) async {
+    await paired();
+    app.cache.items = [
+      HistoryItem(
+        payload: Payload(
+          version: 4,
+          keys: [_alice],
+          type: PayloadType.live,
+          at: DateTime.now(),
+          id: '01' * 32,
+          author: 'dd' * 32,
+          name: 'Lena',
+          title: 'Lichen walk',
+          content: 'Through the old forest',
+          link: 'nostr:naddr1example',
+        ),
+      ),
+    ];
+    await app.start(tester);
+
+    expect(find.text('Lena went live'), findsOneWidget);
+    expect(find.text('Lichen walk'), findsOneWidget);
+    expect(find.text('Through the old forest'), findsOneWidget);
+  });
+
   testWidgets('a notification in the list mutes its sender, with an undo', (
     tester,
   ) async {

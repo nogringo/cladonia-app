@@ -1,6 +1,6 @@
 # What the app expects from the server
 
-Status: 2026-12-21, payload version 3. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
+Status: 2026-12-31, payload version 4. This is the contract between the app and Cladonia's notification service, as the server implements it. The server's code is not public yet, so this page is the reference for anyone who reads or changes the app.
 
 ## 1. What sends a notification
 
@@ -15,7 +15,7 @@ An event notifies a key when the key has an open account on Cladonia and at leas
 | `zap` | Kind 9735: sender and message from the zap request, amount from `bolt11` | On |
 | `dm` | Kinds 1059 and 4 | On |
 
-Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, `request`, sent to the operator's keys, `vouch`, sent to a member who follows a key that asks for an account (section 10), and `seen`, which shows nothing and takes off the screen what the key saw on another device (section 12). One type comes from an event that does not name the key: `article`, for an article of an account the key follows, which the service reads on that account's relays (section 13). The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
+Other types never come from an event: `summary`, sent once a minute when a burst was held back (section 6), `test`, sent when the device asks for one, the three of joining, sent to a key without an account (section 9): `invitation`, `welcome` and `refusal`, `request`, sent to the operator's keys, `vouch`, sent to a member who follows a key that asks for an account (section 10), and `seen`, which shows nothing and takes off the screen what the key saw on another device (section 12). Two types come from an event that does not name the key: `article`, for an article of an account the key follows (section 13), and `live`, for a live it hosts (section 14), which the service reads on other relays. The service never decrypts anything: a gift wrap arrives with no sender, and a kind 4 with its sender but not its content.
 
 ## 2. Pairing
 
@@ -41,7 +41,7 @@ The app pairs with `POST <origin>/api/device/pair`:
   "endpoint": "https://push.example/abc",
   "public_key": "...",
   "auth_secret": "...",
-  "payload_version": 3
+  "payload_version": 4
 }
 ```
 
@@ -112,6 +112,7 @@ Settings belong to the key and apply to all its devices:
   "zaps": true,
   "direct_messages": true,
   "articles": true,
+  "lives": true,
   "senders": "trusted",
   "max_p_tags": 20
 }
@@ -120,6 +121,7 @@ Settings belong to the key and apply to all its devices:
 - `senders`: `everyone`, `trusted` (the keys the key follows and the keys they follow) or `follows`. While the key's follow list is empty or unknown, everyone passes. The server lets every gift wrap through, since their sender is hidden: the app filters them (below). The sender of a zap is the author of its zap request.
 - `max_p_tags`: from 1 to 10,000. An event that tags more keys notifies only as a reply.
 - `articles`: the articles of the accounts the key follows (section 13). An app that leaves it out of a `PUT` keeps the key's choice, so an app written before this setting does not reset it.
+- `lives`: the lives that the accounts the key follows host (section 14). Leaving it out of a `PUT` keeps the key's choice too.
 
 Mutes come from two places: the public part of the key's kind 10000 (accounts, threads, hashtags and words), which the server reads by itself, and the mutes made from the app. A mute made from the app has a `kind`, `account` or `thread`, and a `target`: a public key or an event id, 32 bytes in hex. A muted thread covers every event whose root (the NIP-10 `root` marker, or the NIP-22 `E` tag) is that event. These mutes stay on Cladonia, for notifications only. The private part of a kind 10000 is encrypted to its key, so Cladonia cannot apply it.
 
@@ -167,7 +169,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 }
 ```
 
-- `v`: the version of the format the payload needs: 1, 2 for a `seen` (section 12), or 3 for an `article` (section 13). A device gets only what the `payload_version` it registered reads (section 2), as a payload and in its history (section 7), since an app shows a type it does not know as a plain notification. An app that meets a field it does not know shows what it understands.
+- `v`: the version of the format the payload needs: 1, 2 for a `seen` (section 12), 3 for an `article` (section 13), or 4 for a `live` (section 14). A device gets only what the `payload_version` it registered reads (section 2), as a payload and in its history (section 7), since an app shows a type it does not know as a plain notification. An app that meets a field it does not know shows what it understands.
 - `keys`: the device's keys this event notifies. A device paired with several of them gets one payload naming them all, with the highest-ranked type among them (`dm`, then `reply`, `zap`, `mention`, `repost`, `reaction`).
 - `at`: when the event arrived, in Unix seconds.
 - Every other field is optional. `name` and `picture` come from the author's kind 0. `content` is the start of the event, never present for a kind 4. `emojis` gives the image of each custom emoji (NIP-30) that `content` names as `:shortcode:`, by shortcode, taken from the `emoji` tags of the event (of the zap request for a zap); only HTTPS images are kept. When the JSON would not fit, the content is cut first (the emojis it no longer names go with it), then the emojis, the picture, the name, the title of an article and the link are dropped, in that order. `amount_msat` is for zaps, `count` for summaries. `link` opens the event in a Nostr client (NIP-21), with the relay as hint.
@@ -192,7 +194,7 @@ So every message has the same size, 2,150 bytes, and its size does not tell a di
 - `body` is the payload of section 5, in clear (it comes over HTTPS).
 - `limit` is 1 to 100 (100 by default). For the next page, pass the smallest `id` received as `before`.
 - `seen` is `true` once a device of the key said its user saw the notification (section 12), and left out until then.
-- An entry is served only while its event is still stored and out of the key's trash (section 11), so a deleted or trashed event leaves the history too, and a restored one comes back. The entries of joining and of access requests have no event, and stay their 7 days. So does the entry of an article, whose event Cladonia does not store (section 13).
+- An entry is served only while its event is still stored and out of the key's trash (section 11), so a deleted or trashed event leaves the history too, and a restored one comes back. The entries of joining and of access requests have no event, and stay their 7 days. So does the entry of an article or a live, whose event Cladonia does not store (sections 13 and 14).
 - The entry of a direct message (a gift wrap or a kind 4) also holds `event`: the event as the relay stores it (NIP-01 JSON), still encrypted. `GET /api/device/messages/{id}` returns that event alone, as `{ "event": {...} }`, while its entry is in the history of one of the device's keys, and `404` otherwise. An app uses it when a payload arrives: by then, the entry is already written.
 
 ## 8. Server addresses and profiles
@@ -323,3 +325,35 @@ An article notifies once. Each edit of an article is a new event with the same a
 - `link` is a `nostr:naddr` (kind, author and `d` tag), with at most 2 of the relays where the service found the article as hints. `id` is the version the service saw, which an edit replaces: open the article by its `link`.
 - There is no `thread`. Cladonia stores no copy of the article, so there is nothing to remove from the key's inbox (section 11), and the history entry stays its 7 days whatever becomes of the article (section 7).
 - A device says an article was seen with its `id`, like any other notification (section 12).
+
+## 14. Lives of followed accounts
+
+A key hears of the lives (kind 30311, NIP-53) that the accounts it follows host, when they start, while its `lives` setting is on (section 4), which it is by default. As for articles, the key picks no account.
+
+The service looks for them in the same pass as articles, every 5 minutes: on Cladonia, on the write relays of the followed accounts, and on two relays that hold nearly every live, `wss://relay.primal.net` and `wss://relay.ditto.pub`. A notification therefore comes up to 5 minutes after the start, and a live shorter than that may bring none.
+
+Streaming services sign most lives and name the host in a `p` tag, as anyone could. An account counts as the host when it signed the live, when its `p` tag carries the proof of NIP-53, or when a service that Cladonia trusts signed the live: zap.stream, streamstr, Shosho, Let's Fo Live and StreamRoad. A live that names no host is its author's.
+
+A live notifies when its status is `live` and it started in the last hour. While a host is live, or was within the hour, another of its lives notifies no one: a stream that drops often comes back as a new live, and a host may stream through two services at once. A live that started more than 12 hours ago does not count, so that a channel that never stops hides no other live. A key hears once of a live with several hosts, and never of a live it hosts. The key's mutes apply (section 4): the host, the hashtags, and the muted words in the title and the summary.
+
+```json
+{
+  "v": 4,
+  "keys": ["<hex>"],
+  "type": "live",
+  "at": 1764500000,
+  "id": "<event id>",
+  "author": "<hex>",
+  "name": "Alice",
+  "picture": "https://...",
+  "title": "Lichen walk",
+  "content": "The summary",
+  "link": "nostr:naddr1..."
+}
+```
+
+- Only a device that registered `payload_version` 4 or more gets it (section 2), as a payload and in its history, and a key none of whose devices did hears of no live.
+- `author`, `name` and `picture` are those of the host. The `naddr` of `link` names the key that signed the live, which is often the streaming service's.
+- `title` and `content` are the `title` and `summary` tags of the live. Both may be missing.
+- `id` is the version the service saw, which each update of the live replaces: open the live by its `link`.
+- The rest is as for an article (section 13): no `thread`, nothing to remove from the key's inbox, a history entry that stays its 7 days whatever becomes of the live, and `id` to say that it was seen.

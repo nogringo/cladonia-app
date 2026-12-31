@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 /// The newest payload version this app reads, which it tells the server
-/// (docs/protocol.md, section 2). Version 2 added [PayloadType.seen], and
-/// version 3 [PayloadType.article].
-const payloadVersion = 3;
+/// (docs/protocol.md, section 2). Version 2 added [PayloadType.seen], version 3
+/// [PayloadType.article], and version 4 [PayloadType.live].
+const payloadVersion = 4;
 
 enum PayloadType {
   mention,
@@ -43,6 +43,10 @@ enum PayloadType {
   /// An article (kind 30023) of an account the key follows
   /// (docs/protocol.md, section 13).
   article,
+
+  /// A live (kind 30311) that an account the key follows hosts
+  /// (docs/protocol.md, section 14).
+  live,
 
   /// A type this version of the app does not know yet.
   unknown;
@@ -170,11 +174,11 @@ class Payload {
   final String? name;
   final String? picture;
 
-  /// Of an article.
+  /// Of an article or a live.
   final String? title;
 
   /// The start of the event. For an article: its summary, or the start of
-  /// its Markdown text when it has none.
+  /// its Markdown text when it has none. For a live: its summary.
   final String? content;
 
   /// The image URL of each custom emoji (NIP-30) that [content] names, by
@@ -183,7 +187,7 @@ class Payload {
   final int? amountMsat;
 
   /// A `nostr:` link (NIP-21) that opens the event in a client: an `nevent`,
-  /// or the `naddr` of an article.
+  /// or the `naddr` of an article or a live.
   final String? link;
 
   /// For a summary: how many notifications were held back.

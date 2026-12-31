@@ -411,6 +411,7 @@ const testClients = [
       'web': ClientLinks(
         event: 'https://web.example/e/{note}',
         article: 'https://web.example/a/{naddr}',
+        live: 'https://web.example/l/{naddr}',
         messages: 'https://web.example/messages',
         home: 'https://web.example/',
       ),

@@ -156,6 +156,9 @@ class EventOpener extends ChangeNotifier {
 
   static const viewerId = 'njump';
 
+  /// Plays a live whatever the service that streams it.
+  static const liveViewer = 'https://zap.stream/$addressPlaceholder';
+
   /// Nmail, the Nostr Mail client, in its Zapstore, FOSS and standard builds.
   /// AndroidManifest.xml's `<queries>` lists them too.
   static const mailApps = [
@@ -269,12 +272,12 @@ class EventOpener extends ChangeNotifier {
     CustomChoice(:final messages) => messages != null,
   };
 
-  /// [link] is a `nostr:` note or nevent, or the naddr of an article. Falls
-  /// back to the web viewer.
+  /// [link] is a `nostr:` note or nevent, or the naddr of an article or a live.
+  /// Falls back to the web viewer.
   Future<bool> openEvent(String? link) async {
     if (link == null) return false;
-    if (ArticleRef.parse(link) case final article?) {
-      return _openArticle(article);
+    if (AddressRef.parse(link) case final address?) {
+      return address.isLive ? _openLive(address) : _openArticle(address);
     }
     final event = EventRef.parse(link);
     if (event == null) return false;
@@ -294,7 +297,7 @@ class EventOpener extends ChangeNotifier {
   }
 
   /// In the chosen client when it shows articles, on the web viewer otherwise.
-  Future<bool> _openArticle(ArticleRef article) async {
+  Future<bool> _openArticle(AddressRef article) async {
     List<String> linksOf(String id) => [
       for (final links in _client(id)?.on(platform) ?? <ClientLinks>[])
         if (links.article case final format?) article.fill(format),
@@ -306,6 +309,19 @@ class EventOpener extends ChangeNotifier {
         format != null && await _open(article.fill(format)),
     };
     return opened || await _openFirst(linksOf(viewerId));
+  }
+
+  /// In the chosen client when it plays lives, on zap.stream otherwise.
+  Future<bool> _openLive(AddressRef live) async {
+    final opened = switch (choice) {
+      SystemChoice() => await _open(live.uri),
+      ClientChoice(:final id) => await _openFirst([
+        for (final links in _client(id)?.on(platform) ?? <ClientLinks>[])
+          if (links.live case final format?) live.fill(format),
+      ]),
+      CustomChoice() => false,
+    };
+    return opened || await _open(live.fill(liveViewer));
   }
 
   /// The client's messages screen when its links have one, or the client

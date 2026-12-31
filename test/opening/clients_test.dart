@@ -52,19 +52,31 @@ void main() {
         final event = sample.fill(links.event);
         expect(isLink(event), isTrue, reason: event);
         final article = switch (links.article) {
-          final format? => format.replaceAll(articlePlaceholder, 'naddr1'),
+          final format? => format.replaceAll(addressPlaceholder, 'naddr1'),
           null => null,
         };
+        final live = links.live?.replaceAll(addressPlaceholder, 'naddr1');
         expect(
-          links.article?.contains(articlePlaceholder) ?? true,
+          links.article?.contains(addressPlaceholder) ?? true,
           isTrue,
           reason: '${client.id} $platform: no article placeholder',
         );
-        for (final other in [?article, ?links.messages, ?links.home]) {
+        expect(
+          links.live?.contains(addressPlaceholder) ?? true,
+          isTrue,
+          reason: '${client.id} $platform: no live placeholder',
+        );
+        for (final other in [?article, ?live, ?links.messages, ?links.home]) {
           expect(isLink(other), isTrue, reason: other);
         }
         if (platform == 'web') {
-          for (final link in [event, ?article, ?links.messages, ?links.home]) {
+          for (final link in [
+            event,
+            ?article,
+            ?live,
+            ?links.messages,
+            ?links.home,
+          ]) {
             expect(Uri.parse(link).scheme, 'https', reason: link);
           }
         }

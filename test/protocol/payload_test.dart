@@ -77,6 +77,24 @@ void main() {
     expect(article.toJson(), json);
   });
 
+  test('a live carries its host, its title and its address', () {
+    final json = {
+      'v': 4,
+      'keys': ['ab' * 32],
+      'type': 'live',
+      'at': 1764500000,
+      'id': 'cd' * 32,
+      'author': 'ef' * 32,
+      'name': 'Alice',
+      'title': 'Lichen walk',
+      'link': 'nostr:naddr1example',
+    };
+    final live = Payload.fromJson(json);
+    expect(live.type, PayloadType.live);
+    expect(live.title, 'Lichen walk');
+    expect(live.toJson(), json);
+  });
+
   test('an email keeps what the device read of it', () {
     final email = Payload(
       version: 1,

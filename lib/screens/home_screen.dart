@@ -742,6 +742,10 @@ class _NotificationTileState extends State<_NotificationTile> with _RowMenu {
         _line(title),
         if (articleText(payload) case final text?) _line(text),
       ],
+      Payload(type: PayloadType.live, :final title?, :final content) => [
+        _line(title),
+        if (content != null) _line(content),
+      ],
       _ => [
         if (text.body case final body?)
           EmojiText(body, emojis: text.emojis, maxLines: 2),
@@ -1000,6 +1004,7 @@ IconData _iconOf(PayloadType type) => switch (type) {
   PayloadType.dm => Icons.chat_bubble_outline,
   PayloadType.mail => Icons.mail_outline,
   PayloadType.article => Icons.article_outlined,
+  PayloadType.live => Icons.sensors,
   _ => Icons.notifications_none,
 };
 

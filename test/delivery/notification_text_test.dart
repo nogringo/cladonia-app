@@ -95,6 +95,26 @@ void main() {
     });
   });
 
+  test('a live shows who hosts it, its title and its summary', () {
+    Payload live({String? content}) => Payload(
+      version: 4,
+      keys: [_alice],
+      type: PayloadType.live,
+      at: DateTime.utc(2026),
+      author: _carol,
+      name: 'Carol',
+      title: 'Lichen walk',
+      content: content,
+    );
+    final text = _en(live(content: 'Through the old forest'));
+    expect(text.title, 'Carol went live');
+    expect(text.body, 'Lichen walk\nThrough the old forest');
+
+    final french = describe(live(), AppLocalizationsFr(), accountLabel: _label);
+    expect(french.title, 'Carol a lancé un live');
+    expect(french.body, 'Lichen walk');
+  });
+
   test('an event for two accounts names both', () {
     final text = _en(_payload(PayloadType.mention, keys: [_alice, _bob]));
     expect(text.title, 'Carol mentioned you');

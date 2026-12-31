@@ -677,6 +677,12 @@ abstract class AppLocalizations {
   /// **'{name} published an article'**
   String notifyArticle(String name);
 
+  /// Notification title: an account the user follows just started a live stream. The body shows the title and the summary of the live.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} went live'**
+  String notifyLive(String name);
+
   /// Notification title: a repost of one of the account's notes.
   ///
   /// In en, this message translates to:
@@ -1150,6 +1156,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Articles from accounts you follow'**
   String get typeArticles;
+
+  /// Switch: a notification when an account the user follows starts a live stream.
+  ///
+  /// In en, this message translates to:
+  /// **'Lives from accounts you follow'**
+  String get typeLives;
 
   /// Heading of the choice between everyone, the web of trust and the follows.
   ///

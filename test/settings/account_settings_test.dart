@@ -123,37 +123,45 @@ void main() {
     ]);
   });
 
-  testWidgets('articles have a switch once the server watches them', (
+  const watched = {
+    'articles': 'Articles from accounts you follow',
+    'lives': 'Lives from accounts you follow',
+  };
+
+  testWidgets('articles and lives have a switch once the server watches them', (
     tester,
   ) async {
-    const label = 'Articles from accounts you follow';
     await open(tester);
-    expect(find.text(label), findsNothing);
+    for (final label in watched.values) {
+      expect(find.text(label), findsNothing);
+    }
     await tester.tap(find.text('Reactions'));
     await tester.pumpAndSettle();
     expect(saved().single, {..._defaults, 'reactions': true});
   });
 
-  testWidgets('the articles switch saves like the others', (tester) async {
-    const label = 'Articles from accounts you follow';
-    app.server.on(
-      'GET /api/device/keys/$_alice/settings',
-      (_) => json({..._defaults, 'articles': true}),
-    );
-    await open(tester);
+  for (final MapEntry(key: setting, value: label) in watched.entries) {
+    testWidgets('the $setting switch saves like the others', (tester) async {
+      app.server.on(
+        'GET /api/device/keys/$_alice/settings',
+        (_) => json({..._defaults, 'articles': true, 'lives': true}),
+      );
+      await open(tester);
 
-    await tester.tap(find.text(label));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
 
-    expect(saved(), [
-      {..._defaults, 'articles': false},
-    ]);
-    final articles = find.ancestor(
-      of: find.text(label),
-      matching: find.byType(SwitchListTile),
-    );
-    expect(tester.widget<SwitchListTile>(articles).value, isFalse);
-  });
+      expect(saved(), [
+        {..._defaults, 'articles': true, 'lives': true, setting: false},
+      ]);
+      final changed = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(SwitchListTile),
+      );
+      expect(tester.widget<SwitchListTile>(changed).value, isFalse);
+    });
+  }
 
   testWidgets('a change the server cannot store is undone', (tester) async {
     app.server.on(

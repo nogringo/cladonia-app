@@ -506,6 +506,16 @@
       }
     }
   },
+  "notifyLive": "{name} went live",
+  "@notifyLive": {
+    "description": "Notification title: an account the user follows just started a live stream. The body shows the title and the summary of the live.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Alice"
+      }
+    }
+  },
   "notifyRepost": "{name} reposted your note",
   "@notifyRepost": {
     "description": "Notification title: a repost of one of the account's notes.",
@@ -892,6 +902,10 @@
   "typeArticles": "Articles from accounts you follow",
   "@typeArticles": {
     "description": "Switch: a notification when an account the user follows publishes an article (long-form text)."
+  },
+  "typeLives": "Lives from accounts you follow",
+  "@typeLives": {
+    "description": "Switch: a notification when an account the user follows starts a live stream."
   },
   "sendersTitle": "Who can notify you",
   "@sendersTitle": {

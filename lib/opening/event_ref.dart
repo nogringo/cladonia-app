@@ -30,25 +30,31 @@ class EventRef {
       .replaceAll('{hex}', hex);
 }
 
-/// An article (NIP-23), which a link names by its address: an edit replaces
-/// the event, and keeps the address.
-class ArticleRef {
-  ArticleRef._(this.naddr);
+/// An article (NIP-23) or a live (NIP-53), which a link names by its address:
+/// an edit replaces the event, and keeps the address.
+class AddressRef {
+  AddressRef._(this.naddr, {required this.isLive});
 
   /// Null for a link that is not an naddr, with or without its `nostr:`
   /// prefix.
-  static ArticleRef? parse(String link) => switch (Naddr.tryDecode(link)) {
-    final naddr? => ArticleRef._(naddr.encode()),
+  static AddressRef? parse(String link) => switch (Naddr.tryDecode(link)) {
+    final naddr? => AddressRef._(
+      naddr.encode(),
+      isLive: naddr.kind == _liveKind,
+    ),
     null => null,
   };
 
   /// With the relay hints of the original link.
   final String naddr;
+  final bool isLive;
 
   String get uri => 'nostr:$naddr';
 
-  String fill(String format) => format.replaceAll(articlePlaceholder, naddr);
+  String fill(String format) => format.replaceAll(addressPlaceholder, naddr);
 }
 
-/// What an article's link format holds in place of the article.
-const articlePlaceholder = '{naddr}';
+const _liveKind = 30311;
+
+/// What the link format of an article or a live holds in its place.
+const addressPlaceholder = '{naddr}';
