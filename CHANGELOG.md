@@ -4,15 +4,17 @@ All notable changes to the app are listed here. The format follows [Keep a Chang
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-31
+
 ### Added
 
-- A notification when an account you follow starts a live: "Alice went live", with its title and its summary. It arrives within about 5 minutes of the start, once, even if the stream drops and comes back within the hour. Lives streamed through zap.stream, streamstr, Shosho, Let's Fo Live and StreamRoad count, and so do those the account signs itself; a live that a stranger publishes in its name does not. A switch in each account's settings, "Lives from accounts you follow", turns them off. A tap opens the live in your client when it plays lives, and on zap.stream otherwise. This needs the server's next version, and each device needs this version of the app.
+- A notification when an account you follow starts a live: "Alice went live", with its title and its summary. It arrives within about 5 minutes of the start, once, even if the stream drops and comes back within the hour. Lives streamed through zap.stream, streamstr, Shosho, Let's Fo Live and StreamRoad count, and so do those the account signs itself; a live that a stranger publishes in its name does not. A switch in each account's settings, "Lives from accounts you follow", turns them off. A tap opens the live in your client when it plays lives, and on zap.stream otherwise. Each device needs this version.
 
 ### Fixed
 
 - On Android, when a UnifiedPush distributor is installed and Cladonia keeps its own connection all the same, the Delivery screen now says why: the distributor had no network, waits for you to do something in it, asks for a VAPID key, dropped Cladonia's registration, did not answer, or gave an address Cladonia cannot post to. Until now the screen only showed the connection. Cladonia also asks the distributor again each time you come back to the app, where it used to wait for the next start.
 - The Delivery screen now also shows the card that offers to add Cladonia to an account's relay lists, which was only on the home screen: without Cladonia in them, delivery works and there is little to deliver.
-- On Android, a test notification sent through UnifiedPush now says what became of it: accepted by the push server of your distributor, refused with its error, left without an answer, or sent to an address it no longer knows. Until now, a refused test looked the same as one that was late. This needs the server's next version; until then, the test works as before.
+- On Android, a test notification sent through UnifiedPush now says what became of it: accepted by the push server of your distributor, refused with its error, left without an answer, or sent to an address it no longer knows. Until now, a refused test looked the same as one that was late.
 - With a signer app or a remote signer, deleting a message, reporting spam or adding Cladonia to your relay lists no longer fails when you take more than 10 seconds to approve. The dialog says that your signer is waiting for you, for as long as you need, and Cancel gives up. The buttons of a notification still wait 10 seconds: they run without the app on screen.
 
 ## [0.12.0] - 2026-12-18
@@ -165,7 +167,8 @@ First release, for Android.
 - No account yet? Ask for one or accept an invitation from the app, and get notified once your account is open.
 - English and French, following the system's language or the one chosen in the settings.
 
-[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/nogringo/cladonia-app/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/nogringo/cladonia-app/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/nogringo/cladonia-app/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/nogringo/cladonia-app/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/nogringo/cladonia-app/compare/v0.9.0...v0.10.0
